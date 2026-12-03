@@ -3,6 +3,7 @@
  * (web/api-docs.html, a separate Vite entry: nothing here lands in the SPA bundle).
  */
 import { apiDocs as enStrings } from "@/i18n/locales/en.json";
+import { apiDocs as deStrings } from "@/i18n/locales/de.json";
 import { apiDocs as ruStrings } from "@/i18n/locales/ru.json";
 import { apiDocs as zhStrings } from "@/i18n/locales/zh.json";
 import type { Language } from "@/i18n";
@@ -13,10 +14,10 @@ export type DocsStrings = typeof enStrings;
 /** Panel language: the stored choice (i18next key), else the browser language. */
 export function docsLanguage(stored: string | null, navigatorLang: string): Language {
   const [lang] = (stored || navigatorLang).toLowerCase().split("-");
-  return lang === "ru" || lang === "zh" ? lang : "en";
+  return lang === "ru" || lang === "de" || lang === "zh" ? lang : "en";
 }
 
-const strings: Record<Language, DocsStrings> = { en: enStrings, ru: ruStrings, zh: zhStrings };
+const strings: Record<Language, DocsStrings> = { en: enStrings, ru: ruStrings, de: deStrings, zh: zhStrings };
 
 export function docsStrings(lang: Language): DocsStrings {
   return strings[lang];
