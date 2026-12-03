@@ -55,6 +55,7 @@ type deviceAccessDTO struct {
 	ClientVersion     string                 `json:"client_version"`
 	CPU               string                 `json:"cpu"`
 	Memory            string                 `json:"memory"`
+	Owner             *userRefDTO            `json:"owner"`
 	DeviceGroup       *groupRefDTO           `json:"device_group"`
 	Strategy          *groupRefDTO           `json:"strategy"`
 	Online            bool                   `json:"online"`
@@ -142,7 +143,7 @@ func (a *resources) handleMyAccess(w http.ResponseWriter, r *http.Request) {
 		dd := a.newDeviceDTO(x.d, nil, now)
 		o := deviceAccessDTO{ID: dd.ID, RustdeskID: dd.RustdeskID, Hostname: dd.Hostname, Alias: dd.Alias, OS: dd.OS,
 			OSFamily: dd.OSFamily, OSUsername: dd.OSUsername, ClientVersion: dd.ClientVersion, CPU: dd.CPU,
-			Memory: dd.Memory, DeviceGroup: dd.DeviceGroup, Strategy: dd.Strategy, Online: dd.Online,
+			Memory: dd.Memory, Owner: dd.Owner, DeviceGroup: dd.DeviceGroup, Strategy: dd.Strategy, Online: dd.Online,
 			OnlineSince: dd.OnlineSince, NotRegistered: dd.NotRegistered, LastSeenAt: dd.LastSeenAt,
 			LastSeenIP: dd.LastSeenIP, Cause: x.dec.Cause, Capabilities: newControlCapabilities(x.role),
 			Tags: []string{}, Books: []bookRefDTO{}}

@@ -4172,6 +4172,8 @@ export interface components {
             client_version?: string;
             cpu?: string;
             memory?: string;
+            /** @description The device's owner (null = unassigned). */
+            owner?: components["schemas"]["UserRef"] | null;
             device_group?: components["schemas"]["GroupRef"] | null;
             strategy?: components["schemas"]["GroupRef"] | null;
             online: boolean;

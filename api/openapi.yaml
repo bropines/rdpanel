@@ -5571,6 +5571,11 @@ components:
         client_version: { type: string }
         cpu: { type: string }
         memory: { type: string }
+        owner:
+          description: The device's owner (null = unassigned).
+          oneOf:
+            - $ref: "#/components/schemas/UserRef"
+            - type: "null"
         device_group:
           oneOf:
             - $ref: "#/components/schemas/GroupRef"

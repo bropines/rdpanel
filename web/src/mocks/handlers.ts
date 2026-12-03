@@ -893,7 +893,7 @@ export const handlers = [
       return {
         id: d.id, rustdesk_id: d.rustdesk_id, hostname: d.hostname, alias: d.alias, os: d.os, os_family: d.os_family,
         os_username: d.os_username, client_version: d.client_version, cpu: d.cpu, memory: d.memory,
-        device_group: d.device_group, strategy: d.strategy, online: d.online, online_since: d.online_since,
+        owner: d.owner, device_group: d.device_group, strategy: d.strategy, online: d.online, online_since: d.online_since,
         not_registered: d.not_registered, last_seen_at: d.last_seen_at, last_seen_ip: d.last_seen_ip,
         cause: u.role === "admin" ? "admin" : "owner", rule: null, role: null, capabilities: all,
         tags: [...new Set(entries.flatMap((e) => e.tags))],

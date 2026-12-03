@@ -110,7 +110,7 @@ func TestMyAccess(t *testing.T) {
 		d2["password_available"] != false || len(d2["tags"].([]any)) != 0 {
 		t.Fatalf("d2 %v", d2)
 	}
-	if d3["cause"] != "owner" || d3["rule"] != nil {
+	if d3["cause"] != "owner" || d3["rule"] != nil || d3["owner"].(map[string]any)["username"] != "rdmcp-agent" || d1["owner"] != nil {
 		t.Fatalf("d3 %v", d3)
 	}
 	_, raw := agent.b2bRaw("GET", "/auth/me/access", nil)
