@@ -14,12 +14,13 @@ function watchErrors(page: Page) {
   return errors;
 }
 
-async function start(page: Page, user = "1") {
-  await page.addInitScript((u) => {
-    localStorage.setItem("rdpanel-lang", "en");
+async function start(page: Page, user = "1", language: string | null = "en") {
+  await page.addInitScript(({ user, language }) => {
+    if (language) localStorage.setItem("rdpanel-lang", language);
     localStorage.setItem("rdpanel-theme", "light");
-    localStorage.setItem("rdpanel-mock-user", u);
-  }, user);
+    localStorage.setItem("rdpanel-mock-user", user);
+    localStorage.setItem(`rdpanel-onboarding-seen:${user}`, "1");
+  }, { user, language });
 }
 
 const toast = (page: Page, text: string | RegExp) => expect(page.locator("[data-sonner-toast]").filter({ hasText: text }).first()).toBeVisible();
@@ -199,7 +200,7 @@ test("audit, server, settings, profile", async ({ page }) => {
 
   await page.goto("/settings");
   await page.getByRole("tab", { name: "Branding" }).click();
-  await page.getByLabel("Title").fill("Smoke Panel");
+  await page.getByLabel("Title", { exact: true }).fill("Smoke Panel");
   await page.getByRole("button", { name: "Save" }).click();
   await toast(page, "Saved");
   await expect(page.getByRole("link", { name: "Smoke Panel" }).first()).toBeVisible();
@@ -268,6 +269,29 @@ test("2FA enrolment, language and logout", async ({ page }) => {
   await page.getByRole("menuitem", { name: "Выйти" }).click();
   await expect(page).toHaveURL(/\/login/);
   expect(errors).toEqual([]);
+});
+
+test.describe("Simplified Chinese", () => {
+  test.use({ locale: "zh-CN" });
+
+  test("detects the browser language and keeps the selected language after reload", async ({ page }) => {
+    await start(page, "1", null);
+    await page.goto("/devices");
+    await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");
+    await expect(page.getByRole("heading", { name: "设备", exact: true })).toBeVisible();
+    await page.getByRole("checkbox", { name: "选择行" }).first().check();
+    await expect(page.getByText("已选 1 项")).toBeVisible();
+
+    await page.getByRole("button", { name: "语言" }).click();
+    await page.getByRole("menuitemradio", { name: "English" }).click();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Devices", exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Language" }).click();
+    await page.getByRole("menuitemradio", { name: "简体中文" }).click();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "设备", exact: true })).toBeVisible();
+  });
 });
 
 test("passkeys: add on profile, usernameless sign-in, second factor, admin revoke", async ({ page }) => {

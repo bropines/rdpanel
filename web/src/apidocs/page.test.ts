@@ -78,6 +78,8 @@ describe("api docs page", () => {
   it("picks the panel language", () => {
     expect(docsLanguage(null, "ru-RU")).toBe("ru");
     expect(docsLanguage("en", "ru-RU")).toBe("en");
+    expect(docsLanguage(null, "zh-CN")).toBe("zh");
+    expect(docsLanguage("zh", "en-US")).toBe("zh");
     expect(docsLanguage(null, "de")).toBe("en");
   });
 });

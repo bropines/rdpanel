@@ -216,6 +216,16 @@ function simulateAgent(r: S["Relay"]) {
 export const relayHandlers = [
   http.get(`${B}/relays`, () => ok(list())),
   http.get(`${B}/relays/rotation`, () => ok(rotation())),
+  http.get(`${B}/relays/sessions`, () => {
+    const items: S["RelaySession"][] = [];
+    const unavailable: S["RelaySessionsUnavailable"][] = [];
+    for (const r of relays) {
+      const ref = { relay_id: r.id, relay_name: r.name, relay_kind: r.kind, relay_host: r.public_host };
+      if (!hasLiveUsage(r)) unavailable.push({ ...ref, reason: "no_live_usage" });
+      else for (const u of mockUsage(r.id)) items.push({ ...ref, ...u });
+    }
+    return ok({ checked_at: nowIso(), items, unavailable });
+  }),
   http.get(`${B}/relays/options`, () => ok(options)),
   http.put(`${B}/relays/options`, async ({ request }) => {
     Object.assign(options, (await request.json()) as S["RelayOptions"]);
@@ -430,16 +440,6 @@ export const relayHandlers = [
     const r = find(params.id);
     if (!r || !hasLiveUsage(r)) return err(503, "server_unavailable", "live usage is not available");
     return ok({ checked_at: nowIso(), items: mockUsage(r.id) });
-  }),
-  http.get(`${B}/relays/sessions`, () => {
-    const items: S["RelaySession"][] = [];
-    const unavailable: S["RelaySessionsUnavailable"][] = [];
-    for (const r of relays) {
-      const ref = { relay_id: r.id, relay_name: r.name, relay_kind: r.kind, relay_host: r.public_host };
-      if (!hasLiveUsage(r)) unavailable.push({ ...ref, reason: "no_live_usage" });
-      else for (const u of mockUsage(r.id)) items.push({ ...ref, ...u });
-    }
-    return ok({ checked_at: nowIso(), items, unavailable });
   }),
   http.get(`${B}/relays/:id/traffic`, ({ params, request }) => {
     const r = find(params.id);

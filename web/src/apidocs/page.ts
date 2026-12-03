@@ -4,18 +4,22 @@
  */
 import { apiDocs as enStrings } from "@/i18n/locales/en.json";
 import { apiDocs as ruStrings } from "@/i18n/locales/ru.json";
+import { apiDocs as zhStrings } from "@/i18n/locales/zh.json";
+import type { Language } from "@/i18n";
 import { applyTheme, readStoredTheme } from "@/lib/theme";
 
 export type DocsStrings = typeof enStrings;
 
 /** Panel language: the stored choice (i18next key), else the browser language. */
-export function docsLanguage(stored: string | null, navigatorLang: string): "en" | "ru" {
-  const lang = (stored || navigatorLang || "en").toLowerCase();
-  return lang.startsWith("ru") ? "ru" : "en";
+export function docsLanguage(stored: string | null, navigatorLang: string): Language {
+  const [lang] = (stored || navigatorLang).toLowerCase().split("-");
+  return lang === "ru" || lang === "zh" ? lang : "en";
 }
 
-export function docsStrings(lang: "en" | "ru"): DocsStrings {
-  return lang === "ru" ? ruStrings : enStrings;
+const strings: Record<Language, DocsStrings> = { en: enStrings, ru: ruStrings, zh: zhStrings };
+
+export function docsStrings(lang: Language): DocsStrings {
+  return strings[lang];
 }
 
 export function readCookie(name: string, cookie: string = document.cookie): string | null {
@@ -72,7 +76,7 @@ export async function mountApiDocs(SwaggerUI: SwaggerUIFactory, doc: Document = 
   applyTheme(readStoredTheme({ getItem: safeGet }));
   const lang = docsLanguage(safeGet("rdpanel-lang"), navigator.language);
   const s = docsStrings(lang);
-  doc.documentElement.lang = lang;
+  doc.documentElement.lang = lang === "zh" ? "zh-Hans" : lang;
   doc.title = `${s.title} · RD Panel`;
   const back = doc.getElementById("apidocs-back");
   if (back) back.textContent = `← ${s.back}`;

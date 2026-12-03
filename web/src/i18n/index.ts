@@ -4,15 +4,19 @@ import { initReactI18next } from "react-i18next";
 
 import en from "@/i18n/locales/en.json";
 import ru from "@/i18n/locales/ru.json";
+import zh from "@/i18n/locales/zh.json";
 
-export const SUPPORTED_LANGUAGES = ["en", "ru"] as const;
+export const SUPPORTED_LANGUAGES = ["en", "ru", "zh"] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 
-export const resources = { en: { translation: en }, ru: { translation: ru } } as const;
+export const resources = { en: { translation: en }, ru: { translation: ru }, zh: { translation: zh } } as const;
 
-/** Initialises i18next: stored choice first, then the browser language (ru → ru, else en). */
+/** Initialises i18next: stored choice first, then the browser language, with English as fallback. */
 export function initI18n() {
   if (i18n.isInitialized) return i18n;
+  i18n.on("languageChanged", (lng) => {
+    document.documentElement.lang = i18n.resolvedLanguage === "zh" ? "zh-Hans" : lng;
+  });
   void i18n
     .use(LanguageDetector)
     .use(initReactI18next)
@@ -29,9 +33,6 @@ export function initI18n() {
         caches: ["localStorage"],
       },
     });
-  i18n.on("languageChanged", (lng) => {
-    document.documentElement.lang = lng;
-  });
   return i18n;
 }
 

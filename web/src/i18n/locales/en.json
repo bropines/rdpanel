@@ -36,7 +36,8 @@
   "language": {
     "label": "Language",
     "en": "English",
-    "ru": "Русский"
+    "ru": "Русский",
+    "zh": "简体中文"
   },
   "user": {
     "menu": "Account menu",
