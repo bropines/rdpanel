@@ -17,6 +17,9 @@ const (
 	APITokenRead APITokenScope = "read"
 	// APITokenWrite has the full rights of the owning user.
 	APITokenWrite APITokenScope = "write"
+	// APITokenConnect is read-only like APITokenRead and may also mint
+	// short-lived client tokens (POST /auth/client-token).
+	APITokenConnect APITokenScope = "connect"
 )
 
 // MaxAPITokensPerUser bounds the non-revoked api_tokens rows of one user.
@@ -125,18 +128,30 @@ func (r *APITokens) Touch(ctx context.Context, id int64, ip string) error {
 		toMs(r.now()), nullStr(ip), id))
 }
 
-// Revoke marks a token revoked (idempotent); unknown ids return ErrNotFound.
+// Revoke marks a token revoked (idempotent) together with the client tokens
+// minted from it; unknown ids return ErrNotFound.
 func (r *APITokens) Revoke(ctx context.Context, id int64) error {
-	return expectOne(r.q.ExecContext(ctx, `UPDATE api_tokens SET revoked_at = coalesce(revoked_at, ?) WHERE id = ?`,
-		toMs(r.now()), id))
+	now := toMs(r.now())
+	if err := expectOne(r.q.ExecContext(ctx, `UPDATE api_tokens SET revoked_at = coalesce(revoked_at, ?) WHERE id = ?`,
+		now, id)); err != nil {
+		return err
+	}
+	_, err := r.q.ExecContext(ctx, `UPDATE auth_tokens SET revoked_at = ?, revoke_reason = ?
+		WHERE api_token_id = ? AND revoked_at IS NULL`, now, "api_token_revoked", id)
+	return mapErr(err)
 }
 
 // RevokeForUser revokes every token of a user that is not revoked yet and
 // reports how many it revoked.
 func (r *APITokens) RevokeForUser(ctx context.Context, userID int64) (int64, error) {
+	now := toMs(r.now())
 	res, err := r.q.ExecContext(ctx, `UPDATE api_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL`,
-		toMs(r.now()), userID)
+		now, userID)
 	if err != nil {
+		return 0, mapErr(err)
+	}
+	if _, err := r.q.ExecContext(ctx, `UPDATE auth_tokens SET revoked_at = ?, revoke_reason = ?
+		WHERE user_id = ? AND api_token_id IS NOT NULL AND revoked_at IS NULL`, now, "api_token_revoked", userID); err != nil {
 		return 0, mapErr(err)
 	}
 	return res.RowsAffected()

@@ -83,6 +83,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/me/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The devices I may connect to, with the control role each connection runs under.
+         * @description Every user, also with a read-only API token. The same decision hbbs gets from
+         *     `/internal/hbbs/authorize` (connection rules, owner access, control roles), made for every
+         *     device that matches the filters; devices the rules deny are left out. Admins are never
+         *     restricted (`cause: admin`, every capability). `capabilities` are the role's: the device
+         *     owner's own RustDesk settings can restrict further and are not visible here. `tags`,
+         *     `books` and `password_available` come from the address books I can see (my personal book
+         *     and the shared ones); passwords themselves are only served by the client API (`/api/ab/*`).
+         */
+        get: operations["getMyAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/client-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mint a short-lived client token for my account with an API token.
+         * @description For agents (such as RdMCP) that connect to devices as a panel user without its password
+         *     or second factor. Needs a personal API token with scope `connect` or `write` (a cookie
+         *     session or a `read` token gets 403). Returns the client token a signed-in RustDesk client
+         *     holds: hbbs accepts it for MUST_LOGIN and checks the connection rules against my user,
+         *     and the client API (`/api/ab/*`, `/api/currentUser`) accepts it. It lives at most an hour
+         *     (and never past the API token's expiry); request a new one before `expires_at`. Revoking
+         *     the API token, or disabling the user, revokes every client token minted from it. Every
+         *     call is written to the audit log (`api_token.client_token`).
+         */
+        post: operations["createClientToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/mfa": {
         parameters: {
             query?: never;
@@ -3414,10 +3467,10 @@ export interface components {
             /** @description First characters of the token (`rdp_` + 6), for recognising it. */
             prefix: string;
             /**
-             * @description `read`: GET/HEAD only; `write`: full rights of the owner.
+             * @description `read`: GET/HEAD only; `write`: full rights of the owner; `connect`: like `read`, plus minting client tokens (`POST /auth/client-token`).
              * @enum {string}
              */
-            scope: "read" | "write";
+            scope: "read" | "write" | "connect";
             /** Format: date-time */
             created_at: string;
             /**
@@ -3438,10 +3491,26 @@ export interface components {
             /** @description The secret (`rdp_...`). Shown only once; store it now. */
             token: string;
         };
+        CreateClientTokenRequest: {
+            /**
+             * @description Lifetime in seconds.
+             * @default 3600
+             */
+            expires_in: number;
+        };
+        ClientToken: {
+            /** @description The client JWT. Send it as `Authorization: Bearer` to the client API and as the RustDesk client's login token. */
+            access_token: string;
+            /** @enum {string} */
+            token_type: "Bearer";
+            /** Format: date-time */
+            expires_at: string;
+            username: string;
+        };
         CreateApiTokenRequest: {
             name: string;
             /** @enum {string} */
-            scope: "read" | "write";
+            scope: "read" | "write" | "connect";
             /** @description Days until expiry; null or absent = never. */
             expires_in_days?: number | null;
         };
@@ -3594,10 +3663,10 @@ export interface components {
             can_share_links?: boolean;
             /**
              * @description Present only when the request authenticated with a personal API token: its access
-             *     (`read` allows GET/HEAD only). Lets scripts and the MCP server hide what they cannot do.
+             *     (`read` and `connect` allow GET/HEAD only; `connect` can also mint client tokens). Lets scripts and the MCP server hide what they cannot do.
              * @enum {string}
              */
-            api_token_scope?: "read" | "write";
+            api_token_scope?: "read" | "write" | "connect";
         };
         /** @description An active panel session or client token of a user. */
         Session: {
@@ -4069,6 +4138,69 @@ export interface components {
                 value: string;
                 count: number;
             }[];
+        };
+        /** @description What a connection may do under its control role (all true without a restricting role). */
+        ControlCapabilities: {
+            keyboard_mouse: boolean;
+            clipboard: boolean;
+            /** @description File transfer connections (reading and writing files). */
+            file_transfer: boolean;
+            audio: boolean;
+            /** @description Port forwarding and RDP connections. */
+            tcp_tunneling: boolean;
+            /** @description Terminal connections. */
+            terminal: boolean;
+            /** @description Remote restart. */
+            restart: boolean;
+        };
+        BookRef: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description My personal address book. */
+            personal: boolean;
+        };
+        DeviceAccess: {
+            /** Format: int64 */
+            id: number;
+            rustdesk_id: string;
+            hostname?: string;
+            alias?: string;
+            os?: string;
+            os_family?: components["schemas"]["OsFamily"];
+            os_username?: string;
+            client_version?: string;
+            cpu?: string;
+            memory?: string;
+            device_group?: components["schemas"]["GroupRef"] | null;
+            strategy?: components["schemas"]["GroupRef"] | null;
+            online: boolean;
+            /** Format: date-time */
+            online_since?: string | null;
+            /** @description As in Device. */
+            not_registered?: boolean;
+            /** Format: date-time */
+            last_seen_at?: string | null;
+            last_seen_ip?: string | null;
+            /**
+             * @description Why the connection is allowed: I am an admin, I own the device (or share its owner's group), a connection rule allows it, or no rule is enabled at all.
+             * @enum {string}
+             */
+            cause: "admin" | "owner" | "rule" | "no_rules";
+            /** @description Name of the rule that allows it. */
+            rule?: string | null;
+            /** @description Effective control role (null for admins and when no role exists). */
+            role?: string | null;
+            capabilities: components["schemas"]["ControlCapabilities"];
+            /** @description Tags of this device in my address books. */
+            tags: string[];
+            /** @description My address books that list this device. */
+            books: components["schemas"]["BookRef"][];
+            /** @description One of those books has a password or hash for it (an entry's own or a shared book's default). */
+            password_available: boolean;
+        };
+        DeviceAccessPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["DeviceAccess"][];
         };
         DevicePage: components["schemas"]["PageMeta"] & {
             items: components["schemas"]["Device"][];
@@ -5645,6 +5777,73 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    getMyAccess: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number. */
+                page?: components["parameters"]["Page"];
+                page_size?: components["parameters"]["PageSize"];
+                /** @description Case-insensitive substring search. */
+                q?: components["parameters"]["Q"];
+                sort?: "rustdesk_id" | "-rustdesk_id" | "hostname" | "-hostname" | "alias" | "-alias" | "os" | "-os" | "client_version" | "-client_version" | "last_seen_at" | "-last_seen_at" | "created_at" | "-created_at" | "online" | "-online";
+                online?: components["parameters"]["DeviceOnline"];
+                /** @description Owner user id, `me` (the caller) or `none` (unassigned). */
+                owner?: components["parameters"]["DeviceOwner"];
+                /** @description Device group id or `none`. */
+                device_group?: components["parameters"]["DeviceGroupFilter"];
+                /** @description OS family as returned by `/devices/facets`. */
+                os?: components["parameters"]["DeviceOs"];
+                /** @description Exact client version. */
+                version?: components["parameters"]["DeviceVersion"];
+                /** @description Only devices last seen at/after this time. */
+                seen_after?: components["parameters"]["DeviceSeenAfter"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of devices I may connect to. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceAccessPage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    createClientToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CreateClientTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description The client token, shown once. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientToken"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     completeMfa: {

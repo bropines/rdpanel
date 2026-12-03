@@ -104,6 +104,10 @@ func TestSysinfoPresetsAfterDeploy(t *testing.T) {
 	bob := e.user("bob", "pw-bob-12345", nil)
 	g := &store.DeviceGroup{Name: "Kiosks"}
 	_ = e.st.DeviceGroups.Create(ctx, g)
+	strat := &store.ClientStrategy{Name: "Kiosk mode", ConfigOptions: map[string]string{}}
+	if err := e.st.ClientStrategies.Create(ctx, strat); err != nil {
+		t.Fatal(err)
+	}
 	book := &store.AddressBook{OwnerUserID: admin.ID, Name: "Fleet"}
 	_ = e.st.AddressBooks.Create(ctx, book)
 	if err := e.st.Devices.Create(ctx, &store.Device{RustdeskID: "555000", UUID: "dQ=="}); err != nil {
@@ -111,12 +115,12 @@ func TestSysinfoPresetsAfterDeploy(t *testing.T) {
 	}
 	e.mustDo("POST", "/api/sysinfo", `{"id":"555000","uuid":"dQ==","hostname":"KIOSK-1","os":"linux / Debian 12",
 		"version":"1.4.6","preset-user-name":"bob","preset-device-group-name":"Kiosks","preset-note":"lobby",
-		"preset-strategy-name":"default","preset-address-book-name":"fleet","preset-address-book-tag":"lobby",
+		"preset-strategy-name":"kiosk mode","preset-address-book-name":"fleet","preset-address-book-tag":"lobby",
 		"preset-address-book-alias":"Kiosk 1","preset-address-book-password":"pw","preset-address-book-note":"n",
 		"some-future-key":{"nested":[1,2]}}`, "", 200)
 	d, _ := e.st.Devices.GetByRustdeskID(ctx, "555000")
 	if d.OwnerUserID == nil || *d.OwnerUserID != bob.ID || d.DeviceGroupID == nil || *d.DeviceGroupID != g.ID ||
-		d.Note != "lobby" || d.Hostname != "KIOSK-1" || d.SysinfoAt == nil {
+		d.Note != "lobby" || d.Hostname != "KIOSK-1" || d.SysinfoAt == nil || d.StrategyID == nil || *d.StrategyID != strat.ID {
 		t.Fatalf("presets after deploy %+v", d)
 	}
 	en, err := e.st.AddressBooks.GetEntry(ctx, book.ID, "555000")
@@ -135,9 +139,9 @@ func TestSysinfoPresetsAfterDeploy(t *testing.T) {
 	_ = e.st.DeviceGroups.Create(ctx, other)
 	_ = e.st.Devices.Create(ctx, &store.Device{RustdeskID: "555001", UUID: "dQ==", DeviceGroupID: &other.ID, Note: "set"})
 	e.mustDo("POST", "/api/sysinfo", `{"id":"555001","uuid":"dQ==","preset-device-group-name":"Kiosks","preset-note":"lobby",
-		"preset-address-book-name":"missing"}`, "", 200)
+		"preset-address-book-name":"missing","preset-strategy-name":"no such strategy"}`, "", 200)
 	d, _ = e.st.Devices.GetByRustdeskID(ctx, "555001")
-	if d.DeviceGroupID == nil || *d.DeviceGroupID != other.ID || d.Note != "set" {
+	if d.DeviceGroupID == nil || *d.DeviceGroupID != other.ID || d.Note != "set" || d.StrategyID != nil {
 		t.Fatalf("preset overwrote admin fields %+v", d)
 	}
 }

@@ -136,7 +136,7 @@ Status: **ok** = matches what 1.4.6, 1.5.0 and master expect; **partial** = work
 | 23 | `GET /api/peers?current&pageSize&accessible=&status=1` | `{total,data:[{id,info:{username,os,device_name},user_name,device_group_name,note}]}`; platform icon from `info.os` prefix. `group_model.dart:224-280`, `hbbs.dart:77-131` | `accessible.go:125-149` | ok |
 | 24 | `GET /api/device-group/accessible?current&pageSize` | `{total,data:[{name}]}`; errors swallowed; used to filter peers by `device_group_name`. `group_model.dart:104-150` | `accessible.go:157-175` (admins: all groups; others: groups of accessible devices) | ok |
 | 25 | `POST /api/heartbeat` | body `{id,uuid,ver,conns?,modified_at}`; response keys `sysinfo`, `disconnect:[i32]`, `modified_at`, `strategy:{config_options,extra}`, all optional, unknown keys ignored. `R@1.4.6:src/hbbs_http/sync.rs:233-275` | `internal/clientapi/device.go:52-98`; kicks via `disconnect`; `strategy` only when a `StrategyProvider` is wired (none yet) | partial (no strategies) |
-| 26 | `POST /api/sysinfo` | plain text `SYSINFO_UPDATED` / `ID_NOT_FOUND`; body = `get_sysinfo()` + `version,id,uuid` + `preset-*` keys. `R@1.4.6:sync.rs:131-226` | `device.go:142-285`. **Fixed here:** presets now also apply on the first sysinfo of a device pre-registered by `--deploy`, and `preset-address-book-{name,tag,alias,password,note}` are honoured | ok (`preset-strategy-name` ignored) |
+| 26 | `POST /api/sysinfo` | plain text `SYSINFO_UPDATED` / `ID_NOT_FOUND`; body = `get_sysinfo()` + `version,id,uuid` + `preset-*` keys. `R@1.4.6:sync.rs:131-226` | `device.go:142-285`. **Fixed here:** presets now also apply on the first sysinfo of a device pre-registered by `--deploy`, and `preset-address-book-{name,tag,alias,password,note}` are honoured; `preset-strategy-name` sets the device strategy override (0.20.1) | ok |
 | 27 | `POST /api/sysinfo_ver` | plain text version; only reachable for self-hosted in 1.4.0 | `device.go:287-289` | ok |
 | 28 | `POST /api/audit/conn` | `new`/authorized/`close` events + controller note `{id,session_id,note}`; ≥1.5.0: 2xx empty = stored, nonce dedupe; ≤1.4.9 ignores response. `R@1.4.6:src/server/connection.rs:1255-1266`, `1463-1465` | `internal/clientapi/audit.go:132-224`; u64 session ids (`audit.go:29-50`) | ok |
 | 29 | `POST /api/audit/file` | `{id,uuid,peer_id,type,path,is_file,info:"<json string>",conn_id?,nonce?}` (1.4.6 has no conn_id/nonce) | `audit.go:263-283` | ok |
@@ -145,7 +145,7 @@ Status: **ok** = matches what 1.4.6, 1.5.0 and master expect; **partial** = work
 | 32 | `PUT /api/audit` | `{guid,note}`, 200 = ok. `R@1.4.6:flutter/lib/common/widgets/dialog.dart:1664` | `audit.go:344-363` | ok |
 | 33 | `POST /api/record?type&file…` | dead code in OSS builds (`record_upload::ENABLE` never set) | `{error}` → client aborts (`provisioning.go:316-318`) | ok |
 | 34 | `POST /api/devices/deploy` (≥1.4.7) | `{result: OK/NOT_ENABLED/INVALID_INPUT/ID_TAKEN}` | `internal/clientapi/provisioning.go:65-124` | ok |
-| 35 | `POST /api/devices/cli` (`--assign`) | empty body = "Done!", else printed. `R@1.4.6:src/core_main.rs:560-620` | `provisioning.go:189-271`; `strategy_name` → "Strategies are not supported by this server" | partial (no strategies) |
+| 35 | `POST /api/devices/cli` (`--assign`) | empty body = "Done!", else printed. `R@1.4.6:src/core_main.rs:560-620` | `provisioning.go`; `strategy_name` sets the device strategy override, `""` clears it (0.20.1) | ok |
 | 36 | `POST /api/switch-grant` (≥1.5.0) | `{accepted:true}` or `{accepted:false,server_time}` | `provisioning.go:277-311` (Ed25519 vs deploy key) | ok |
 | — | `/lic/web/api/plugin-sign` | only with the `plugin_framework` cargo feature (`R@1.4.6:src/plugin/callback_msg.rs:283`), not in release builds; gone from master | not implemented | n/a |
 | — | Software update check | `POST https://api.rustdesk.com/version/latest` (hard-coded in `H:src/lib.rs` `version_check_request`, `R:src/common.rs:1132-1172`); never the API server | — | n/a |
@@ -161,7 +161,7 @@ Not called by any of the three client trees (despite appearing in third-party se
 
 ## 5. Left open
 
-- **Strategies** (`preset-strategy-name`, `strategy_name` in `--assign`, heartbeat `strategy`): the plumbing (`StrategyProvider`, `clientapi.go:62-75`) exists, but there is no strategy model or admin UI. Clients work without it.
+- **Strategies** (`preset-strategy-name`, `strategy_name` in `--assign`, heartbeat `strategy`): done since; strategies, group and device overrides are in the panel, and both deployment paths set the device override (0.20.1).
 - **Email login codes**: §0, owned by `feat/email-codes`.
 - **`ID_NOT_FOUND` sysinfo answer**: we never return it (we create the device). Only useful if the panel were to require hbbs registration first.
 - **Raw-TCP API fallback** (≥1.4.7) and token checks in hbbs: need a custom hbbs; out of scope for the HTTP server.

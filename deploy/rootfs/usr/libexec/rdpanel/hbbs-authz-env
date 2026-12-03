@@ -13,6 +13,9 @@
 #                      are used as given. The endpoint only answers loopback
 #                      peers, so a panel bound to another address gets no
 #                      AUTHZ_URL (with a warning).
+#   AUTHZ_FAIL_CLOSED  Y when RDPANEL_HBBS_AUTHZ_FAIL_CLOSED is true: hbbs refuses
+#                      connections while the panel does not answer, instead of
+#                      letting them through without the panel's decision.
 # Nothing is exported with RDPANEL_HBBS_AUTHZ=false (same spellings as the
 # panel's boolean parser) or on relay hosts (RDPANEL_MODE=agent).
 rdpanel_hbbs_authz_env() {
@@ -23,6 +26,13 @@ rdpanel_hbbs_authz_env() {
 	if [ -z "${AUTHZ_SECRET_FILE:-}" ]; then
 		AUTHZ_SECRET_FILE=${RDPANEL_HBBS_AUTHZ_SECRET_FILE:-${RDPANEL_DATA_DIR:-/data/panel}/hbbs-authz.key}
 		export AUTHZ_SECRET_FILE
+	fi
+	if [ -z "${AUTHZ_FAIL_CLOSED:-}" ]; then
+		case "${RDPANEL_HBBS_AUTHZ_FAIL_CLOSED:-false}" in
+			1 | t | T | true | TRUE | True)
+				AUTHZ_FAIL_CLOSED=Y
+				export AUTHZ_FAIL_CLOSED ;;
+		esac
 	fi
 	[ -z "${AUTHZ_URL:-}" ] || return 0
 	_rdp_listen=${RDPANEL_LISTEN:-:21114}

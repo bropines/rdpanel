@@ -137,8 +137,8 @@ var errUUIDMismatch = errors.New("uuid mismatch")
 // earlier by `rustdesk --deploy` without sysinfo) the deployment presets are
 // honoured: preset-user-name, preset-device-group-name and preset-note fill
 // unset fields (existing users and groups only), and preset-address-book-*
-// add the device to the named shared address book. preset-strategy-name is
-// ignored (no strategies yet).
+// add the device to the named shared address book. preset-strategy-name sets
+// the device's own strategy (an override of its group's one) when it has none.
 func (h *handler) sysinfo(w http.ResponseWriter, r *http.Request) {
 	var req sysinfoRequest
 	if err := decodeBody(w, r, &req, maxBody); err != nil || !validID(req.ID) || req.UUID == "" ||
@@ -230,8 +230,9 @@ func (h *handler) createDevice(ctx context.Context, tx *store.Store, req *sysinf
 }
 
 // applyPresets fills the unset owner, device group and note of d on its first
-// sysinfo: the owner is the user already logged in on this device (newest
-// client token), else preset-user-name; unknown users and groups are skipped.
+// sysinfo, and its strategy override from preset-strategy-name: the owner is
+// the user already logged in on this device (newest client token), else
+// preset-user-name; unknown users, groups and strategies are skipped.
 func (h *handler) applyPresets(ctx context.Context, tx *store.Store, d *store.Device, req *sysinfoRequest) error {
 	if d.OwnerUserID == nil {
 		if owner, err := tx.Devices.GuessOwner(ctx, req.ID, req.UUID); err == nil {
@@ -270,9 +271,13 @@ func (h *handler) applyPresets(ctx context.Context, tx *store.Store, d *store.De
 	if d.Note == "" && req.PresetNote != "" {
 		d.Note = clip(req.PresetNote, maxField)
 	}
-	if req.PresetStrategyName != "" {
-		h.log.DebugContext(ctx, "sysinfo: preset-strategy-name ignored (strategies not supported)",
-			slog.String("id", req.ID))
+	if d.StrategyID == nil && strings.TrimSpace(req.PresetStrategyName) != "" {
+		st, err := tx.ClientStrategies.GetByName(ctx, strings.TrimSpace(req.PresetStrategyName))
+		if err == nil {
+			d.StrategyID = &st.ID
+		} else if !errors.Is(err, store.ErrNotFound) {
+			return err
+		}
 	}
 	return nil
 }

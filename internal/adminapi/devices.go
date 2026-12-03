@@ -153,6 +153,22 @@ func (a *resources) newDeviceDTO(d *store.Device, refs map[int64]store.UserRef, 
 // deviceFilter parses the shared device list/export filters and applies the
 // caller's scope (users only see their own devices).
 func (a *resources) deviceFilter(q *query, user *store.User) store.DeviceSearch {
+	p := a.deviceSearch(q, user)
+	if !user.IsAdmin() {
+		if p.OwnerNone || (p.OwnerUserID != nil && *p.OwnerUserID != user.ID) {
+			none := int64(0) // matches nothing
+			p.OwnerUserID, p.OwnerNone = &none, false
+		} else {
+			p.OwnerUserID = &user.ID
+		}
+	}
+	a.onlineSet(&p)
+	return p
+}
+
+// deviceSearch parses the device filters without any scope (owner=me means
+// the caller).
+func (a *resources) deviceSearch(q *query, user *store.User) store.DeviceSearch {
 	p := store.DeviceSearch{Query: q.search(), Online: q.boolean("online"), Version: q.str("version"),
 		SeenAfter: q.time("seen_after")}
 	p.OSFamily = q.enum("os", store.OSFamilies...)
@@ -191,15 +207,6 @@ func (a *resources) deviceFilter(q *query, user *store.User) store.DeviceSearch 
 			q.fail("strategy", "must be a strategy id or none")
 		}
 	}
-	if !user.IsAdmin() {
-		if p.OwnerNone || (p.OwnerUserID != nil && *p.OwnerUserID != user.ID) {
-			none := int64(0) // matches nothing
-			p.OwnerUserID, p.OwnerNone = &none, false
-		} else {
-			p.OwnerUserID = &user.ID
-		}
-	}
-	a.onlineSet(&p)
 	return p
 }
 

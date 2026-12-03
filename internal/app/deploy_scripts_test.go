@@ -67,25 +67,31 @@ func TestHBBSAuthzEnv(t *testing.T) {
 	for _, c := range []struct {
 		env      map[string]string
 		url, key string
+		fc       string // AUTHZ_FAIL_CLOSED, "" = unset
 	}{
-		{nil, def, defKey},
-		{map[string]string{"RDPANEL_LISTEN": ":21114"}, def, defKey},
-		{map[string]string{"RDPANEL_LISTEN": "0.0.0.0:21114"}, def, defKey},
-		{map[string]string{"RDPANEL_LISTEN": "127.0.0.1:31114"}, "http://127.0.0.1:31114/internal/hbbs/authorize", defKey},
-		{map[string]string{"RDPANEL_LISTEN": "[::1]:21114"}, "http://[::1]:21114/internal/hbbs/authorize", defKey},
-		{map[string]string{"RDPANEL_LISTEN": "[::]:8080"}, "http://127.0.0.1:8080/internal/hbbs/authorize", defKey},
-		{map[string]string{"RDPANEL_LISTEN": "localhost:21114"}, def, defKey},
-		{map[string]string{"RDPANEL_LISTEN": "10.0.0.5:21114"}, "unset", defKey},
-		{map[string]string{"RDPANEL_LISTEN": "127.0.0.1"}, "unset", defKey},
-		{map[string]string{"RDPANEL_DATA_DIR": "/srv/panel"}, def, "/srv/panel/hbbs-authz.key"},
-		{map[string]string{"RDPANEL_HBBS_AUTHZ_SECRET_FILE": "/run/secrets/authz", "RDPANEL_DATA_DIR": "/srv/panel"}, def, "/run/secrets/authz"},
-		{map[string]string{"AUTHZ_URL": "http://127.0.0.1:9/x", "AUTHZ_SECRET_FILE": "/etc/authz"}, "http://127.0.0.1:9/x", "/etc/authz"},
-		{map[string]string{"AUTHZ_URL": "http://127.0.0.1:9/x", "RDPANEL_LISTEN": "10.0.0.5:1"}, "http://127.0.0.1:9/x", defKey},
-		{map[string]string{"RDPANEL_HBBS_AUTHZ": "true"}, def, defKey},
-		{map[string]string{"RDPANEL_HBBS_AUTHZ": "false"}, "unset", "unset"},
-		{map[string]string{"RDPANEL_HBBS_AUTHZ": "0"}, "unset", "unset"},
-		{map[string]string{"RDPANEL_HBBS_AUTHZ": "False"}, "unset", "unset"},
-		{map[string]string{"RDPANEL_MODE": "agent"}, "unset", "unset"},
+		{nil, def, defKey, ""},
+		{map[string]string{"RDPANEL_LISTEN": ":21114"}, def, defKey, ""},
+		{map[string]string{"RDPANEL_LISTEN": "0.0.0.0:21114"}, def, defKey, ""},
+		{map[string]string{"RDPANEL_LISTEN": "127.0.0.1:31114"}, "http://127.0.0.1:31114/internal/hbbs/authorize", defKey, ""},
+		{map[string]string{"RDPANEL_LISTEN": "[::1]:21114"}, "http://[::1]:21114/internal/hbbs/authorize", defKey, ""},
+		{map[string]string{"RDPANEL_LISTEN": "[::]:8080"}, "http://127.0.0.1:8080/internal/hbbs/authorize", defKey, ""},
+		{map[string]string{"RDPANEL_LISTEN": "localhost:21114"}, def, defKey, ""},
+		{map[string]string{"RDPANEL_LISTEN": "10.0.0.5:21114"}, "unset", defKey, ""},
+		{map[string]string{"RDPANEL_LISTEN": "127.0.0.1"}, "unset", defKey, ""},
+		{map[string]string{"RDPANEL_DATA_DIR": "/srv/panel"}, def, "/srv/panel/hbbs-authz.key", ""},
+		{map[string]string{"RDPANEL_HBBS_AUTHZ_SECRET_FILE": "/run/secrets/authz", "RDPANEL_DATA_DIR": "/srv/panel"}, def, "/run/secrets/authz", ""},
+		{map[string]string{"AUTHZ_URL": "http://127.0.0.1:9/x", "AUTHZ_SECRET_FILE": "/etc/authz"}, "http://127.0.0.1:9/x", "/etc/authz", ""},
+		{map[string]string{"AUTHZ_URL": "http://127.0.0.1:9/x", "RDPANEL_LISTEN": "10.0.0.5:1"}, "http://127.0.0.1:9/x", defKey, ""},
+		{map[string]string{"RDPANEL_HBBS_AUTHZ": "true"}, def, defKey, ""},
+		{map[string]string{"RDPANEL_HBBS_AUTHZ": "false"}, "unset", "unset", ""},
+		{map[string]string{"RDPANEL_HBBS_AUTHZ": "0"}, "unset", "unset", ""},
+		{map[string]string{"RDPANEL_HBBS_AUTHZ": "False"}, "unset", "unset", ""},
+		{map[string]string{"RDPANEL_MODE": "agent"}, "unset", "unset", ""},
+		{map[string]string{"RDPANEL_HBBS_AUTHZ_FAIL_CLOSED": "true"}, def, defKey, "Y"},
+		{map[string]string{"RDPANEL_HBBS_AUTHZ_FAIL_CLOSED": "1"}, def, defKey, "Y"},
+		{map[string]string{"RDPANEL_HBBS_AUTHZ_FAIL_CLOSED": "false"}, def, defKey, ""},
+		{map[string]string{"AUTHZ_FAIL_CLOSED": "N", "RDPANEL_HBBS_AUTHZ_FAIL_CLOSED": "true"}, def, defKey, "N"},
+		{map[string]string{"RDPANEL_HBBS_AUTHZ": "false", "RDPANEL_HBBS_AUTHZ_FAIL_CLOSED": "true"}, "unset", "unset", ""},
 	} {
 		for _, sh := range shells {
 			// The values must be exported (seen by a child process), and the
@@ -93,7 +99,7 @@ func TestHBBSAuthzEnv(t *testing.T) {
 			args := append(append([]string{}, sh[1:]...), "-c",
 				`. "$1"; command -v rdpanel_hbbs_authz_env >/dev/null && echo leaked-function; shift; exec "$@"`, "x", script)
 			args = append(append(args, sh...), "-c",
-				`printf '%s|%s|%s\n' "${AUTHZ_URL-unset}" "${AUTHZ_SECRET_FILE-unset}" "${_rdp_listen-}"`)
+				`printf '%s|%s|%s|%s\n' "${AUTHZ_URL-unset}" "${AUTHZ_SECRET_FILE-unset}" "${AUTHZ_FAIL_CLOSED-unset}" "${_rdp_listen-}"`)
 			cmd := exec.Command(sh[0], args...)
 			cmd.Env = []string{}
 			for k, v := range c.env {
@@ -104,7 +110,11 @@ func TestHBBSAuthzEnv(t *testing.T) {
 				t.Fatalf("%v %v: %v\n%s", sh, c.env, err, out)
 			}
 			lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-			if got, want := lines[len(lines)-1], c.url+"|"+c.key+"|"; got != want {
+			fc := c.fc
+			if fc == "" {
+				fc = "unset"
+			}
+			if got, want := lines[len(lines)-1], c.url+"|"+c.key+"|"+fc+"|"; got != want {
 				t.Errorf("%v %v:\n got %q\nwant %q\n%s", sh, c.env, got, want, out)
 			}
 			if strings.Contains(string(out), "leaked-function") {

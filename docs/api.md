@@ -45,7 +45,8 @@ Profile & security → **API tokens** → **Create token**:
 
 - **Name**: to recognise it later ("backup script", "Grafana").
 - **Access**: *Read only* allows only `GET`/`HEAD` requests (any other method answers 403
-  `insufficient_scope`); *Full access* can do everything you can do in the panel.
+  `insufficient_scope`); *Full access* can do everything you can do in the panel;
+  *Connect (agents)* (`connect`) is read only too, and can also mint client tokens (below).
 - **Expires**: 30, 90 or 365 days, or never.
 
 The token (`rdp_` followed by 40 letters and digits) is shown **once**; copy it into your
@@ -138,7 +139,21 @@ listed at the top of `api/openapi.yaml`.
 
 The same tokens drive the MCP server for AI agents: `rdpanel mcp` (stdio) or the opt-in
 `/api/v1/mcp` endpoint. `GET /auth/me` reports the token's access as `api_token_scope`
-(`read` or `write`) so clients can hide what they cannot do. See [mcp.md](mcp.md).
+(`read`, `write` or `connect`) so clients can hide what they cannot do. See [mcp.md](mcp.md).
+
+Agents that connect to devices themselves (RdMCP) use two more endpoints:
+
+- `GET /auth/me/access`: the devices I may connect to, filtered and paged like `/devices`,
+  each with the decision hbbs would get (`cause`, `rule`, `role`, `capabilities`) and what my
+  address books say about it (`tags`, `books`, `password_available`). Admins get every device.
+- `POST /auth/client-token` (API token with `connect` or `write` access): a client token for
+  my account that lives at most an hour (`expires_in`, 60-3600 s) and never past the API
+  token's expiry. hbbs accepts it like a signed-in client's (MUST_LOGIN, connection rules)
+  and so does the client API (`/api/ab/*`). Request a new one before `expires_at`. Each call
+  is audited (`api_token.client_token`); revoking the API token revokes the client tokens
+  minted from it.
+
+See [acl-policy.md → AI agents](acl-policy.md#ai-agents) for the setup.
 
 ## Monitoring
 

@@ -22,7 +22,7 @@ function CreateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   const qc = useQueryClient();
   const errMsg = useErrorMessage();
   const [name, setName] = useState("");
-  const [scope, setScope] = useState<"read" | "write">("read");
+  const [scope, setScope] = useState<"read" | "write" | "connect">("read");
   const [expiry, setExpiry] = useState<Expiry>("90");
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<ApiTokenCreated | null>(null);
@@ -85,13 +85,14 @@ function CreateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
             </Field>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label={t("apiTokens.scope")} htmlFor="at-scope">
-                <Select value={scope} onValueChange={(v) => setScope(v as "read" | "write")}>
+                <Select value={scope} onValueChange={(v) => setScope(v as "read" | "write" | "connect")}>
                   <SelectTrigger id="at-scope">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="read">{t("apiTokens.scope_read")}</SelectItem>
                     <SelectItem value="write">{t("apiTokens.scope_write")}</SelectItem>
+                    <SelectItem value="connect">{t("apiTokens.scope_connect")}</SelectItem>
                   </SelectContent>
                 </Select>
               </Field>
@@ -111,7 +112,7 @@ function CreateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
                 </Select>
               </Field>
             </div>
-            <p className="text-xs text-muted-foreground">{t(scope === "write" ? "apiTokens.scopeWriteHint" : "apiTokens.scopeReadHint")}</p>
+            <p className="text-xs text-muted-foreground">{t(scope === "write" ? "apiTokens.scopeWriteHint" : scope === "connect" ? "apiTokens.scopeConnectHint" : "apiTokens.scopeReadHint")}</p>
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}

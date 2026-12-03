@@ -233,10 +233,28 @@ hbbs without or failing authorization.
   to them. Turn off direct IP access on the devices (for example with a client strategy)
   if that matters.
 - If hbbs cannot get an answer (panel down, wrong secret), it lets the connection proceed
-  without the panel's decision. Watch `rdpanel_hbbs_authz_total{result="error"}` and the
-  `RustDeskHBBSAuthzErrors` alert ([monitoring](monitoring.md)).
+  without the panel's decision, unless `RDPANEL_HBBS_AUTHZ_FAIL_CLOSED=true` (the image passes
+  `AUTHZ_FAIL_CLOSED=Y` to hbbs), which refuses such connections instead. Watch
+  `rdpanel_hbbs_authz_total{result="error"}` and the `RustDeskHBBSAuthzErrors` alert
+  ([monitoring](monitoring.md)).
 - Decisions are made when a connection starts: changing a rule or role does not affect
   sessions that are already running.
+
+### AI agents
+
+An agent such as RdMCP connects to devices as a panel user of its own, so its limits are
+that user's rules and roles:
+
+- Create a user for the agent and rules for it (device groups, control roles: for example a
+  role with terminal and file transfer but no keyboard and mouse).
+- Give it a personal API token with access *Connect (agents)* (`connect`). With it the agent
+  reads `GET /api/v1/admin/auth/me/access` (the devices it may connect to, the role and
+  capabilities of each, decided as above) and mints short-lived client tokens with
+  `POST /api/v1/admin/auth/client-token`, so it needs neither the password nor a second
+  factor. Revoking the API token, or disabling the user, stops it: new connections are
+  denied, and running sessions can be kicked from the device list.
+- Set `RDPANEL_HBBS_AUTHZ_FAIL_CLOSED=true`. Otherwise, while the panel does not answer,
+  hbbs lets the agent's connections through without the rules.
 
 ---
 

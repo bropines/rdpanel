@@ -190,7 +190,7 @@ func (r *registry) allowed(s toolSpec) bool {
 	if s.tier > r.tier {
 		return false
 	}
-	if s.method != http.MethodGet && r.p.Scope == "read" {
+	if s.method != http.MethodGet && (r.p.Scope == "read" || r.p.Scope == "connect") {
 		return false
 	}
 	if s.admin && !r.p.IsAdmin() {

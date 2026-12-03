@@ -94,6 +94,11 @@ panel:
   # denied connections up front and control roles restrict sessions on devices
   # running RustDesk 1.4.5+. false = rules are only enforced after the fact.
   hbbsAuthz: true
+  # -- RDPANEL_HBBS_AUTHZ_FAIL_CLOSED. true = hbbs refuses connections while the
+  # panel does not answer (AUTHZ_FAIL_CLOSED=Y) instead of letting them through
+  # without the panel's decision. Turn it on when agents (RdMCP) connect through
+  # this server: their limits live in the panel's rules.
+  hbbsAuthzFailClosed: false
   # -- RDPANEL_TRUSTED_PROXIES. IPs/CIDRs whose forwarding headers are honoured.
   # Behind an Ingress controller add its pod CIDR (or the cluster pod CIDR, e.g.
   # 10.244.0.0/16), otherwise the panel sees the controller IP as the client IP

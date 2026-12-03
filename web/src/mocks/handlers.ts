@@ -624,7 +624,7 @@ export const handlers = [
     const b = await body<S["CreateApiTokenRequest"]>(request);
     const name = b.name?.trim() ?? "";
     if (!name || name.length > 64) return err(400, "validation_failed", "invalid API token", { name: "must be 1-64 characters" });
-    if (b.scope !== "read" && b.scope !== "write") return err(400, "validation_failed", "invalid API token", { scope: "must be read or write" });
+    if (b.scope !== "read" && b.scope !== "write" && b.scope !== "connect") return err(400, "validation_failed", "invalid API token", { scope: "must be read, write or connect" });
     const token = newApiTokenSecret();
     const days = b.expires_in_days ?? null;
     const row: S["ApiToken"] = {
@@ -878,6 +878,36 @@ export const handlers = [
     if (u instanceof Response) return u;
     const p = qs(request);
     return ok(paginate(sortBy(filterDevices(p, u), p.get("sort") ?? "-last_seen_at", deviceSort), p));
+  }),
+  // /auth/me/access: the mock has no connection rules, so admins get every
+  // device (cause admin) and users the devices they own (cause owner).
+  http.get(`${B}/auth/me/access`, ({ request }) => {
+    const u = requireAuth();
+    if (u instanceof Response) return u;
+    const p = qs(request);
+    const all: S["ControlCapabilities"] = { keyboard_mouse: true, clipboard: true, file_transfer: true, audio: true, tcp_tunneling: true, terminal: true, restart: true };
+    const devs = sortBy(filterDevices(p, u), p.get("sort") ?? "-last_seen_at", deviceSort);
+    const items = devs.map((d): S["DeviceAccess"] => {
+      const books = db.books.filter((b) => (b.owner_user_id === u.id || bookPermission(b, { ...u, role: "user" })) && db.entries.some((e) => e.address_book_id === b.id && e.rustdesk_id === d.rustdesk_id));
+      const entries = db.entries.filter((e) => e.rustdesk_id === d.rustdesk_id && books.some((b) => b.id === e.address_book_id));
+      return {
+        id: d.id, rustdesk_id: d.rustdesk_id, hostname: d.hostname, alias: d.alias, os: d.os, os_family: d.os_family,
+        os_username: d.os_username, client_version: d.client_version, cpu: d.cpu, memory: d.memory,
+        device_group: d.device_group, strategy: d.strategy, online: d.online, online_since: d.online_since,
+        not_registered: d.not_registered, last_seen_at: d.last_seen_at, last_seen_ip: d.last_seen_ip,
+        cause: u.role === "admin" ? "admin" : "owner", rule: null, role: null, capabilities: all,
+        tags: [...new Set(entries.flatMap((e) => e.tags))],
+        books: books.map((b) => ({ id: b.id, name: b.name, personal: b.is_personal })),
+        password_available: entries.some((e) => e.has_password) || books.some((b) => !b.is_personal && b.has_default_password),
+      };
+    });
+    return ok(paginate(items, p));
+  }),
+  // The browser mock only has cookie sessions, which cannot mint client tokens.
+  http.post(`${B}/auth/client-token`, () => {
+    const u = requireAuth();
+    if (u instanceof Response) return u;
+    return err(403, "insufficient_scope", "client tokens need a personal API token with scope connect or write");
   }),
   http.get(`${B}/devices/:id`, ({ params }) => {
     const u = requireAuth();

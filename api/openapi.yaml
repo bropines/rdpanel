@@ -191,6 +191,71 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Me" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/me/access:
+    get:
+      tags: [auth]
+      operationId: getMyAccess
+      summary: The devices I may connect to, with the control role each connection runs under.
+      description: |
+        Every user, also with a read-only API token. The same decision hbbs gets from
+        `/internal/hbbs/authorize` (connection rules, owner access, control roles), made for every
+        device that matches the filters; devices the rules deny are left out. Admins are never
+        restricted (`cause: admin`, every capability). `capabilities` are the role's: the device
+        owner's own RustDesk settings can restrict further and are not visible here. `tags`,
+        `books` and `password_available` come from the address books I can see (my personal book
+        and the shared ones); passwords themselves are only served by the client API (`/api/ab/*`).
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Q"
+        - name: sort
+          in: query
+          schema:
+            type: string
+            default: -last_seen_at
+            enum: [rustdesk_id, -rustdesk_id, hostname, -hostname, alias, -alias, os, -os, client_version, -client_version, last_seen_at, -last_seen_at, created_at, -created_at, online, -online]
+        - $ref: "#/components/parameters/DeviceOnline"
+        - $ref: "#/components/parameters/DeviceOwner"
+        - $ref: "#/components/parameters/DeviceGroupFilter"
+        - $ref: "#/components/parameters/DeviceOs"
+        - $ref: "#/components/parameters/DeviceVersion"
+        - $ref: "#/components/parameters/DeviceSeenAfter"
+      responses:
+        "200":
+          description: Page of devices I may connect to.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeviceAccessPage" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/client-token:
+    post:
+      tags: [auth]
+      operationId: createClientToken
+      summary: Mint a short-lived client token for my account with an API token.
+      description: |
+        For agents (such as RdMCP) that connect to devices as a panel user without its password
+        or second factor. Needs a personal API token with scope `connect` or `write` (a cookie
+        session or a `read` token gets 403). Returns the client token a signed-in RustDesk client
+        holds: hbbs accepts it for MUST_LOGIN and checks the connection rules against my user,
+        and the client API (`/api/ab/*`, `/api/currentUser`) accepts it. It lives at most an hour
+        (and never past the API token's expiry); request a new one before `expires_at`. Revoking
+        the API token, or disabling the user, revokes every client token minted from it. Every
+        call is written to the audit log (`api_token.client_token`).
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateClientTokenRequest" }
+      responses:
+        "201":
+          description: The client token, shown once.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientToken" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /auth/mfa:
     post:
       tags: [auth]
@@ -4804,7 +4869,7 @@ components:
         id: { type: integer, format: int64 }
         name: { type: string, maxLength: 64 }
         prefix: { type: string, description: "First characters of the token (`rdp_` + 6), for recognising it." }
-        scope: { type: string, enum: [read, write], description: "`read`: GET/HEAD only; `write`: full rights of the owner." }
+        scope: { type: string, enum: [read, write, connect], description: "`read`: GET/HEAD only; `write`: full rights of the owner; `connect`: like `read`, plus minting client tokens (`POST /auth/client-token`)." }
         created_at: { type: string, format: date-time }
         expires_at: { type: [string, "null"], format: date-time, description: Null = never expires. }
         last_used_at: { type: [string, "null"], format: date-time, description: Updated at most once a minute. }
@@ -4816,13 +4881,31 @@ components:
       properties:
         api_token: { $ref: "#/components/schemas/ApiToken" }
         token: { type: string, description: "The secret (`rdp_...`). Shown only once; store it now." }
+    CreateClientTokenRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        expires_in:
+          type: integer
+          minimum: 60
+          maximum: 3600
+          default: 3600
+          description: Lifetime in seconds.
+    ClientToken:
+      type: object
+      required: [access_token, token_type, expires_at, username]
+      properties:
+        access_token: { type: string, description: "The client JWT. Send it as `Authorization: Bearer` to the client API and as the RustDesk client's login token." }
+        token_type: { type: string, enum: [Bearer] }
+        expires_at: { type: string, format: date-time }
+        username: { type: string }
     CreateApiTokenRequest:
       type: object
       additionalProperties: false
       required: [name, scope]
       properties:
         name: { type: string, minLength: 1, maxLength: 64 }
-        scope: { type: string, enum: [read, write] }
+        scope: { type: string, enum: [read, write, connect] }
         expires_in_days:
           type: [integer, "null"]
           minimum: 1
@@ -4972,10 +5055,10 @@ components:
           description: Share links are on (RDPANEL_SHARE_LINKS_ENABLED) and this user may create them.
         api_token_scope:
           type: string
-          enum: [read, write]
+          enum: [read, write, connect]
           description: |
             Present only when the request authenticated with a personal API token: its access
-            (`read` allows GET/HEAD only). Lets scripts and the MCP server hide what they cannot do.
+            (`read` and `connect` allow GET/HEAD only; `connect` can also mint client tokens). Lets scripts and the MCP server hide what they cannot do.
     Session:
       type: object
       description: An active panel session or client token of a user.
@@ -5455,6 +5538,73 @@ components:
             properties:
               value: { type: string }
               count: { type: integer }
+    ControlCapabilities:
+      type: object
+      description: What a connection may do under its control role (all true without a restricting role).
+      required: [keyboard_mouse, clipboard, file_transfer, audio, tcp_tunneling, terminal, restart]
+      properties:
+        keyboard_mouse: { type: boolean }
+        clipboard: { type: boolean }
+        file_transfer: { type: boolean, description: File transfer connections (reading and writing files). }
+        audio: { type: boolean }
+        tcp_tunneling: { type: boolean, description: Port forwarding and RDP connections. }
+        terminal: { type: boolean, description: Terminal connections. }
+        restart: { type: boolean, description: Remote restart. }
+    BookRef:
+      type: object
+      required: [id, name, personal]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        personal: { type: boolean, description: My personal address book. }
+    DeviceAccess:
+      type: object
+      required: [id, rustdesk_id, online, cause, capabilities, tags, books, password_available]
+      properties:
+        id: { type: integer, format: int64 }
+        rustdesk_id: { type: string }
+        hostname: { type: string }
+        alias: { type: string }
+        os: { type: string }
+        os_family: { $ref: "#/components/schemas/OsFamily" }
+        os_username: { type: string }
+        client_version: { type: string }
+        cpu: { type: string }
+        memory: { type: string }
+        device_group:
+          oneOf:
+            - $ref: "#/components/schemas/GroupRef"
+            - type: "null"
+        strategy:
+          oneOf:
+            - $ref: "#/components/schemas/GroupRef"
+            - type: "null"
+        online: { type: boolean }
+        online_since: { type: [string, "null"], format: date-time }
+        not_registered: { type: boolean, description: As in Device. }
+        last_seen_at: { type: [string, "null"], format: date-time }
+        last_seen_ip: { type: [string, "null"] }
+        cause:
+          type: string
+          enum: [admin, owner, rule, no_rules]
+          description: >-
+            Why the connection is allowed: I am an admin, I own the device (or share its owner's group),
+            a connection rule allows it, or no rule is enabled at all.
+        rule: { type: [string, "null"], description: Name of the rule that allows it. }
+        role: { type: [string, "null"], description: Effective control role (null for admins and when no role exists). }
+        capabilities: { $ref: "#/components/schemas/ControlCapabilities" }
+        tags: { type: array, items: { type: string }, description: Tags of this device in my address books. }
+        books: { type: array, items: { $ref: "#/components/schemas/BookRef" }, description: My address books that list this device. }
+        password_available:
+          type: boolean
+          description: One of those books has a password or hash for it (an entry's own or a shared book's default).
+    DeviceAccessPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMeta"
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: "#/components/schemas/DeviceAccess" } }
     DevicePage:
       allOf:
         - $ref: "#/components/schemas/PageMeta"

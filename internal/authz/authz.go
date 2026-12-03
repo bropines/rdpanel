@@ -67,33 +67,67 @@ type Decision struct {
 //
 // Disabled users count as anonymous.
 func Decide(ctx context.Context, acl *store.ConnectionACLs, user *store.User, d *store.Device, ct ConnType) (Decision, error) {
+	dc, err := NewDecider(ctx, acl, user)
+	if err != nil {
+		return Decision{}, err
+	}
+	return dc.Decide(ctx, d, ct)
+}
+
+// Decider makes Decide's decision for many devices of one controller: the
+// rules, the user's group and the roles are loaded once.
+type Decider struct {
+	acl  *store.ConnectionACLs
+	user *store.User
+	// u is set for a signed-in, non-admin user.
+	u *store.UserACL
+	// hasRules: some rule is enabled (anonymous controllers only).
+	hasRules bool
+	// roles caches the effective role per rule id (0: no matching rule).
+	roles map[int64]*store.ControlRole
+}
+
+// NewDecider loads what deciding user's connections needs (user nil:
+// anonymous; a disabled user counts as anonymous).
+func NewDecider(ctx context.Context, acl *store.ConnectionACLs, user *store.User) (*Decider, error) {
 	if user != nil && !user.IsActive() {
 		user = nil
 	}
+	dc := &Decider{acl: acl, user: user, roles: map[int64]*store.ControlRole{}}
+	var err error
+	switch {
+	case user == nil:
+		dc.hasRules, err = acl.HasEnabledRules(ctx)
+	case !user.IsAdmin():
+		dc.u, err = acl.ForUser(ctx, user.ID)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return dc, nil
+}
+
+// Decide is the decision for a connection of type ct to the registered device d.
+func (dc *Decider) Decide(ctx context.Context, d *store.Device, ct ConnType) (Decision, error) {
+	user := dc.user
 	if user != nil && user.IsAdmin() {
 		return Decision{Allow: true, Cause: CauseAdmin, UserID: user.ID}, nil
 	}
 	var (
 		out  Decision
 		role *store.ControlRole
+		err  error
 	)
 	if user == nil {
-		has, err := acl.HasEnabledRules(ctx)
-		if err != nil {
-			return Decision{}, err
-		}
-		if has {
+		if dc.hasRules {
 			return Decision{Reason: ReasonSignIn, Cause: CauseAnonymous}, nil
 		}
-		if role, err = acl.EffectiveRole(ctx, nil); err != nil {
+		if role, err = dc.role(ctx, nil); err != nil {
 			return Decision{}, err
 		}
 		out.Cause = CauseNoRules
 	} else {
-		dec, rule, r, err := acl.EvaluateDevice(ctx, user.ID, d)
-		if err != nil {
-			return Decision{}, err
-		}
+		dec, rule := dc.u.Decide(d)
 		out.UserID = user.ID
 		if rule != nil {
 			out.Rule = rule.Name
@@ -112,7 +146,9 @@ func Decide(ctx context.Context, acl *store.ConnectionACLs, user *store.User, d 
 		default:
 			out.Cause = CauseRule
 		}
-		role = r
+		if role, err = dc.role(ctx, rule); err != nil {
+			return Decision{}, err
+		}
 	}
 	if role != nil {
 		out.Role = role.Name
@@ -124,6 +160,35 @@ func Decide(ctx context.Context, acl *store.ConnectionACLs, user *store.User, d 
 	out.Allow = true
 	out.Permissions = RolePermissions(role)
 	return out, nil
+}
+
+// RoleFor is the effective control role behind an allowed decision of
+// Decide for d (nil for admins and when no role exists).
+func (dc *Decider) RoleFor(ctx context.Context, d *store.Device) (*store.ControlRole, error) {
+	if dc.user != nil && dc.user.IsAdmin() {
+		return nil, nil
+	}
+	var rule *store.ConnectionACL
+	if dc.u != nil {
+		_, rule = dc.u.Decide(d)
+	}
+	return dc.role(ctx, rule)
+}
+
+func (dc *Decider) role(ctx context.Context, rule *store.ConnectionACL) (*store.ControlRole, error) {
+	var key int64
+	if rule != nil {
+		key = rule.ID
+	}
+	if r, ok := dc.roles[key]; ok {
+		return r, nil
+	}
+	r, err := dc.acl.EffectiveRole(ctx, rule)
+	if err != nil {
+		return nil, err
+	}
+	dc.roles[key] = r
+	return r, nil
 }
 
 // connTypeDenied is the reason a connection of type ct is refused under

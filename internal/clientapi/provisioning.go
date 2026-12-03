@@ -207,10 +207,6 @@ func (h *handler) deviceAssign(w http.ResponseWriter, r *http.Request) {
 		writeText(w, http.StatusBadRequest, "Invalid request")
 		return
 	}
-	if req.StrategyName != nil {
-		writeText(w, http.StatusBadRequest, "Strategies are not supported by this server")
-		return
-	}
 	err := h.st.Tx(ctx, func(tx *store.Store) error {
 		d, err := tx.Devices.GetByRustdeskID(ctx, req.ID)
 		if errors.Is(err, store.ErrNotFound) || (err == nil && d.UUID != "" && req.UUID != "" && d.UUID != req.UUID) {
@@ -243,6 +239,19 @@ func (h *handler) deviceAssign(w http.ResponseWriter, r *http.Request) {
 					return err
 				}
 				d.DeviceGroupID = &g.ID
+			}
+		}
+		if req.StrategyName != nil {
+			if *req.StrategyName == "" {
+				d.StrategyID = nil
+			} else {
+				st, err := tx.ClientStrategies.GetByName(ctx, *req.StrategyName)
+				if errors.Is(err, store.ErrNotFound) {
+					return assignError("Strategy not found")
+				} else if err != nil {
+					return err
+				}
+				d.StrategyID = &st.ID
 			}
 		}
 		if req.Note != nil {

@@ -71,15 +71,20 @@ func TestDevicesCLI(t *testing.T) {
 	tok := e.login("admin", "pw-admin-123", "", "")
 	g := &store.DeviceGroup{Name: "Office"}
 	_ = e.st.DeviceGroups.Create(ctx, g)
+	strat := &store.ClientStrategy{Name: "Locked down", ConfigOptions: map[string]string{}}
+	if err := e.st.ClientStrategies.Create(ctx, strat); err != nil {
+		t.Fatal(err)
+	}
 	book := &store.AddressBook{OwnerUserID: admin.ID, Name: "Fleet"}
 	_ = e.st.AddressBooks.Create(ctx, book)
 	e.device("123456789", "dXVpZA==")
 
-	e.empty("POST", "/api/devices/cli", `{"id":"123456789","uuid":"dXVpZA==","user_name":"bob","device_group_name":"office",
+	e.empty("POST", "/api/devices/cli", `{"id":"123456789","uuid":"dXVpZA==","user_name":"bob","device_group_name":"office","strategy_name":"locked DOWN",
 		"note":"desk 4","device_name":"PC-4","address_book_name":"fleet","address_book_tag":"floor2","address_book_alias":"Desk 4",
 		"address_book_password":"pw"}`, tok)
 	d, _ := e.st.Devices.GetByRustdeskID(ctx, "123456789")
-	if *d.OwnerUserID != bob.ID || *d.DeviceGroupID != g.ID || d.Note != "desk 4" || d.Hostname != "PC-4" {
+	if *d.OwnerUserID != bob.ID || *d.DeviceGroupID != g.ID || d.Note != "desk 4" || d.Hostname != "PC-4" ||
+		d.StrategyID == nil || *d.StrategyID != strat.ID {
 		t.Fatalf("assigned %+v", d)
 	}
 	en, err := e.st.AddressBooks.GetEntry(ctx, book.ID, "123456789")
@@ -91,12 +96,17 @@ func TestDevicesCLI(t *testing.T) {
 		{`{"id":"123456789","uuid":"dXVpZA==","user_name":"ghost"}`, "User not found"},
 		{`{"id":"123456789","uuid":"dXVpZA==","device_group_name":"none"}`, "Device group not found"},
 		{`{"id":"123456789","uuid":"dXVpZA==","address_book_name":"none"}`, "Address book not found"},
-		{`{"id":"123456789","uuid":"dXVpZA==","strategy_name":"s"}`, "Strategies are not supported by this server"},
+		{`{"id":"123456789","uuid":"dXVpZA==","strategy_name":"s"}`, "Strategy not found"},
 	} {
 		r := e.do("POST", "/api/devices/cli", c.body, tok)
 		if r.code != 400 || r.body != c.want {
 			t.Fatalf("%s: %d %q", c.body, r.code, r.body)
 		}
+	}
+	// An empty strategy_name clears the override (the group's strategy applies again).
+	e.empty("POST", "/api/devices/cli", `{"id":"123456789","uuid":"dXVpZA==","strategy_name":""}`, tok)
+	if d, _ := e.st.Devices.GetByRustdeskID(ctx, "123456789"); d.StrategyID != nil {
+		t.Fatalf("strategy not cleared: %v", *d.StrategyID)
 	}
 	e.mustDo("POST", "/api/devices/cli", `{"id":"123456789","uuid":"dXVpZA==","note":"x"}`, "", 401)
 }

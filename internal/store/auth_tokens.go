@@ -42,6 +42,9 @@ type AuthToken struct {
 	RevokedAt         *time.Time
 	RevokeReason      string
 	LegacyID          *int64
+	// APITokenID is the API token a client token was minted from
+	// (POST /auth/client-token); revoking that API token revokes it.
+	APITokenID *int64
 }
 
 // AuthTokens is the auth_tokens repository.
@@ -52,19 +55,19 @@ type AuthTokens struct {
 
 const authTokenColumns = `id, user_id, kind, token_sha256, jwt_expires_at, expires_at, absolute_expires_at,
 	device_rustdesk_id, device_uuid, client_platform, user_agent, ip, mfa_pending, created_at, last_used_at,
-	revoked_at, revoke_reason, legacy_id`
+	revoked_at, revoke_reason, legacy_id, api_token_id`
 
 func scanAuthToken(row interface{ Scan(...any) error }) (*AuthToken, error) {
 	var (
 		t                                    AuthToken
 		jwtExp, absExp, lastUsed, revokedAt  sql.NullInt64
-		legacyID                             sql.NullInt64
+		legacyID, apiTokenID                 sql.NullInt64
 		devID, devUUID, platform, ua, ip, rr sql.NullString
 		mfa                                  int
 		expiresAt, createdAt                 int64
 	)
 	err := row.Scan(&t.ID, &t.UserID, &t.Kind, &t.TokenSHA256, &jwtExp, &expiresAt, &absExp,
-		&devID, &devUUID, &platform, &ua, &ip, &mfa, &createdAt, &lastUsed, &revokedAt, &rr, &legacyID)
+		&devID, &devUUID, &platform, &ua, &ip, &mfa, &createdAt, &lastUsed, &revokedAt, &rr, &legacyID, &apiTokenID)
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -75,6 +78,7 @@ func scanAuthToken(row interface{ Scan(...any) error }) (*AuthToken, error) {
 	t.UserAgent, t.IP, t.RevokeReason = ua.String, ip.String, rr.String
 	t.MFAPending = mfa == 1
 	t.LegacyID = ptrID(legacyID)
+	t.APITokenID = ptrID(apiTokenID)
 	return &t, nil
 }
 
@@ -85,12 +89,12 @@ func (r *AuthTokens) Create(ctx context.Context, t *AuthToken) error {
 	}
 	return mapErr(r.q.QueryRowContext(ctx, `INSERT INTO auth_tokens (user_id, kind, token_sha256, jwt_expires_at,
 		expires_at, absolute_expires_at, device_rustdesk_id, device_uuid, client_platform, user_agent, ip,
-		mfa_pending, created_at, last_used_at, revoked_at, revoke_reason, legacy_id)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+		mfa_pending, created_at, last_used_at, revoked_at, revoke_reason, legacy_id, api_token_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
 		t.UserID, t.Kind, t.TokenSHA256, nullMs(t.JWTExpiresAt), toMs(t.ExpiresAt), nullMs(t.AbsoluteExpiresAt),
 		nullStr(t.DeviceRustdeskID), nullStr(t.DeviceUUID), nullStr(t.ClientPlatform), nullStr(t.UserAgent),
 		nullStr(t.IP), boolInt(t.MFAPending), toMs(t.CreatedAt), nullMs(t.LastUsedAt), nullMs(t.RevokedAt),
-		nullStr(t.RevokeReason), nullID(t.LegacyID)).Scan(&t.ID))
+		nullStr(t.RevokeReason), nullID(t.LegacyID), nullID(t.APITokenID)).Scan(&t.ID))
 }
 
 // GetActive returns the non-revoked, non-expired token of the given kind with

@@ -95,6 +95,7 @@ func registerResources(r chi.Router, c *authCore) {
 		r.Get("/dashboard", a.handleDashboard)
 		r.Get("/lookup/users", a.handleLookupUsers)
 		r.Get("/lookup/user-groups", a.handleLookupUserGroups)
+		r.Get("/auth/me/access", a.handleMyAccess)
 		r.Get("/devices", a.handleListDevices)
 		r.Get("/devices/facets", a.handleDeviceFacets)
 		r.Get("/devices/export.csv", a.handleExportDevices)

@@ -74,7 +74,7 @@ func (m *sessions) loadAPIToken(w http.ResponseWriter, r *http.Request, next htt
 	m.limiter.Success(key)
 	m.d.Telemetry.APITokenAuth(metrics.ResultSuccess)
 	if info.APIToken.Scope != store.APITokenWrite && r.Method != http.MethodGet && r.Method != http.MethodHead &&
-		ctx.Value(deferScopeKey{}) == nil {
+		ctx.Value(deferScopeKey{}) == nil && !(info.APIToken.Scope == store.APITokenConnect && isClientTokenRequest(r)) {
 		httpx.WriteError(w, http.StatusForbidden, "insufficient_scope", "this API token is read-only")
 		return
 	}
@@ -151,6 +151,7 @@ func registerAPITokens(r chi.Router, c *authCore) {
 	r.Group(func(r chi.Router) {
 		r.Use(RequireUser)
 		r.Get("/me/api-tokens", a.handleListMyAPITokens)
+		r.Post("/auth/client-token", a.handleCreateClientToken)
 		r.With(requireCookieSession).Post("/me/api-tokens", a.handleCreateAPIToken)
 		r.With(requireCookieSession).Delete("/me/api-tokens/{token_id}", a.handleRevokeMyAPIToken)
 	})
@@ -198,8 +199,8 @@ func (a *resources) handleCreateAPIToken(w http.ResponseWriter, r *http.Request)
 		f["name"] = "must be 1-64 characters"
 	}
 	scope := store.APITokenScope(req.Scope)
-	if scope != store.APITokenRead && scope != store.APITokenWrite {
-		f["scope"] = "must be read or write"
+	if scope != store.APITokenRead && scope != store.APITokenWrite && scope != store.APITokenConnect {
+		f["scope"] = "must be read, write or connect"
 	}
 	var expires *time.Time
 	if req.ExpiresInDays != nil {
