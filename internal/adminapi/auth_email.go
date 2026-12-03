@@ -14,6 +14,7 @@ import (
 	"github.com/bropines/rdpanel/internal/auth"
 	"github.com/bropines/rdpanel/internal/httpx"
 	"github.com/bropines/rdpanel/internal/loginlog"
+	rdmail "github.com/bropines/rdpanel/internal/mail"
 	"github.com/bropines/rdpanel/internal/mailauth"
 	"github.com/bropines/rdpanel/internal/store"
 )
@@ -376,8 +377,8 @@ func (c *authCore) handleUpdateEmailSettings(w http.ResponseWriter, r *http.Requ
 	if smtpTouched && cur.Source == mailauth.SourceConfig {
 		f["host"] = "read-only: set via RDPANEL_SMTP_* (server configuration)"
 	}
-	if in.DefaultLocale != nil && *in.DefaultLocale != "en" && *in.DefaultLocale != "ru" && *in.DefaultLocale != "de" {
-		f["default_locale"] = "must be en, ru or de"
+	if in.DefaultLocale != nil && !rdmail.IsLocale(*in.DefaultLocale) {
+		f["default_locale"] = "must be one of " + strings.Join(rdmail.Locales(), ", ")
 	}
 	si := mailauth.SMTPInput{Host: cur.Host, Port: cur.Port, Username: cur.Username, From: cur.From,
 		Encryption: cur.Encryption, InsecureSkipVerify: cur.InsecureSkipVerify, Password: in.Password}

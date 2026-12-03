@@ -52,3 +52,33 @@ func TestResultPage(t *testing.T) {
 		})
 	}
 }
+
+// TestPageLangsComplete: every language of the client sign-in pages has all
+// strings, and Accept-Language picks it.
+func TestPageLangsComplete(t *testing.T) {
+	for code, l := range pageLangs {
+		for name, v := range map[string]string{
+			"result.Lang": l.result.Lang, "result.Title": l.result.Title, "result.Body": l.result.Body,
+			"result.Button": l.result.Button, "result.Hint": l.result.Hint, "failTitle": l.failTitle, "failHint": l.failHint,
+			"confirm.Lang": l.confirm.Lang, "confirm.Title": l.confirm.Title, "confirm.Intro": l.confirm.Intro,
+			"confirm.AccountLabel": l.confirm.AccountLabel, "confirm.DeviceLabel": l.confirm.DeviceLabel,
+			"confirm.IDLabel": l.confirm.IDLabel, "confirm.CodeLabel": l.confirm.CodeLabel,
+			"confirm.Approve": l.confirm.Approve, "confirm.Cancel": l.confirm.Cancel,
+		} {
+			if v == "" {
+				t.Errorf("%s: %s is empty", code, name)
+			}
+		}
+		if l.result.Lang != code || l.confirm.Lang != code {
+			t.Errorf("%s: Lang = %q/%q", code, l.result.Lang, l.confirm.Lang)
+		}
+		if strings.Count(l.confirmHint, "%d") != 1 {
+			t.Errorf("%s: confirmHint needs one %%d: %q", code, l.confirmHint)
+		}
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.Header.Set("Accept-Language", "xx-YY, "+code+"-ZZ;q=0.8")
+		if got := preferredLang(r); got != code {
+			t.Errorf("Accept-Language %s-ZZ picked %q", code, got)
+		}
+	}
+}

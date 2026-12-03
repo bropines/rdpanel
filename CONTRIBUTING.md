@@ -65,16 +65,26 @@ They protect existing installations. [AGENTS.md](AGENTS.md#rules) has the detail
 
 ## Translations
 
-To add a language to the UI:
+To add a language to the UI, add one file:
 
-1. Copy `web/src/i18n/locales/en.json` and translate the values. Keep the keys,
+1. Copy `web/src/i18n/locales/en.json` to `<code>.json`, where `<code>` is the language
+   tag browsers send (`fr`, `pt-BR`). Translate the values; keep the keys,
    `{{variables}}` and tags as they are.
-2. Add the language's name as `language.<code>` to every locale, for the language switcher.
-3. Register it in `web/src/i18n/index.ts` and in the locale test
-   `web/src/i18n/i18n.test.ts`, with the plural forms the language needs.
+2. Set its `meta` block: `name` is the language's own name for the language menu
+   (`Français`), `htmlLang` the tag for `<html lang>` (usually the same code; `zh-Hans`
+   for `zh`).
+3. Plural keys need every form the language has (`_one`, `_few`, `_many`, `_other`...,
+   as `Intl.PluralRules` lists them).
 
-E-mails (`internal/mail/templates.go`) and the OIDC result page (`internal/oidc/page.go`)
-have their own texts per language.
+Nothing else to register: the language menu, browser-language detection (`fr-CA` picks
+`fr`) and the API docs page find the file, and `npm test` checks it against `en.json`
+(same keys, plural forms, variables, no empty strings). Each language is its own chunk,
+loaded only when someone picks it.
+
+Server-side texts are separate and optional: e-mails (`internal/mail/templates.go`; also
+add the code to the e-mail locale enums in `api/openapi.yaml` and to `EMAIL_LANGUAGES` in
+`web/src/i18n/languages.ts`; tests catch a mismatch) and the client sign-in pages
+(`pageLangs` in `internal/oidc/page.go`). Without them those fall back to English.
 
 ## Commits and pull requests
 

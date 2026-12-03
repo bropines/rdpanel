@@ -1,4 +1,8 @@
 {
+  "meta": {
+    "name": "English",
+    "htmlLang": "en"
+  },
   "app": {
     "title": "RD Panel",
     "skipToContent": "Skip to content"
@@ -34,11 +38,7 @@
     "system": "System"
   },
   "language": {
-    "label": "Language",
-    "en": "English",
-    "ru": "Русский",
-    "de": "Deutsch",
-    "zh": "简体中文"
+    "label": "Language"
   },
   "user": {
     "menu": "Account menu",

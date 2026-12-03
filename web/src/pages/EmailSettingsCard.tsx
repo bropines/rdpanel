@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Skeleton, Switch } from "@/components/ui/misc";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EMAIL_LANGUAGES, type EmailLanguage, languageName } from "@/i18n/languages";
 import { useMe } from "@/lib/session";
 
 type Encryption = EmailSettings["encryption"];
@@ -26,7 +27,7 @@ export interface EmailDraft {
   from: string;
   encryption: Encryption;
   insecure_skip_verify: boolean;
-  default_locale: "en" | "ru" | "de";
+  default_locale: EmailLanguage;
 }
 
 export function emailDraft(s: EmailSettings): EmailDraft {
@@ -162,14 +163,16 @@ export function EmailSettingsCard() {
           <Switch id="smtp-insecure" checked={d.insecure_skip_verify} disabled={fromConfig} onCheckedChange={(v) => set({ insecure_skip_verify: v })} />
         </div>
         <Field label={t("emailSettings.defaultLocale")} hint={t("emailSettings.defaultLocaleHint")}>
-          <Select value={d.default_locale} onValueChange={(v) => set({ default_locale: v as "en" | "ru" | "de" })}>
+          <Select value={d.default_locale} onValueChange={(v) => set({ default_locale: v as EmailLanguage })}>
             <SelectTrigger className="w-48" aria-label={t("emailSettings.defaultLocale")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="en">English</SelectItem>
-              <SelectItem value="ru">Русский</SelectItem>
-              <SelectItem value="de">Deutsch</SelectItem>
+              {EMAIL_LANGUAGES.map((code) => (
+                <SelectItem key={code} value={code}>
+                  {languageName(code)}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </Field>

@@ -59,46 +59,75 @@ type resultPageData struct {
 	OK                              bool
 }
 
-// preferredLang returns the first of ru, de or en the browser lists in
-// Accept-Language ("en" when none of them is listed).
+// preferredLang returns the first language in Accept-Language that has
+// pageLangs strings ("en" when none has).
 func preferredLang(r *http.Request) string {
 	for _, part := range strings.Split(r.Header.Get("Accept-Language"), ",") {
 		tag := strings.ToLower(strings.TrimSpace(strings.SplitN(part, ";", 2)[0]))
-		for _, lang := range []string{"ru", "de", "en"} {
-			if strings.HasPrefix(tag, lang) {
-				return lang
-			}
+		if i := strings.IndexAny(tag, "-_"); i > 0 {
+			tag = tag[:i]
+		}
+		if _, ok := pageLangs[tag]; ok {
+			return tag
 		}
 	}
 	return "en"
 }
 
-// pageTexts holds the result page strings per language: success texts and
-// the title and hint shown on failure.
-var pageTexts = map[string]struct {
-	resultPageData
+// pageLang holds the strings of the client sign-in pages in one language.
+type pageLang struct {
+	result              resultPageData
 	failTitle, failHint string
-}{
-	"en": {resultPageData{Lang: "en", Title: "Signed in", Body: "You are signed in to RustDesk.",
-		Button: "Return to RustDesk", Hint: "You can close this tab."},
-		"Sign-in failed", "Go back to RustDesk and try again."},
-	"ru": {resultPageData{Lang: "ru", Title: "Вход выполнен", Body: "Вы вошли в RustDesk.",
-		Button: "Вернуться в RustDesk", Hint: "Эту вкладку можно закрыть."},
-		"Не удалось войти", "Вернитесь в RustDesk и попробуйте ещё раз."},
-	"de": {resultPageData{Lang: "de", Title: "Angemeldet", Body: "Sie sind bei RustDesk angemeldet.",
-		Button: "Zurück zu RustDesk", Hint: "Sie können diesen Tab schließen."},
-		"Anmeldung fehlgeschlagen", "Kehren Sie zu RustDesk zurück und versuchen Sie es erneut."},
+	confirm             confirmPageData
+	// confirmHint is a format string taking the minutes left.
+	confirmHint string
+}
+
+// pageLangs: the result page (success, and the title and hint on failure)
+// and the sign-in confirmation page per language. A new language is one
+// more entry here.
+var pageLangs = map[string]pageLang{
+	"en": {
+		result: resultPageData{Lang: "en", Title: "Signed in", Body: "You are signed in to RustDesk.",
+			Button: "Return to RustDesk", Hint: "You can close this tab."},
+		failTitle: "Sign-in failed", failHint: "Go back to RustDesk and try again.",
+		confirm: confirmPageData{Lang: "en", Title: "Sign in to RustDesk?",
+			Intro:        "A RustDesk client asked to sign in with your account. Continue only if you started this sign-in on this device yourself.",
+			AccountLabel: "Account", DeviceLabel: "Device", IDLabel: "RustDesk ID",
+			CodeLabel: "Code from your authenticator app", Approve: "Sign in", Cancel: "Cancel"},
+		confirmHint: "If you did not start this, cancel. This request expires in %d min.",
+	},
+	"ru": {
+		result: resultPageData{Lang: "ru", Title: "Вход выполнен", Body: "Вы вошли в RustDesk.",
+			Button: "Вернуться в RustDesk", Hint: "Эту вкладку можно закрыть."},
+		failTitle: "Не удалось войти", failHint: "Вернитесь в RustDesk и попробуйте ещё раз.",
+		confirm: confirmPageData{Lang: "ru", Title: "Войти в RustDesk?",
+			Intro:        "Клиент RustDesk просит войти под вашим аккаунтом. Продолжайте, только если вы сами начали вход на этом устройстве.",
+			AccountLabel: "Аккаунт", DeviceLabel: "Устройство", IDLabel: "RustDesk ID",
+			CodeLabel: "Код из приложения-аутентификатора", Approve: "Войти", Cancel: "Отмена"},
+		confirmHint: "Если это были не вы, нажмите «Отмена». Запрос действует ещё %d мин.",
+	},
+	"de": {
+		result: resultPageData{Lang: "de", Title: "Angemeldet", Body: "Sie sind bei RustDesk angemeldet.",
+			Button: "Zurück zu RustDesk", Hint: "Sie können diesen Tab schließen."},
+		failTitle: "Anmeldung fehlgeschlagen", failHint: "Kehren Sie zu RustDesk zurück und versuchen Sie es erneut.",
+		confirm: confirmPageData{Lang: "de", Title: "Bei RustDesk anmelden?",
+			Intro:        "Ein RustDesk-Client möchte sich mit Ihrem Konto anmelden. Fahren Sie nur fort, wenn Sie diese Anmeldung auf diesem Gerät selbst gestartet haben.",
+			AccountLabel: "Konto", DeviceLabel: "Gerät", IDLabel: "RustDesk-ID",
+			CodeLabel: "Code aus Ihrer Authenticator-App", Approve: "Anmelden", Cancel: "Abbrechen"},
+		confirmHint: "Wenn Sie das nicht waren, brechen Sie ab. Diese Anfrage läuft in %d Min. ab.",
+	},
 }
 
 // page renders the client-login result page. errMsg is shown verbatim
 // (escaped); an empty errMsg means success.
 func (s *Service) page(w http.ResponseWriter, r *http.Request, status int, errMsg string) {
-	texts := pageTexts[preferredLang(r)]
-	d := texts.resultPageData
+	l := pageLangs[preferredLang(r)]
+	d := l.result
 	d.OK = errMsg == ""
 	if errMsg != "" {
 		d.Body = errMsg
-		d.Title, d.Hint = texts.failTitle, texts.failHint
+		d.Title, d.Hint = l.failTitle, l.failHint
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
@@ -190,25 +219,9 @@ func (s *Service) confirmPage(w http.ResponseWriter, r *http.Request, status int
 		account = user.DisplayName + " (" + user.Username + ")"
 	}
 	mins := confirmExpiry(st, s.now())
-	d := confirmPageData{Lang: "en", Title: "Sign in to RustDesk?",
-		Intro:        "A RustDesk client asked to sign in with your account. Continue only if you started this sign-in on this device yourself.",
-		AccountLabel: "Account", DeviceLabel: "Device", IDLabel: "RustDesk ID",
-		CodeLabel: "Code from your authenticator app", Approve: "Sign in", Cancel: "Cancel",
-		Hint: fmt.Sprintf("If you did not start this, cancel. This request expires in %d min.", mins)}
-	switch preferredLang(r) {
-	case "ru":
-		d = confirmPageData{Lang: "ru", Title: "Войти в RustDesk?",
-			Intro:        "Клиент RustDesk просит войти под вашим аккаунтом. Продолжайте, только если вы сами начали вход на этом устройстве.",
-			AccountLabel: "Аккаунт", DeviceLabel: "Устройство", IDLabel: "RustDesk ID",
-			CodeLabel: "Код из приложения-аутентификатора", Approve: "Войти", Cancel: "Отмена",
-			Hint: fmt.Sprintf("Если это были не вы, нажмите «Отмена». Запрос действует ещё %d мин.", mins)}
-	case "de":
-		d = confirmPageData{Lang: "de", Title: "Bei RustDesk anmelden?",
-			Intro:        "Ein RustDesk-Client möchte sich mit Ihrem Konto anmelden. Fahren Sie nur fort, wenn Sie diese Anmeldung auf diesem Gerät selbst gestartet haben.",
-			AccountLabel: "Konto", DeviceLabel: "Gerät", IDLabel: "RustDesk-ID",
-			CodeLabel: "Code aus Ihrer Authenticator-App", Approve: "Anmelden", Cancel: "Abbrechen",
-			Hint: fmt.Sprintf("Wenn Sie das nicht waren, brechen Sie ab. Diese Anfrage läuft in %d Min. ab.", mins)}
-	}
+	l := pageLangs[preferredLang(r)]
+	d := l.confirm
+	d.Hint = fmt.Sprintf(l.confirmHint, mins)
 	d.Account, d.Device, d.DeviceID = account, device, st.DeviceRustdeskID
 	d.Action, d.Token, d.NeedCode, d.Error = s.publicURL+ConfirmPath, token, needCode, errMsg
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

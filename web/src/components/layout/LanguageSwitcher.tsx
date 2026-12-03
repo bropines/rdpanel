@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SUPPORTED_LANGUAGES } from "@/i18n";
+import { LANGUAGES } from "@/i18n/languages";
 
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();
@@ -27,9 +27,9 @@ export function LanguageSwitcher() {
         <DropdownMenuLabel>{t("language.label")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuRadioGroup value={current} onValueChange={(lng) => void i18n.changeLanguage(lng)}>
-          {SUPPORTED_LANGUAGES.map((lng) => (
-            <DropdownMenuRadioItem key={lng} value={lng}>
-              {t(`language.${lng}`)}
+          {LANGUAGES.map(({ code, name, htmlLang }) => (
+            <DropdownMenuRadioItem key={code} value={code} lang={htmlLang}>
+              {name}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

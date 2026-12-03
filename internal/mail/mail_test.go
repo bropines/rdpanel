@@ -3,6 +3,9 @@ package mail_test
 import (
 	"context"
 	"mime"
+	"os"
+	"regexp"
+	"sort"
 	"strings"
 	"testing"
 
@@ -86,7 +89,13 @@ func TestSendErrors(t *testing.T) {
 }
 
 func TestRenderTemplates(t *testing.T) {
-	for _, loc := range []string{"en", "ru", "de", ""} {
+	if got := strings.Join(mail.Locales(), ","); got != "de,en,ru" {
+		t.Errorf("Locales() = %s", got)
+	}
+	if !mail.IsLocale("de") || mail.IsLocale("de-DE") || mail.IsLocale("") {
+		t.Error("IsLocale")
+	}
+	for _, loc := range append(mail.Locales(), "") {
 		for _, k := range []mail.Kind{mail.KindTest, mail.KindVerifyEmail, mail.KindLoginCode, mail.KindPasswordReset} {
 			m, err := mail.Render(k, loc, mail.Data{Title: "T<x>", Username: "u", Code: "000111", Link: "https://p.example/reset-password?token=a&b", Minutes: 30})
 			if err != nil {
@@ -106,5 +115,32 @@ func TestRenderTemplates(t *testing.T) {
 	m, err := mail.Render(mail.KindLoginCode, "de", mail.Data{Title: "Panel", Username: "u", Code: "123456", Minutes: 10})
 	if err != nil || !strings.Contains(m.Subject, "Anmeldecode") {
 		t.Errorf("de login code subject %q (%v)", m.Subject, err)
+	}
+}
+
+// TestOpenAPILocaleEnums: every e-mail locale enum in the admin API contract
+// lists exactly the languages that have templates.
+func TestOpenAPILocaleEnums(t *testing.T) {
+	raw, err := os.ReadFile("../../api/openapi.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Join(mail.Locales(), ",")
+	re := regexp.MustCompile(`(?m)^\s+(?:default_)?locale: \{[^}]*enum: \[([^\]]*)\]`)
+	found := re.FindAllStringSubmatch(string(raw), -1)
+	if len(found) < 4 {
+		t.Fatalf("found %d locale enums, want at least 4", len(found))
+	}
+	for _, m := range found {
+		var got []string
+		for _, v := range strings.Split(m[1], ",") {
+			if v = strings.TrimSpace(v); v != "null" {
+				got = append(got, v)
+			}
+		}
+		sort.Strings(got)
+		if strings.Join(got, ",") != want {
+			t.Errorf("openapi enum [%s], want the template locales %s", m[1], want)
+		}
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	htmltemplate "html/template"
+	"sort"
 	"strings"
 	texttemplate "text/template"
 )
@@ -19,7 +20,9 @@ const (
 	KindPasswordReset Kind = "password_reset"
 )
 
-// Locales with templates; anything else falls back to DefaultLocale.
+// Locales with templates; anything else falls back to DefaultLocale. A new
+// language is one more entry in templates below (plus the locale enums in
+// api/openapi.yaml and EMAIL_LANGUAGES in web/src/i18n/languages.ts).
 const (
 	LocaleEN      = "en"
 	LocaleRU      = "ru"
@@ -34,11 +37,26 @@ func NormalizeLocale(s string) string {
 	if i := strings.IndexAny(s, "-_"); i > 0 {
 		s = s[:i]
 	}
-	switch s {
-	case LocaleEN, LocaleRU, LocaleDE:
+	if _, ok := templates[s]; ok {
 		return s
 	}
 	return ""
+}
+
+// Locales lists the languages e-mails can be written in, sorted.
+func Locales() []string {
+	out := make([]string, 0, len(templates))
+	for l := range templates {
+		out = append(out, l)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// IsLocale reports whether s is exactly a supported locale code ("en", not "en-US").
+func IsLocale(s string) bool {
+	_, ok := templates[s]
+	return ok
 }
 
 // Data fills a template.

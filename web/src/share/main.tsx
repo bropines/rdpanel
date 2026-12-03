@@ -17,7 +17,7 @@ import { tokenFromLocation } from "@/share/page";
 // Before the first paint (no inline script: CSP is script-src 'self').
 applyTheme(readStoredTheme());
 applyBrandTheme(readStoredBrandTheme(), false);
-initI18n();
+const i18nReady = initI18n();
 
 async function start() {
   // Mock Service Worker: only in `--mode mock` builds; removed from production bundles.
@@ -25,6 +25,8 @@ async function start() {
     const { startMocks } = await import("@/mocks/browser");
     await startMocks();
   }
+  // The chosen language loads before the first render (no flash of English).
+  await i18nReady;
   const root = document.getElementById("root");
   if (!root) throw new Error("#root missing");
   createRoot(root).render(

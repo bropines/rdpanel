@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton, Switch } from "@/components/ui/misc";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EMAIL_LANGUAGES, type EmailLanguage, languageName } from "@/i18n/languages";
 import { passkeyKeys } from "@/pages/my/PasskeysSection";
 
 export const EMAIL_CODE_RE = /^\d{6}$/;
@@ -63,7 +64,7 @@ export function EmailSection() {
     onError: toastError,
   });
   const locale = useMutation({
-    mutationFn: (l: string) => security.updateProfile({ locale: l === "default" ? null : (l as "en" | "ru" | "de") }),
+    mutationFn: (l: string) => security.updateProfile({ locale: l === "default" ? null : (l as EmailLanguage) }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: passkeyKeys.overview });
       toast.success(t("common.saved"));
@@ -173,9 +174,11 @@ export function EmailSection() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="default">{t("email.languageDefault")}</SelectItem>
-            <SelectItem value="en">English</SelectItem>
-            <SelectItem value="ru">Русский</SelectItem>
-            <SelectItem value="de">Deutsch</SelectItem>
+            {EMAIL_LANGUAGES.map((code) => (
+              <SelectItem key={code} value={code}>
+                {languageName(code)}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </Field>

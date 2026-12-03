@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { csrfInterceptor, docsLanguage, mountApiDocs, readCookie, relaxCsrfParam } from "./page";
+import { SUPPORTED_LANGUAGES } from "@/i18n/languages";
+
+import { csrfInterceptor, docsLanguage, docsStrings, mountApiDocs, readCookie, relaxCsrfParam } from "./page";
 
 const sources = import.meta.glob<string>(["/src/**/*.{ts,tsx}", "!/src/apidocs/**"], {
   query: "?raw",
@@ -84,5 +86,11 @@ describe("api docs page", () => {
     expect(docsLanguage(null, "de-DE")).toBe("de");
     expect(docsLanguage("de", "ru-RU")).toBe("de");
     expect(docsLanguage(null, "fr-FR")).toBe("en");
+  });
+
+  it("has strings for every panel language", () => {
+    for (const code of SUPPORTED_LANGUAGES) expect(docsStrings(code).title, code).toBeTruthy();
+    expect(docsStrings("ru").title).not.toBe(docsStrings("en").title);
+    expect(docsStrings("xx")).toEqual(docsStrings("en"));
   });
 });

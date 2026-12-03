@@ -2,25 +2,22 @@
  * Standalone Swagger UI page served by the backend at /api/v1/docs
  * (web/api-docs.html, a separate Vite entry: nothing here lands in the SPA bundle).
  */
+import { DEFAULT_LANGUAGE, htmlLang, type Language, matchLanguage } from "@/i18n/languages";
 import { apiDocs as enStrings } from "@/i18n/locales/en.json";
-import { apiDocs as deStrings } from "@/i18n/locales/de.json";
-import { apiDocs as ruStrings } from "@/i18n/locales/ru.json";
-import { apiDocs as zhStrings } from "@/i18n/locales/zh.json";
-import type { Language } from "@/i18n";
 import { applyTheme, readStoredTheme } from "@/lib/theme";
 
 export type DocsStrings = typeof enStrings;
 
 /** Panel language: the stored choice (i18next key), else the browser language. */
 export function docsLanguage(stored: string | null, navigatorLang: string): Language {
-  const [lang] = (stored || navigatorLang).toLowerCase().split("-");
-  return lang === "ru" || lang === "de" || lang === "zh" ? lang : "en";
+  return matchLanguage(stored, navigatorLang);
 }
 
-const strings: Record<Language, DocsStrings> = { en: enStrings, ru: ruStrings, de: deStrings, zh: zhStrings };
+// Only the apiDocs section of every locale (a few lines each) lands in this bundle.
+const strings = import.meta.glob<DocsStrings>("../i18n/locales/*.json", { eager: true, import: "apiDocs" });
 
 export function docsStrings(lang: Language): DocsStrings {
-  return strings[lang];
+  return strings[`../i18n/locales/${lang}.json`] ?? strings[`../i18n/locales/${DEFAULT_LANGUAGE}.json`] ?? enStrings;
 }
 
 export function readCookie(name: string, cookie: string = document.cookie): string | null {
@@ -77,7 +74,7 @@ export async function mountApiDocs(SwaggerUI: SwaggerUIFactory, doc: Document = 
   applyTheme(readStoredTheme({ getItem: safeGet }));
   const lang = docsLanguage(safeGet("rdpanel-lang"), navigator.language);
   const s = docsStrings(lang);
-  doc.documentElement.lang = lang === "zh" ? "zh-Hans" : lang;
+  doc.documentElement.lang = htmlLang(lang);
   doc.title = `${s.title} · RD Panel`;
   const back = doc.getElementById("apidocs-back");
   if (back) back.textContent = `← ${s.back}`;
