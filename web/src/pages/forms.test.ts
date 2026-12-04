@@ -240,6 +240,10 @@ describe("panel settings form", () => {
     alarm_audits_days: "365",
     admin_audit_days: "0",
     punch_requests_days: "30",
+    agent_audit_days: "365",
+    telegram_chat_id: "",
+    telegram_token: "",
+    telegram_token_clear: false,
   };
 
   it("validates URLs, ranges and proxies", () => {

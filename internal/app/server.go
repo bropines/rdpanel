@@ -77,6 +77,9 @@ func (a *App) Handler() http.Handler {
 			Logs:          a.Logs, LogSources: a.logSources(), LogCapture: a.logCapture(),
 		}
 		adminDeps.Runtime = a.Runtime
+		if a.Telegram != nil {
+			adminDeps.Telegram = a.Telegram
+		}
 		adminDeps.ApplyLogLevel = SetLogLevel
 		if a.Updates != nil {
 			adminDeps.Updates = a.Updates

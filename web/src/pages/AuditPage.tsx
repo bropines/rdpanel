@@ -1,10 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowDownToLine, ArrowUpFromLine, Bell, Clock, FileClock, FolderOpen, LogIn, Plug, ShieldAlert, UserCog } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Bell, Bot, Clock, FileClock, FolderOpen, LogIn, Plug, ShieldAlert, UserCog } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import { agentsApi } from "@/api/agents";
 import type { Schemas } from "@/api/client";
 import { auditApi, settingsApi } from "@/api/system";
 import { EmptyState, Field, Mono, PageHeader, RelativeTime, useToastError } from "@/components";
@@ -21,8 +22,16 @@ import { localInputToIso, rangeToQuery, RANGE_PRESETS } from "@/lib/time-range";
 import { useTableSearch } from "@/lib/use-table";
 import { ConnTypeBadge } from "@/pages/devices/DeviceDrawer";
 
-type Kind = "connections" | "files" | "alarms" | "logins" | "admin";
-const KINDS: Kind[] = ["connections", "files", "alarms", "logins", "admin"];
+type Kind = "connections" | "files" | "alarms" | "logins" | "admin" | "agents";
+const KINDS: Kind[] = ["connections", "files", "alarms", "logins", "admin", "agents"];
+const DEFAULT_SORT: Record<Kind, string> = {
+  connections: "-started_at",
+  files: "-created_at",
+  alarms: "-created_at",
+  logins: "-created_at",
+  admin: "-created_at",
+  agents: "-occurred_at",
+};
 
 function RangeFilter({
   range,
@@ -389,6 +398,84 @@ function useAuditColumns(kind: Kind): ColumnDef<never, unknown>[] {
             cell: ({ row }) => <JsonCell value={(row.original as Schemas["AdminAuditEvent"]).details} />,
           },
         ];
+      case "agents":
+        return [
+          time("occurred_at", t("audit.time")),
+          {
+            id: "agent",
+            header: t("audit.agent"),
+            enableSorting: false,
+            meta: { label: t("audit.agent") } satisfies ColumnMeta,
+            cell: ({ row }) => {
+              const r = row.original as Schemas["AgentAuditEntry"];
+              return (
+                <div>
+                  <div className="font-medium">{r.user_name}</div>
+                  {r.actor && <div className="text-xs text-muted-foreground">{r.actor}</div>}
+                </div>
+              );
+            },
+          },
+          {
+            id: "tool",
+            header: t("audit.tool"),
+            enableSorting: false,
+            meta: { label: t("audit.tool") } satisfies ColumnMeta,
+            cell: ({ row }) => {
+              const r = row.original as Schemas["AgentAuditEntry"];
+              return (
+                <span className="flex flex-wrap items-center gap-1">
+                  <Badge variant="outline" className="font-mono font-normal">
+                    {r.tool}
+                  </Badge>
+                  {r.level && <span className="text-xs text-muted-foreground">{r.level}</span>}
+                </span>
+              );
+            },
+          },
+          {
+            id: "decision",
+            header: t("audit.decision"),
+            enableSorting: false,
+            meta: { label: t("audit.decision") } satisfies ColumnMeta,
+            cell: ({ row }) => {
+              const r = row.original as Schemas["AgentAuditEntry"];
+              if (!r.decision) return <span className="text-muted-foreground">—</span>;
+              return (
+                <span>
+                  <Badge variant={r.decision === "allow" ? "secondary" : r.decision === "deny" ? "destructive" : "outline"}>{r.decision}</Badge>
+                  {r.approved_by && <span className="text-xs text-muted-foreground"> · {t("audit.approvedBy", { name: r.approved_by })}</span>}
+                  {r.error && <div className="line-clamp-1 text-xs text-destructive" title={r.error}>{r.error}</div>}
+                </span>
+              );
+            },
+          },
+          {
+            id: "targets",
+            header: t("audit.targets"),
+            enableSorting: false,
+            meta: { label: t("audit.targets") } satisfies ColumnMeta,
+            cell: ({ row }) => {
+              const ids = (row.original as Schemas["AgentAuditEntry"]).targets;
+              if (!ids.length) return <span className="text-muted-foreground">—</span>;
+              return (
+                <span title={ids.join(", ")}>
+                  <Mono className="text-xs">
+                    {ids.slice(0, 3).join(", ")}
+                    {ids.length > 3 && ` +${ids.length - 3}`}
+                  </Mono>
+                </span>
+              );
+            },
+          },
+          {
+            id: "record",
+            header: t("audit.details"),
+            enableSorting: false,
+            meta: { label: t("audit.details") } satisfies ColumnMeta,
+            cell: ({ row }) => <JsonCell value={(row.original as Schemas["AgentAuditEntry"]).record} />,
+          },
+        ];
     }
   }, [kind, t]);
 }
@@ -405,6 +492,8 @@ function fetchAudit(kind: Kind, q: Record<string, unknown>): Promise<{ items: un
       return auditApi.logins(q);
     case "admin":
       return auditApi.admin(q);
+    case "agents":
+      return agentsApi.audit(q);
   }
 }
 
@@ -414,6 +503,7 @@ const KIND_FILTERS: Record<Kind, string[]> = {
   alarms: ["range", "from", "to"],
   logins: ["range", "from", "to", "result", "method", "client_kind"],
   admin: ["range", "from", "to", "action"],
+  agents: ["range", "from", "to", "decision"],
 };
 
 /** Table state (URL) → audit API query. Exported for tests. */
@@ -426,7 +516,7 @@ export function auditQuery(query: Record<string, string | number | boolean>, now
 
 function AuditTable({ kind }: { kind: Kind }) {
   const { t } = useTranslation();
-  const table = useTableSearch({ sort: kind === "connections" ? "-started_at" : "-created_at", filterKeys: KIND_FILTERS[kind], prefix: `${kind[0]}${kind[1]}_` });
+  const table = useTableSearch({ sort: DEFAULT_SORT[kind], filterKeys: KIND_FILTERS[kind], prefix: `${kind[0]}${kind[1]}_` });
   const { state, update } = table;
   // Rounded "now" keeps the query key stable for a minute (no refetch loop on re-render).
   const minute = Math.floor(Date.now() / 60_000) * 60_000;
@@ -504,7 +594,15 @@ function AuditTable({ kind }: { kind: Kind }) {
             value={sel("action")}
             onChange={(v) => update({ filters: { action: v } })}
             placeholder={t("audit.action")}
-            options={["user.", "device.", "address_book.", "server.", "settings.", "identity_provider."].map((a) => ({ value: a, label: `${a}*` }))}
+            options={["user.", "device.", "address_book.", "server.", "settings.", "identity_provider.", "approval."].map((a) => ({ value: a, label: `${a}*` }))}
+          />
+        )}
+        {kind === "agents" && (
+          <FilterSelect
+            value={sel("decision")}
+            onChange={(v) => update({ filters: { decision: v } })}
+            placeholder={t("audit.decision")}
+            options={["allow", "deny", "approval_required"].map((d) => ({ value: d, label: d }))}
           />
         )}
       </div>
@@ -521,7 +619,7 @@ function AuditTable({ kind }: { kind: Kind }) {
         onPageChange={(page) => update({ page })}
         onPageSizeChange={(pageSize) => update({ pageSize })}
         sort={state.sort}
-        onSortChange={(sort) => update({ sort: sort ?? (kind === "connections" ? "-started_at" : "-created_at") })}
+        onSortChange={(sort) => update({ sort: sort ?? DEFAULT_SORT[kind] })}
         getRowId={(r) => String((r as { id: number }).id)}
         empty={<EmptyState icon={FileClock} title={t("audit.empty")} description={t("audit.emptyHint")} />}
       />
@@ -536,6 +634,7 @@ const RETENTION_KEYS = [
   "alarm_audits_days",
   "admin_audit_days",
   "punch_requests_days",
+  "agent_audit_days",
 ] as const;
 
 function RetentionDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -601,6 +700,7 @@ export function AuditPage() {
     alarms: <Bell />,
     logins: <LogIn />,
     admin: <UserCog />,
+    agents: <Bot />,
   };
   return (
     <div>

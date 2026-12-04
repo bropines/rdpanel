@@ -47,9 +47,10 @@ var wantTables = []string{
 	"federation_peers", "federated_relays", // 00016_federation
 	"client_strategies",                // 00017_strategies
 	"connection_acls", "control_roles", // 00018_acl
-	"ldap_settings",      // 00019_ldap
-	"terminal_shells",    // 00021_terminal_shells
-	"server_share_links", // 00022_server_share_links
+	"ldap_settings",            // 00019_ldap
+	"terminal_shells",          // 00021_terminal_shells
+	"server_share_links",       // 00022_server_share_links
+	"approvals", "agent_audit", // 00025_agents
 }
 
 func tables(t *testing.T, d *DB) []string {
@@ -367,8 +368,8 @@ func TestMigrationsPG(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 24 {
-		t.Fatalf("expected 24 migrations in migrations_pg, got %d", len(entries))
+	if len(entries) != 25 {
+		t.Fatalf("expected 25 migrations in migrations_pg, got %d", len(entries))
 	}
 
 	sqliteEntries, err := fs.ReadDir(Migrations(), ".")

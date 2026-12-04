@@ -335,7 +335,7 @@ func (c *authCore) handlePasskeyLoginFinish(w http.ResponseWriter, r *http.Reque
 		fail("passkey_invalid")
 		return
 	}
-	if !owner.IsActive() {
+	if !owner.CanSignIn() {
 		fail("disabled")
 		return
 	}

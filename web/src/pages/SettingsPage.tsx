@@ -56,6 +56,11 @@ const webhookUrl = z
     }
   }, "settings.urlInvalid");
 
+/** Telegram chat: a numeric id (negative for groups) or @channel. Exported for tests. */
+export const TELEGRAM_CHAT_RE = /^(-?d{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$/;
+/** A bot token from @BotFather. */
+export const TELEGRAM_TOKEN_RE = /^d{3,20}:[A-Za-z0-9_-]{30,64}$/;
+
 const hexColor = z
   .string()
   .trim()
@@ -88,6 +93,9 @@ export const settingsSchema = z.object({
   webhook_url: webhookUrl,
   webhook_secret: z.string().max(256, "validation.tooLong"),
   webhook_secret_clear: z.boolean(),
+  telegram_chat_id: z.string().trim().refine((v) => !v || TELEGRAM_CHAT_RE.test(v), "settings.rt.telegramChatInvalid"),
+  telegram_token: z.string().trim().refine((v) => !v || TELEGRAM_TOKEN_RE.test(v), "settings.rt.telegramTokenInvalid"),
+  telegram_token_clear: z.boolean(),
   share_page_title: z.string().trim().max(80, "validation.tooLong"),
   share_description: z.string().max(500, "validation.tooLong"),
   password_login_enabled: z.boolean(),
@@ -102,6 +110,7 @@ export const settingsSchema = z.object({
   alarm_audits_days: int(0),
   admin_audit_days: int(0),
   punch_requests_days: int(0),
+  agent_audit_days: int(0),
 });
 export type SettingsValues = z.infer<typeof settingsSchema>;
 
@@ -112,6 +121,7 @@ const RETENTION = [
   "alarm_audits_days",
   "admin_audit_days",
   "punch_requests_days",
+  "agent_audit_days",
 ] as const;
 
 function toValues(s: PanelSettings): SettingsValues {
@@ -139,6 +149,9 @@ function toValues(s: PanelSettings): SettingsValues {
     webhook_url: s.webhook.url,
     webhook_secret: "",
     webhook_secret_clear: false,
+    telegram_chat_id: s.telegram.chat_id,
+    telegram_token: "",
+    telegram_token_clear: false,
     share_page_title: s.share_links.page_title,
     share_description: s.share_links.description,
     password_login_enabled: s.auth.password_login_enabled,
@@ -177,6 +190,10 @@ export function toPatch(v: SettingsValues): PanelSettingsPatch {
     webhook: {
       url: v.webhook_url.trim(),
       ...(v.webhook_secret_clear ? { secret: null } : v.webhook_secret.trim() ? { secret: v.webhook_secret.trim() } : {}),
+    },
+    telegram: {
+      chat_id: v.telegram_chat_id.trim(),
+      ...(v.telegram_token_clear ? { bot_token: null } : v.telegram_token.trim() ? { bot_token: v.telegram_token.trim() } : {}),
     },
     share_links: { enabled: v.share_links_enabled, page_title: v.share_page_title.trim(), description: v.share_description.trim() },
     auth: {
@@ -359,6 +376,63 @@ function LogoUploader({ hasLogo }: { hasLogo: boolean }) {
       )}
       <p className="w-full text-xs text-muted-foreground">{t("settings.logoHint")}</p>
     </div>
+  );
+}
+
+/** Settings → Monitoring and alerts: Telegram chat, bot token (write-only) and a test message. */
+function TelegramFields({ form, settings }: { form: ReturnType<typeof useForm<SettingsValues>>; settings: PanelSettings }) {
+  const { t } = useTranslation();
+  const toastError = useToastError();
+  const errors = form.formState.errors;
+  const msg = (k: "telegram_chat_id" | "telegram_token") => (errors[k]?.message ? t(errors[k]!.message!) : undefined);
+  const test = useMutation({
+    mutationFn: settingsApi.testTelegram,
+    onSuccess: () => toast.success(t("settings.rt.telegramTestSent")),
+    onError: toastError,
+  });
+  const saved = settings.telegram;
+  const dirty = !!form.formState.dirtyFields.telegram_chat_id || !!form.watch("telegram_token") || form.watch("telegram_token_clear");
+  return (
+    <>
+      <Field label={t("settings.rt.telegramChat")} htmlFor="s-telegram_chat_id" error={msg("telegram_chat_id")} hint={t("settings.rt.telegramChatHint")}>
+        <Input id="s-telegram_chat_id" className="max-w-72" placeholder="-1001234567890" {...form.register("telegram_chat_id")} />
+      </Field>
+      <Field label={t("settings.rt.telegramToken")} htmlFor="s-telegram_token" error={msg("telegram_token")} hint={t("settings.rt.telegramTokenHint")}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            id="s-telegram_token"
+            type="password"
+            autoComplete="off"
+            className="max-w-72"
+            placeholder={saved.has_token && !form.watch("telegram_token_clear") ? t("settings.rt.webhookSecretSet") : "123456:ABC..."}
+            disabled={form.watch("telegram_token_clear")}
+            {...form.register("telegram_token")}
+          />
+          {saved.has_token && (
+            <Controller
+              control={form.control}
+              name="telegram_token_clear"
+              render={({ field }) => (
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Switch checked={field.value} onCheckedChange={field.onChange} />
+                  {t("settings.rt.webhookSecretClear")}
+                </label>
+              )}
+            />
+          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={!saved.has_token || !saved.chat_id || dirty || test.isPending}
+            title={dirty ? t("settings.rt.telegramSaveFirst") : undefined}
+            onClick={() => test.mutate()}
+          >
+            {t("settings.rt.telegramTest")}
+          </Button>
+        </div>
+      </Field>
+    </>
   );
 }
 
@@ -611,6 +685,7 @@ export function SettingsPage() {
                 </div>
               </Field>
             )}
+            <TelegramFields form={form} settings={q.data} />
           </Section>
         </TabsContent>
 

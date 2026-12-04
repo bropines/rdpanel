@@ -25,6 +25,12 @@ const (
 	// RelayHealth: a relay's health, agent connection or config state
 	// changed (data: RelayState). Admins only.
 	RelayHealth Type = "relay.health"
+	// ApprovalRequested: an agent asked for an approval (data: Approval).
+	// Admins only.
+	ApprovalRequested Type = "approval.requested"
+	// ApprovalChanged: an approval was decided or consumed (data: Approval).
+	// Admins only.
+	ApprovalChanged Type = "approval.changed"
 )
 
 // Audience restricts who may receive an event.
@@ -66,6 +72,22 @@ func (e Event) VisibleTo(p Principal) bool {
 		}
 	}
 	return false
+}
+
+// Approval is the payload of ApprovalRequested and ApprovalChanged: what a
+// notification shows, never the call itself.
+type Approval struct {
+	ID        string    `json:"id"`
+	Status    string    `json:"status"`
+	Summary   string    `json:"summary"`
+	Level     string    `json:"level"`
+	Requester string    `json:"requester"`
+	Targets   int       `json:"targets"`
+	ExpiresAt time.Time `json:"expires_at"`
+	// DecidedBy is the person who approved or denied ("" while pending).
+	DecidedBy string `json:"decided_by,omitempty"`
+	// URL opens the request in the panel ("" without a public URL).
+	URL string `json:"url,omitempty"`
 }
 
 // Presence is the payload of PresenceChanged.

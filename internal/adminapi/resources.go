@@ -157,6 +157,7 @@ func registerResources(r chi.Router, c *authCore) {
 
 		r.Get("/settings", a.handleGetSettings)
 		r.Patch("/settings", a.handleUpdateSettings)
+		r.Post("/settings/telegram/test", a.handleTestTelegram)
 		r.Put("/settings/logo", a.handleUploadLogo)
 		r.Delete("/settings/logo", a.handleDeleteLogo)
 		r.Get("/settings/ldap", a.handleGetLDAPSettings)

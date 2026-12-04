@@ -34,6 +34,7 @@ import (
 	"github.com/bropines/rdpanel/internal/relays"
 	"github.com/bropines/rdpanel/internal/runtimecfg"
 	"github.com/bropines/rdpanel/internal/store"
+	"github.com/bropines/rdpanel/internal/telegram"
 	"github.com/bropines/rdpanel/internal/updatecheck"
 	"github.com/bropines/rdpanel/internal/web"
 	"github.com/bropines/rdpanel/internal/webhook"
@@ -90,6 +91,8 @@ type App struct {
 	LDAP *ldap.Service
 	// Webhook dispatches alerts for critical events (internal/webhook).
 	Webhook *webhook.Service
+	// Telegram sends approval requests and alerts to a chat (internal/telegram).
+	Telegram *telegram.Service
 	// StartedAt is when New ran (About page uptime).
 	StartedAt time.Time
 	// Updates is the cached GitHub release check. It asks GitHub only when
@@ -175,6 +178,11 @@ func New(ctx context.Context, cfg *config.Config, log *slog.Logger, opts ...Opti
 		Resolve: a.Runtime.Webhook,
 		Bus:     a.Events,
 		Log:     log.With("component", "webhook"),
+	})
+	a.Telegram = telegram.New(telegram.Config{
+		Resolve: a.Runtime.Telegram,
+		Bus:     a.Events,
+		Log:     log.With("component", "telegram"),
 	})
 	a.WebFS = webdist.Dist()
 	a.SPA = web.NewSPA(a.WebFS)

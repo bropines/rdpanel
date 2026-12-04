@@ -641,7 +641,7 @@ func (s *Service) requestReset(ctx context.Context, login, ip string) error {
 		if sent >= 5 {
 			break
 		}
-		if !u.IsActive() || !u.HasPassword() || !u.EmailVerified() {
+		if !u.CanSignIn() || !u.HasPassword() || !u.EmailVerified() {
 			continue
 		}
 		if ok, err := s.st.Settings.PasswordLoginAllowed(ctx, u); err != nil || !ok {
@@ -699,7 +699,7 @@ func (s *Service) resetTarget(ctx context.Context, st *store.Store, token string
 	if err != nil {
 		return nil, nil, err
 	}
-	if !u.IsActive() || !strings.EqualFold(u.Email, c.Email) {
+	if !u.CanSignIn() || !strings.EqualFold(u.Email, c.Email) {
 		return nil, nil, ErrInvalidToken
 	}
 	return c, u, nil

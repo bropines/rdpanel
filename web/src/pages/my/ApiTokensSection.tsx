@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { security, type ApiToken, type ApiTokenCreated } from "@/api/security";
+import { security, type ApiToken, type ApiTokenCreated, type CreateApiToken } from "@/api/security";
 import { ConfirmDialog, CopyButton, Field, Mono, useErrorMessage, useToastError } from "@/components";
 import { ApiTokenList } from "@/components/ApiTokenList";
 import { expiryDays, TokenExpiry, type ExpiryState } from "@/components/TokenExpiry";
@@ -16,9 +16,24 @@ import { useMe } from "@/lib/session";
 
 export const apiTokenKeys = { mine: ["me", "api-tokens"] as const };
 
-function CreateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+/**
+ * Create-token dialog: name, scope, lifetime; the secret is shown once.
+ * `issue` creates it (default: a personal token), `onCreated` refreshes lists.
+ */
+export function ApiTokenCreateDialog({
+  open,
+  onOpenChange,
+  issue = security.createApiToken,
+  onCreated,
+  title,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  issue?: (body: CreateApiToken) => Promise<ApiTokenCreated>;
+  onCreated?: () => void;
+  title?: string;
+}) {
   const { t } = useTranslation();
-  const qc = useQueryClient();
   const errMsg = useErrorMessage();
   const [name, setName] = useState("");
   const [scope, setScope] = useState<"read" | "write" | "connect">("read");
@@ -36,11 +51,10 @@ function CreateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
     }
   }, [open]);
   const create = useMutation({
-    mutationFn: () =>
-      security.createApiToken({ name: name.trim(), scope, expires_in_days: days ?? null }),
+    mutationFn: () => issue({ name: name.trim(), scope, expires_in_days: days ?? null }),
     onSuccess: (res) => {
       setCreated(res);
-      void qc.invalidateQueries({ queryKey: apiTokenKeys.mine });
+      onCreated?.();
     },
     onError: (e) => setError(errMsg(e)),
   });
@@ -77,7 +91,7 @@ function CreateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
             }}
           >
             <DialogHeader>
-              <DialogTitle>{t("apiTokens.createTitle")}</DialogTitle>
+              <DialogTitle>{title ?? t("apiTokens.createTitle")}</DialogTitle>
               <DialogDescription>{t("apiTokens.createHint")}</DialogDescription>
             </DialogHeader>
             <Field label={t("apiTokens.name")} htmlFor="at-name" hint={t("apiTokens.nameHint")}>
@@ -157,7 +171,7 @@ export function ApiTokensSection() {
         {t("apiTokens.add")}
       </Button>
       <p className="text-xs text-muted-foreground">{t("apiTokens.docsNote")}</p>
-      <CreateDialog open={creating} onOpenChange={setCreating} />
+      <ApiTokenCreateDialog open={creating} onOpenChange={setCreating} onCreated={() => void qc.invalidateQueries({ queryKey: apiTokenKeys.mine })} />
       <ConfirmDialog
         open={revoking !== null}
         onOpenChange={(o) => !o && setRevoking(null)}

@@ -29,7 +29,8 @@
     "openMenu": "Open navigation",
     "closeMenu": "Close navigation",
     "about": "About",
-    "installClient": "Install client"
+    "installClient": "Install client",
+    "approvals": "Approvals"
   },
   "theme": {
     "toggle": "Toggle theme",
@@ -459,7 +460,14 @@
     "noDevices": "No devices bound to this user.",
     "noBooks": "No address books.",
     "emailVerified": "E-mail verified",
-    "email2fa": "E-mail codes"
+    "email2fa": "E-mail codes",
+    "serviceAccount": "Service account (for an AI agent or a script)",
+    "serviceAccountHint": "No password, never an admin, cannot sign in. It works only through API tokens you issue on its Security tab, and its actions are audited under its own name.",
+    "serviceRoleHint": "A service account is always a user.",
+    "serviceSecurityHint": "Service account: no password, 2FA or sign-in. Issue an API token below and give it to the agent.",
+    "issueToken": "Issue token",
+    "issueTokenTitle": "API token for {{name}}",
+    "serviceBadge": "Service"
   },
   "groups": {
     "description": "User groups control who sees whom in RustDesk clients; device groups organise devices.",
@@ -600,14 +608,16 @@
       "files": "File transfers",
       "alarms": "Alarms",
       "logins": "Sign-ins",
-      "admin": "Admin actions"
+      "admin": "Admin actions",
+      "agents": "Agents"
     },
     "search": {
       "connections": "Search device, controller, IP…",
       "files": "Search path, device, IP…",
       "alarms": "Search device, IP…",
       "logins": "Search user, IP, device…",
-      "admin": "Search actor, action, target…"
+      "admin": "Search actor, action, target…",
+      "agents": "Search agent, tool, device, error…"
     },
     "range": {
       "label": "Period",
@@ -683,7 +693,12 @@
     "target": "Target",
     "details": "Details",
     "empty": "No records for this period",
-    "emptyHint": "Try a longer period or clear the search."
+    "emptyHint": "Try a longer period or clear the search.",
+    "agent": "Agent",
+    "tool": "Tool",
+    "decision": "Decision",
+    "approvedBy": "approved by {{name}}",
+    "targets": "Devices"
   },
   "idp": {
     "description": "OAuth and OpenID Connect sign-in for the panel and RustDesk clients.",
@@ -1011,7 +1026,8 @@
       "file_transfer_audits_days": "File transfers",
       "alarm_audits_days": "Alarms",
       "admin_audit_days": "Admin actions",
-      "punch_requests_days": "Punch requests"
+      "punch_requests_days": "Punch requests",
+      "agent_audit_days": "Agent journal and approvals"
     },
     "unsaved": "You have unsaved changes",
     "fixErrors_one": "Fix {{count}} invalid field (check all tabs)",
@@ -1149,11 +1165,20 @@
       "metricsPerDeviceHint": "/metrics gets one rdpanel_presence_device_online series per device. Fine for small fleets.",
       "logLevel": "Log level",
       "webhookUrl": "Alert webhook",
-      "webhookUrlHint": "Relay offline or degraded, hbbs down: sent as a JSON POST. Empty = off.",
+      "webhookUrlHint": "Relay offline or degraded, hbbs down, agent approval requests: sent as a JSON POST. Empty = off.",
       "webhookSecret": "Signing secret",
       "webhookSecretHint": "Signs requests (X-Signature-256). Leave empty to keep the current one.",
       "webhookSecretSet": "set, hidden",
-      "webhookSecretClear": "Remove"
+      "webhookSecretClear": "Remove",
+      "telegramChat": "Telegram chat",
+      "telegramChatHint": "Approval requests and the same alerts as the webhook go here (notifications only). A chat id such as -1001234567890 or @channel; add the bot to the chat first. Default RDPANEL_TELEGRAM_CHAT_ID.",
+      "telegramChatInvalid": "A numeric chat id or @channel",
+      "telegramToken": "Bot token",
+      "telegramTokenHint": "From @BotFather. Stored encrypted and never shown again. Default RDPANEL_TELEGRAM_BOT_TOKEN.",
+      "telegramTokenInvalid": "Not a bot token (123456:ABC…)",
+      "telegramTest": "Send test",
+      "telegramTestSent": "Test message sent",
+      "telegramSaveFirst": "Save the settings first"
     }
   },
   "security": {
@@ -2165,5 +2190,40 @@
       "desktopEnv": "Claude Desktop on macOS does not read ~/.profile; use \"In the command\" there."
     },
     "tokenNoteCreated": "The commands already carry this token. Revoke it under API tokens to cut the agent off."
+  },
+  "approvals": {
+    "title": "Agent approvals",
+    "description": "AI agents ask here before risky actions. Someone other than the requester approves; an approval works once, for exactly this command and these devices.",
+    "filter": "Show",
+    "filterPending": "Pending",
+    "filterAll": "All",
+    "emptyPending": "Nothing waiting for a decision",
+    "empty": "No approval requests yet",
+    "emptyHint": "Requests from agents (for example RdMCP) appear here, and in the webhook or Telegram if you set them up.",
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "denied": "Denied",
+      "consumed": "Used",
+      "expired": "Expired"
+    },
+    "requestedBy": "Asked by {{name}}",
+    "expires": "Expires",
+    "approvedBy": "Approved by {{name}}",
+    "deniedBy": "Denied by {{name}}",
+    "used": "Used",
+    "devices_one": "{{count}} device",
+    "devices_other": "{{count}} devices",
+    "showAll": "Show all {{count}}",
+    "showLess": "Show less",
+    "ownRequest": "You asked for this yourself: another admin has to decide.",
+    "reason": "Reason",
+    "reasonPlaceholder": "Reason (optional, the agent sees it)",
+    "approve": "Approve",
+    "deny": "Deny",
+    "approvedToast": "Approved. The agent can run it once.",
+    "deniedToast": "Denied",
+    "pendingCount_one": "{{count}} approval waiting",
+    "pendingCount_other": "{{count}} approvals waiting"
   }
 }

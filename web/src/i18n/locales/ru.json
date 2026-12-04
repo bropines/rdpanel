@@ -29,7 +29,8 @@
     "openMenu": "Открыть меню",
     "closeMenu": "Закрыть меню",
     "about": "О панели",
-    "installClient": "Установка клиента"
+    "installClient": "Установка клиента",
+    "approvals": "Одобрения"
   },
   "theme": {
     "toggle": "Сменить тему",
@@ -485,7 +486,14 @@
     "noDevices": "К пользователю не привязано устройств.",
     "noBooks": "Адресных книг нет.",
     "emailVerified": "Почта подтверждена",
-    "email2fa": "Коды по почте"
+    "email2fa": "Коды по почте",
+    "serviceAccount": "Сервисный аккаунт (для ИИ-агента или скрипта)",
+    "serviceAccountHint": "Без пароля, никогда не администратор, войти им нельзя. Работает только по API-токенам, которые вы выдаёте на вкладке «Безопасность»; его действия пишутся в аудит под его именем.",
+    "serviceRoleHint": "Сервисный аккаунт всегда обычный пользователь.",
+    "serviceSecurityHint": "Сервисный аккаунт: без пароля, 2FA и входа. Выдайте ниже API-токен и передайте его агенту.",
+    "issueToken": "Выдать токен",
+    "issueTokenTitle": "API-токен для {{name}}",
+    "serviceBadge": "Сервисный"
   },
   "groups": {
     "description": "Группы пользователей определяют, кто кого видит в клиентах RustDesk; группы устройств помогают их упорядочить.",
@@ -640,14 +648,16 @@
       "files": "Передача файлов",
       "alarms": "Тревоги",
       "logins": "Входы",
-      "admin": "Действия админов"
+      "admin": "Действия админов",
+      "agents": "Агенты"
     },
     "search": {
       "connections": "Поиск по устройству, подключавшемуся, IP…",
       "files": "Поиск по пути, устройству, IP…",
       "alarms": "Поиск по устройству, IP…",
       "logins": "Поиск по пользователю, IP, устройству…",
-      "admin": "Поиск по автору, действию, объекту…"
+      "admin": "Поиск по автору, действию, объекту…",
+      "agents": "Поиск по агенту, инструменту, устройству, ошибке…"
     },
     "range": {
       "label": "Период",
@@ -723,7 +733,12 @@
     "target": "Объект",
     "details": "Подробности",
     "empty": "Нет записей за этот период",
-    "emptyHint": "Выберите период длиннее или очистите поиск."
+    "emptyHint": "Выберите период длиннее или очистите поиск.",
+    "agent": "Агент",
+    "tool": "Инструмент",
+    "decision": "Решение",
+    "approvedBy": "одобрил {{name}}",
+    "targets": "Устройства"
   },
   "idp": {
     "description": "Вход через OAuth и OpenID Connect для панели и клиентов RustDesk.",
@@ -1063,7 +1078,8 @@
       "file_transfer_audits_days": "Передача файлов",
       "alarm_audits_days": "Тревоги",
       "admin_audit_days": "Действия админов",
-      "punch_requests_days": "Запросы punch"
+      "punch_requests_days": "Запросы punch",
+      "agent_audit_days": "Журнал агентов и одобрения"
     },
     "unsaved": "Есть несохранённые изменения",
     "fixErrors_one": "Исправьте {{count}} поле (проверьте все вкладки)",
@@ -1203,11 +1219,20 @@
       "metricsPerDeviceHint": "В /metrics по одному ряду rdpanel_presence_device_online на устройство. Для небольших парков.",
       "logLevel": "Уровень логов",
       "webhookUrl": "Вебхук для оповещений",
-      "webhookUrlHint": "Релей недоступен или деградировал, hbbs упал: JSON POST. Пусто = выключен.",
+      "webhookUrlHint": "Релей недоступен или деградировал, hbbs упал, запросы агентов на одобрение: JSON POST. Пусто = выключен.",
       "webhookSecret": "Секрет подписи",
       "webhookSecretHint": "Подписывает запросы (X-Signature-256). Оставьте пустым, чтобы не менять текущий.",
       "webhookSecretSet": "задан, скрыт",
-      "webhookSecretClear": "Убрать"
+      "webhookSecretClear": "Убрать",
+      "telegramChat": "Чат Telegram",
+      "telegramChatHint": "Сюда приходят запросы на одобрение и те же оповещения, что в webhook (только уведомления). Id чата вида -1001234567890 или @channel; сначала добавьте бота в чат. По умолчанию RDPANEL_TELEGRAM_CHAT_ID.",
+      "telegramChatInvalid": "Числовой id чата или @channel",
+      "telegramToken": "Токен бота",
+      "telegramTokenHint": "Выдаёт @BotFather. Хранится зашифрованным и больше не показывается. По умолчанию RDPANEL_TELEGRAM_BOT_TOKEN.",
+      "telegramTokenInvalid": "Это не токен бота (123456:ABC…)",
+      "telegramTest": "Отправить тест",
+      "telegramTestSent": "Тестовое сообщение отправлено",
+      "telegramSaveFirst": "Сначала сохраните настройки"
     }
   },
   "security": {
@@ -2239,5 +2264,44 @@
       "desktopEnv": "Claude Desktop на macOS не читает ~/.profile; там используйте вариант «В команде»."
     },
     "tokenNoteCreated": "Команды уже содержат этот токен. Отзовите его в «API-токенах», чтобы отключить агента."
+  },
+  "approvals": {
+    "title": "Одобрения для агентов",
+    "description": "ИИ-агенты спрашивают здесь перед рискованными действиями. Одобряет не автор запроса; одобрение срабатывает один раз и только для этой команды на этих устройствах.",
+    "filter": "Показать",
+    "filterPending": "Ожидают",
+    "filterAll": "Все",
+    "emptyPending": "Решений не ждёт ничего",
+    "empty": "Запросов на одобрение пока нет",
+    "emptyHint": "Сюда приходят запросы агентов (например, RdMCP), а также в webhook или Telegram, если вы их настроили.",
+    "status": {
+      "pending": "Ожидает",
+      "approved": "Одобрено",
+      "denied": "Отклонено",
+      "consumed": "Использовано",
+      "expired": "Истекло"
+    },
+    "requestedBy": "Запросил {{name}}",
+    "expires": "Истекает",
+    "approvedBy": "Одобрил {{name}}",
+    "deniedBy": "Отклонил {{name}}",
+    "used": "Использовано",
+    "devices_one": "{{count}} устройство",
+    "devices_few": "{{count}} устройства",
+    "devices_many": "{{count}} устройств",
+    "devices_other": "{{count}} устройства",
+    "showAll": "Показать все {{count}}",
+    "showLess": "Свернуть",
+    "ownRequest": "Это ваш собственный запрос: решать должен другой администратор.",
+    "reason": "Причина",
+    "reasonPlaceholder": "Причина (необязательно, агент её увидит)",
+    "approve": "Одобрить",
+    "deny": "Отклонить",
+    "approvedToast": "Одобрено. Агент может выполнить это один раз.",
+    "deniedToast": "Отклонено",
+    "pendingCount_one": "{{count}} запрос ждёт решения",
+    "pendingCount_few": "{{count}} запроса ждут решения",
+    "pendingCount_many": "{{count}} запросов ждут решения",
+    "pendingCount_other": "{{count}} запроса ждут решения"
   }
 }

@@ -19,6 +19,22 @@ func loginBody(user, pw string) string {
 	return string(b)
 }
 
+// A service account never signs in, even with a hash written behind the panel's back.
+func TestLoginServiceAccount(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	e.user("alice", "correct horse", nil)
+	svc := e.user("agent", "", func(u *store.User) { u.IsService = true })
+	if _, err := e.st.Querier().ExecContext(ctx, `UPDATE users SET password_hash = (SELECT password_hash FROM users WHERE username = 'alice'),
+		password_algo = (SELECT password_algo FROM users WHERE username = 'alice') WHERE id = ?`, svc.ID); err != nil {
+		t.Fatal(err)
+	}
+	if r := e.do("POST", "/api/login", loginBody("agent", "correct horse"), ""); r.code != 400 {
+		t.Fatalf("service account signed in: %s", r.body)
+	}
+	e.mustDo("POST", "/api/login", loginBody("alice", "correct horse"), "", 200)
+}
+
 func TestLogin(t *testing.T) {
 	e := newEnv(t)
 	ctx := context.Background()

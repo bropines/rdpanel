@@ -144,7 +144,7 @@ func (s *Service) HandleConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user, err := s.st.Users.GetByID(ctx, userID)
-	if err != nil || !user.IsActive() {
+	if err != nil || !user.CanSignIn() {
 		_ = s.st.OAuthStates.Complete(ctx, st.ID, nil, errDisabled.Msg)
 		s.page(w, r, http.StatusForbidden, errDisabled.Msg)
 		return

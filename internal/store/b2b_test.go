@@ -10,7 +10,7 @@ func TestRetentionDays(t *testing.T) {
 	s, _ := newTestStore(t)
 	ctx := context.Background()
 	days, err := s.Settings.RetentionDays(ctx)
-	if err != nil || days[RetentionAdminAudit] != RetentionDefaults[RetentionAdminAudit] || len(days) != 6 {
+	if err != nil || days[RetentionAdminAudit] != RetentionDefaults[RetentionAdminAudit] || len(days) != 7 {
 		t.Fatalf("default: %v %v", days, err)
 	}
 	if err := s.Settings.Set(ctx, SettingRetentionLoginEvents, 7, nil); err != nil {

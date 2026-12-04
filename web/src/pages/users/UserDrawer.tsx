@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { KeyRound, LogOut, Save, ShieldOff, Trash2, Unlink, X } from "lucide-react";
+import { Bot, KeyRound, LogOut, Plus, Save, ShieldOff, Trash2, Unlink, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -13,6 +13,7 @@ import { devicesApi } from "@/api/devices";
 import { userKeys, usersApi, type UserDetail } from "@/api/users";
 import { ConfirmDialog, EmptyState, ErrorState, Field, KeyValue, Mono, OnlineDot, RelativeTime, SectionTitle, useToastError } from "@/components";
 import { ApiTokenList } from "@/components/ApiTokenList";
+import { ApiTokenCreateDialog } from "@/pages/my/ApiTokensSection";
 import { PasskeyList } from "@/components/PasskeyList";
 import { SessionsList } from "@/components/SessionsList";
 import { Badge } from "@/components/ui/badge";
@@ -66,7 +67,7 @@ function ProfileTab({ user }: { user: UserDetail }) {
           {t("users.lastAdminBanner")}
         </div>
       )}
-      <UserFields form={form} lastAdmin={user.is_last_admin} groupLabel={user.user_group?.name} />
+      <UserFields form={form} lastAdmin={user.is_last_admin} groupLabel={user.user_group?.name} service={user.is_service} />
       <div className="flex justify-end">
         <Button type="submit" size="sm" disabled={!form.formState.isDirty || save.isPending}>
           <Save />
@@ -134,6 +135,7 @@ function SecurityTab({ user }: { user: UserDetail }) {
   const [unlinkId, setUnlinkId] = useState<number | null>(null);
   const [revokePasskey, setRevokePasskey] = useState<{ id: number; name: string } | null>(null);
   const [revokeToken, setRevokeToken] = useState<{ id: number; name: string } | null>(null);
+  const [issuing, setIssuing] = useState(false);
   const apiTokens = useQuery({ queryKey: userKeys.apiTokens(user.id), queryFn: () => usersApi.apiTokens(user.id) });
   const revokeApiToken = useMutation({
     mutationFn: (tid: number) => usersApi.revokeApiToken(user.id, tid),
@@ -219,16 +221,19 @@ function SecurityTab({ user }: { user: UserDetail }) {
             ],
           ]}
         />
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => setPwOpen(true)}>
-            <KeyRound />
-            {t("users.resetPassword")}
-          </Button>
-          <Button size="sm" variant="outline" disabled={!user.totp_enabled} onClick={() => setConfirm("totp")}>
-            <ShieldOff />
-            {t("users.reset2fa")}
-          </Button>
-        </div>
+        {user.is_service && <p className="mt-2 text-xs text-muted-foreground">{t("users.serviceSecurityHint")}</p>}
+        {!user.is_service && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => setPwOpen(true)}>
+              <KeyRound />
+              {t("users.resetPassword")}
+            </Button>
+            <Button size="sm" variant="outline" disabled={!user.totp_enabled} onClick={() => setConfirm("totp")}>
+              <ShieldOff />
+              {t("users.reset2fa")}
+            </Button>
+          </div>
+        )}
       </section>
 
       <section>
@@ -245,7 +250,18 @@ function SecurityTab({ user }: { user: UserDetail }) {
       </section>
 
       <section>
-        <SectionTitle>{t("apiTokens.title")}</SectionTitle>
+        <SectionTitle
+          actions={
+            user.is_service && (
+              <Button size="sm" variant="ghost" disabled={user.status === "disabled"} onClick={() => setIssuing(true)}>
+                <Plus />
+                {t("users.issueToken")}
+              </Button>
+            )
+          }
+        >
+          {t("apiTokens.title")}
+        </SectionTitle>
         <ApiTokenList
           tokens={apiTokens.data?.items}
           isLoading={apiTokens.isLoading}
@@ -302,6 +318,15 @@ function SecurityTab({ user }: { user: UserDetail }) {
       </section>
 
       <ResetPasswordDialog userId={user.id} open={pwOpen} onOpenChange={setPwOpen} />
+      {user.is_service && (
+        <ApiTokenCreateDialog
+          open={issuing}
+          onOpenChange={setIssuing}
+          title={t("users.issueTokenTitle", { name: user.username })}
+          issue={(body) => usersApi.issueApiToken(user.id, body)}
+          onCreated={() => void qc.invalidateQueries({ queryKey: userKeys.apiTokens(user.id) })}
+        />
+      )}
       <ConfirmDialog
         open={confirm === "totp"}
         onOpenChange={(o) => !o && setConfirm(null)}
@@ -437,6 +462,12 @@ export function UserDrawer({ userId, onClose }: { userId: number | undefined; on
               <SheetTitle className="flex flex-wrap items-center gap-2">
                 {u.display_name || u.username}
                 <Badge variant={u.role === "admin" ? "default" : "secondary"}>{t(`roles.${u.role}`)}</Badge>
+                {u.is_service && (
+                  <Badge variant="outline" className="gap-1">
+                    <Bot className="h-3 w-3" />
+                    {t("users.serviceBadge")}
+                  </Badge>
+                )}
                 {u.is_ldap && (
                   <Badge variant="outline" className="border-blue-500/30 text-blue-600 dark:text-blue-400">
                     LDAP

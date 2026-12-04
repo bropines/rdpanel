@@ -1,6 +1,7 @@
 import {
   Activity,
   BookUser,
+  BotMessageSquare,
   Contact,
   Download,
   FileClock,
@@ -22,6 +23,8 @@ export interface NavItem {
   path: string;
   labelKey: string;
   icon: LucideIcon;
+  /** A live count next to the label (admins). */
+  badge?: "approvals";
 }
 
 export interface NavSection {
@@ -58,6 +61,7 @@ export const NAV: NavSection[] = [
       { path: "/groups", labelKey: "nav.groups", icon: UserCog },
       { path: "/acl", labelKey: "nav.acl", icon: Shield },
       { path: "/address-books", labelKey: "nav.addressBooks", icon: BookUser },
+      { path: "/approvals", labelKey: "nav.approvals", icon: BotMessageSquare, badge: "approvals" },
       { path: "/audit", labelKey: "nav.audit", icon: FileClock },
       { path: "/identity-providers", labelKey: "nav.identityProviders", icon: KeyRound },
       { path: "/server", labelKey: "nav.server", icon: Server },

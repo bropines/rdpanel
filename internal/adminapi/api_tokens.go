@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -74,7 +75,7 @@ func (m *sessions) loadAPIToken(w http.ResponseWriter, r *http.Request, next htt
 	m.limiter.Success(key)
 	m.d.Telemetry.APITokenAuth(metrics.ResultSuccess)
 	if info.APIToken.Scope != store.APITokenWrite && r.Method != http.MethodGet && r.Method != http.MethodHead &&
-		ctx.Value(deferScopeKey{}) == nil && !(info.APIToken.Scope == store.APITokenConnect && isClientTokenRequest(r)) {
+		ctx.Value(deferScopeKey{}) == nil && !(info.APIToken.Scope == store.APITokenConnect && connectMayPost(r)) {
 		httpx.WriteError(w, http.StatusForbidden, "insufficient_scope", "this API token is read-only")
 		return
 	}
@@ -158,6 +159,10 @@ func registerAPITokens(r chi.Router, c *authCore) {
 	r.Group(func(r chi.Router) {
 		r.Use(RequireAdmin)
 		r.Get("/users/{user_id}/api-tokens", a.handleListUserAPITokens)
+		// Tokens for service accounts (agents): from a cookie session any
+		// scope; from an admin's write token only read or connect, so a
+		// token never mints a token that can mint more.
+		r.Post("/users/{user_id}/api-tokens", a.handleIssueServiceToken)
 		r.With(requireCookieSession).Delete("/users/{user_id}/api-tokens/{token_id}", a.handleRevokeUserAPIToken)
 	})
 }
@@ -187,8 +192,35 @@ func (a *resources) handleListUserAPITokens(w http.ResponseWriter, r *http.Reque
 }
 
 func (a *resources) handleCreateAPIToken(w http.ResponseWriter, r *http.Request) {
+	a.createAPIToken(w, r, CurrentUser(r.Context()), "api_token.create", nil)
+}
+
+// handleIssueServiceToken issues an API token for a service account.
+func (a *resources) handleIssueServiceToken(w http.ResponseWriter, r *http.Request) {
+	u := a.loadUser(w, r)
+	if u == nil {
+		return
+	}
+	if !u.IsService {
+		conflict(w, "not_service_account", "tokens can be issued only for service accounts; people create their own")
+		return
+	}
+	if !u.IsActive() {
+		conflict(w, "user_disabled", "the service account is disabled")
+		return
+	}
+	var allowed []store.APITokenScope
+	if s := CurrentSession(r.Context()); s != nil && s.APIToken != nil {
+		allowed = []store.APITokenScope{store.APITokenRead, store.APITokenConnect}
+	}
+	a.createAPIToken(w, r, u, "api_token.issue", allowed)
+}
+
+// createAPIToken mints a token for owner. allowed limits the scopes (nil =
+// read, write and connect).
+func (a *resources) createAPIToken(w http.ResponseWriter, r *http.Request, owner *store.User, action string, allowed []store.APITokenScope) {
 	ctx := r.Context()
-	user := CurrentUser(ctx)
+	user := owner
 	var req createAPITokenRequest
 	if !decodeJSON(w, r, &req) {
 		return
@@ -201,6 +233,8 @@ func (a *resources) handleCreateAPIToken(w http.ResponseWriter, r *http.Request)
 	scope := store.APITokenScope(req.Scope)
 	if scope != store.APITokenRead && scope != store.APITokenWrite && scope != store.APITokenConnect {
 		f["scope"] = "must be read, write or connect"
+	} else if allowed != nil && !slices.Contains(allowed, scope) {
+		f["scope"] = "an API token may issue only read or connect tokens"
 	}
 	var expires *time.Time
 	if req.ExpiresInDays != nil {
@@ -236,10 +270,13 @@ func (a *resources) handleCreateAPIToken(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	details := map[string]any{"name": row.Name, "scope": string(row.Scope), "prefix": row.Prefix}
+	if action == "api_token.issue" {
+		details["user_id"], details["username"] = owner.ID, owner.Username
+	}
 	if expires != nil {
 		details["expires_at"] = expires.UTC().Format(time.RFC3339)
 	}
-	a.audit(ctx, r, "api_token.create", "api_token", idStr(row.ID), details)
+	a.audit(ctx, r, action, "api_token", idStr(row.ID), details)
 	httpx.WriteJSON(w, http.StatusCreated, apiTokenCreatedDTO{APIToken: newAPITokenDTO(row, a.d.Store.Now()),
 		Token: tok.Plain})
 }

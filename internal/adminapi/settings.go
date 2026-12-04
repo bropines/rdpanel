@@ -161,6 +161,12 @@ type webhookSettings struct {
 	HasSecret bool   `json:"has_secret"`
 }
 
+// telegramSettings never carries the bot token, only whether one is set.
+type telegramSettings struct {
+	ChatID   string `json:"chat_id"`
+	HasToken bool   `json:"has_token"`
+}
+
 type monitoringSettings struct {
 	MetricsPerDevice bool `json:"metrics_per_device"`
 }
@@ -194,6 +200,7 @@ type retentionSettings struct {
 	AlarmAuditsDays        int `json:"alarm_audits_days"`
 	AdminAuditDays         int `json:"admin_audit_days"`
 	PunchRequestsDays      int `json:"punch_requests_days"`
+	AgentAuditDays         int `json:"agent_audit_days"`
 }
 
 // rateLimitInfo is the effective (read-only) rate limiting: exponential
@@ -222,6 +229,7 @@ type panelSettingsDTO struct {
 	WebClient      webClientSettings       `json:"web_client"`
 	ClientDownload clientDownloadsSettings `json:"client_downloads"`
 	Webhook        webhookSettings         `json:"webhook"`
+	Telegram       telegramSettings        `json:"telegram"`
 	Monitoring     monitoringSettings      `json:"monitoring"`
 	Clients        clientsSettings         `json:"clients"`
 	Logging        loggingSettings         `json:"logging"`
@@ -268,6 +276,7 @@ func intSettings(cfg *config.Config) ([]intSetting, map[string]int) {
 		{store.SettingRetentionAlarms, "retention.alarm_audits_days", 0, forever, func(s *panelSettingsDTO) *int { return &s.Retention.AlarmAuditsDays }},
 		{store.SettingRetentionAdminAudit, "retention.admin_audit_days", 0, forever, func(s *panelSettingsDTO) *int { return &s.Retention.AdminAuditDays }},
 		{store.SettingRetentionPunchRequests, "retention.punch_requests_days", 0, forever, func(s *panelSettingsDTO) *int { return &s.Retention.PunchRequestsDays }},
+		{store.SettingRetentionAgentAudit, "retention.agent_audit_days", 0, forever, func(s *panelSettingsDTO) *int { return &s.Retention.AgentAuditDays }},
 	}, defs
 }
 
@@ -317,6 +326,8 @@ func (a *resources) loadSettings(ctx context.Context) (panelSettingsDTO, error) 
 	s.ClientDownload.Enabled, s.ClientDownload.Version = rt.ClientDownloads(ctx)
 	whURL, whSecret := rt.Webhook(ctx)
 	s.Webhook = webhookSettings{URL: whURL, HasSecret: whSecret != ""}
+	tgToken, tgChat := rt.Telegram(ctx)
+	s.Telegram = telegramSettings{ChatID: tgChat, HasToken: tgToken != ""}
 	s.Monitoring.MetricsPerDevice = rt.MetricsPerDevice(ctx)
 	s.Clients.SysinfoPresets = rt.SysinfoPresets(ctx)
 	s.Logging.Level = rt.LogLevel(ctx)
@@ -390,6 +401,10 @@ type panelSettingsPatch struct {
 		URL    *string     `json:"url"`
 		Secret opt[string] `json:"secret"`
 	} `json:"webhook"`
+	Telegram *struct {
+		ChatID   *string     `json:"chat_id"`
+		BotToken opt[string] `json:"bot_token"`
+	} `json:"telegram"`
 	Monitoring *struct {
 		MetricsPerDevice *bool `json:"metrics_per_device"`
 	} `json:"monitoring"`
@@ -419,6 +434,7 @@ type panelSettingsPatch struct {
 		AlarmAuditsDays        *int `json:"alarm_audits_days"`
 		AdminAuditDays         *int `json:"admin_audit_days"`
 		PunchRequestsDays      *int `json:"punch_requests_days"`
+		AgentAuditDays         *int `json:"agent_audit_days"`
 	} `json:"retention"`
 }
 
@@ -433,6 +449,7 @@ func (p *panelSettingsPatch) intPatches() map[string]*int {
 		m[store.SettingRetentionLoginEvents], m[store.SettingRetentionConnections] = r.LoginEventsDays, r.ConnectionAuditsDays
 		m[store.SettingRetentionFileTransfers], m[store.SettingRetentionAlarms] = r.FileTransferAuditsDays, r.AlarmAuditsDays
 		m[store.SettingRetentionAdminAudit], m[store.SettingRetentionPunchRequests] = r.AdminAuditDays, r.PunchRequestsDays
+		m[store.SettingRetentionAgentAudit] = r.AgentAuditDays
 	}
 	return m
 }
@@ -572,6 +589,38 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 		set[runtimecfg.KeyWebhook] = wh
 		webhookSecrets = append(webhook.URLSecrets(wh.URL), secret)
 	}
+	if p := in.Telegram; p != nil && (p.ChatID != nil || p.BotToken.Set) {
+		curToken, curChat := a.d.rt().Telegram(ctx)
+		tg := runtimecfg.Telegram{ChatID: curChat}
+		if p.ChatID != nil {
+			tg.ChatID = strings.TrimSpace(*p.ChatID)
+			if tg.ChatID != "" && !config.TelegramChatIDRe.MatchString(tg.ChatID) {
+				f["telegram.chat_id"] = "must be a numeric chat id (negative for groups) or @channel"
+			}
+		}
+		token := curToken
+		if p.BotToken.Set {
+			token = ""
+			if !p.BotToken.Null {
+				token = strings.TrimSpace(p.BotToken.V)
+			}
+			if token != "" && !config.TelegramBotTokenRe.MatchString(token) {
+				f["telegram.bot_token"] = "not a bot token (123456:ABC... from @BotFather)"
+			}
+		}
+		if token != "" && len(f) == 0 {
+			enc, err := a.d.rt().SealTelegramToken(token)
+			if err != nil {
+				a.fail500(w, r, "update settings", err)
+				return
+			}
+			tg.TokenEnc = enc
+		}
+		set[runtimecfg.KeyTelegram] = tg
+		if token != "" {
+			webhookSecrets = append(webhookSecrets, token)
+		}
+	}
 	if p := in.Monitoring; p != nil && p.MetricsPerDevice != nil {
 		set[runtimecfg.KeyMetricsPerDevice] = *p.MetricsPerDevice
 	}
@@ -659,7 +708,7 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 			if err := tx.Settings.Set(ctx, k, v, &actor); err != nil {
 				return err
 			}
-			if k == store.SettingBrandingWelcome || k == runtimecfg.KeyWebhook {
+			if k == store.SettingBrandingWelcome || k == runtimecfg.KeyWebhook || k == runtimecfg.KeyTelegram {
 				changes[k] = "changed"
 			} else {
 				changes[k] = []any{rawOrNil(old), v}
@@ -839,5 +888,30 @@ func (a *resources) handleDeleteLogo(w http.ResponseWriter, r *http.Request) {
 	if existed {
 		a.audit(ctx, r, "settings.logo_delete", "settings", "", nil)
 	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// TelegramSender sends one Telegram message (telegram.Service).
+type TelegramSender interface {
+	Send(ctx context.Context, token, chatID, text string) error
+}
+
+// handleTestTelegram sends a test message with the saved bot token and chat.
+func (a *resources) handleTestTelegram(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	if a.d.Telegram == nil {
+		httpx.WriteError(w, http.StatusServiceUnavailable, "telegram_unavailable", "Telegram notifications are not available")
+		return
+	}
+	token, chat := a.d.rt().Telegram(ctx)
+	if token == "" || chat == "" {
+		conflict(w, "telegram_not_configured", "save a bot token and a chat id first")
+		return
+	}
+	if err := a.d.Telegram.Send(ctx, token, chat, "RD Panel: test message. Approval requests and alerts will arrive here."); err != nil {
+		httpx.WriteError(w, http.StatusBadGateway, "telegram_failed", err.Error())
+		return
+	}
+	a.audit(ctx, r, "settings.telegram_test", "settings", "", nil)
 	w.WriteHeader(http.StatusNoContent)
 }

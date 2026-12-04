@@ -94,6 +94,7 @@ tags:
   - name: devices
   - name: address-books
   - name: audit
+  - name: agents
   - name: server
   - name: relays
   - name: federation
@@ -114,7 +115,7 @@ x-sse-events:
     `retry: 3000`. Clients reconnect with exponential backoff (1 s → 30 s, jitter)
     and refetch lists after a reconnect because events are not replayed
     (`Last-Event-ID` is ignored in v1). `user`-role sessions receive only events
-    about their own devices and connections; `hbbs.health` and `relay.health` go to admins only.
+    about their own devices and connections; `hbbs.health`, `relay.health` and the `approval.*` events go to admins only.
     Every event's `data:` is one JSON object.
   events:
     presence.changed: { $ref: "#/components/schemas/PresenceChangedEvent" }
@@ -122,6 +123,8 @@ x-sse-events:
     audit.connection: { $ref: "#/components/schemas/ConnectionAudit" }
     hbbs.health: { $ref: "#/components/schemas/ServerHealth" }
     relay.health: { $ref: "#/components/schemas/RelayHealthEvent" }
+    approval.requested: { $ref: "#/components/schemas/ApprovalEvent" }
+    approval.changed: { $ref: "#/components/schemas/ApprovalEvent" }
 paths:
   /auth/csrf:
     get:
@@ -1842,6 +1845,33 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [users]
+      operationId: issueServiceApiToken
+      summary: Issue an API token for a service account (admin); the secret is returned once.
+      description: |
+        Only for service accounts (409 `not_service_account`; a disabled account: 409
+        `user_disabled`). From a cookie session any scope; from an admin's API token
+        (scope write) only `read` or `connect`. Audited as `api_token.issue`.
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateApiTokenRequest" }
+      responses:
+        "201":
+          description: Created. `token` is shown only in this response.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiTokenCreated" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /users/{user_id}/api-tokens/{token_id}:
     delete:
       tags: [users]
@@ -2944,6 +2974,204 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AdminAuditPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /approvals:
+    get:
+      tags: [agents]
+      operationId: listApprovals
+      summary: Approval requests of agents, newest first (admin).
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: status
+          in: query
+          description: Effective state; `pending` and `approved` exclude expired requests.
+          schema: { type: string, enum: [pending, approved, denied, consumed, expired] }
+      responses:
+        "200":
+          description: Page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [agents]
+      operationId: createApproval
+      summary: An agent asks a person to approve one call on one device set.
+      description: |
+        Any signed-in user, normally a service account with a `connect` token. Someone other
+        than the requester decides in the panel (admin, cookie session). An approved request
+        is consumed once, before `expires_at`, for exactly `args_sha256` and
+        `targets_sha256`. `targets_sha256` must be the canonical hash of `targets`: sha256
+        over the sorted, de-duplicated ids joined by "\n" (lowercase hex). At most 20 pending
+        requests per requester (409 `approval_limit`), 30 requests a minute (429).
+        Publishes `approval.requested` (webhook, Telegram, live UI).
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApprovalCreate" }
+      responses:
+        "201":
+          description: Pending.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Approval" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /approvals/{approval_id}:
+    get:
+      tags: [agents]
+      operationId: getApproval
+      summary: One approval request (the requester or an admin).
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+      responses:
+        "200":
+          description: The request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Approval" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /approvals/{approval_id}/decision:
+    post:
+      tags: [agents]
+      operationId: decideApproval
+      summary: Approve or deny a pending request (admin, cookie session, not the requester).
+      description: |
+        403 `self_approval` for the requester, 403 `cookie_session_required` with an API
+        token; 409 `approval_<status>` when the request is no longer pending.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApprovalDecision" }
+      responses:
+        "200":
+          description: Decided.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Approval" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /approvals/{approval_id}/consume:
+    post:
+      tags: [agents]
+      operationId: consumeApproval
+      summary: The requester uses an approved request, once.
+      description: |
+        Only the requester (others: 404). 409 `approval_pending`, `approval_denied`,
+        `approval_expired` or `approval_consumed`; 422 `approval_mismatch` when the call or
+        the device set differs (the approval stays usable; the attempt is audited).
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApprovalConsume" }
+      responses:
+        "200":
+          description: Consumed; `decided_by` names who approved.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Approval" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422":
+          description: The call or the device set differs from what was approved (`approval_mismatch`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /audit/external:
+    post:
+      tags: [agents]
+      operationId: ingestAgentAudit
+      summary: An agent sends records of its own journal.
+      description: |
+        1-500 records, body at most 8 MiB (413), a record at most 64 KiB. `event_id`, `time`
+        and `tool` are required; the record is stored whole. A record whose `event_id` this
+        account already sent is counted as a duplicate and ignored. 120 requests a minute per
+        account (429).
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentAuditBatch" }
+      responses:
+        "200":
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted, duplicates]
+                properties:
+                  accepted: { type: integer }
+                  duplicates: { type: integer }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413":
+          description: The batch exceeds 8 MiB.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /audit/agents:
+    get:
+      tags: [audit]
+      operationId: listAgentAudit
+      summary: Journal records sent by agents (admin).
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Q"
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+        - name: user_id
+          in: query
+          schema: { type: integer, format: int64 }
+        - name: tool
+          in: query
+          schema: { type: string }
+        - name: decision
+          in: query
+          schema: { type: string }
+        - name: target
+          in: query
+          description: Records that list this device id.
+          schema: { type: string }
+        - name: sort
+          in: query
+          schema: { type: string, default: -occurred_at, enum: [occurred_at, -occurred_at] }
+      responses:
+        "200":
+          description: Page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentAuditPage" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
@@ -4074,6 +4302,29 @@ paths:
         "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /settings/telegram/test:
+    post:
+      tags: [settings]
+      operationId: sendTestTelegram
+      summary: Send a test message with the saved Telegram bot token and chat.
+      description: 409 `telegram_not_configured`; 502 `telegram_failed` carries the Bot API error (never the token).
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "204": { description: Sent. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "502":
+          description: The Bot API refused or could not be reached.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: Telegram notifications are not available.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /settings/email/test:
     post:
       tags: [settings]
@@ -4343,6 +4594,11 @@ components:
       required: true
       description: Share link token (22 base64url characters).
       schema: { type: string, pattern: "^[A-Za-z0-9_-]{22}$" }
+    ApprovalId:
+      name: approval_id
+      in: path
+      required: true
+      schema: { type: string, maxLength: 64 }
     ApiTokenId:
       name: token_id
       in: path
@@ -5038,6 +5294,7 @@ components:
         email_verified: { type: boolean, description: The current address was confirmed with an e-mailed code (or by an admin). }
         email_2fa_enabled: { type: boolean }
         is_ldap: { type: boolean }
+        is_service: { type: boolean, description: "A service account for an agent: no password, never an admin, never signs in; acts only through API tokens an admin issues." }
         last_login_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
@@ -5722,6 +5979,7 @@ components:
         user_group_id: { type: [integer, "null"], format: int64 }
         totp_required: { type: boolean }
         email_verified: { type: boolean, description: Mark the address as verified. }
+        is_service: { type: boolean, description: "Create a service account (create-only). Refused with password, role admin or totp_required." }
     UserUpdate:
       type: object
       additionalProperties: false
@@ -6056,6 +6314,114 @@ components:
           required: [items]
           properties:
             items: { type: array, items: { $ref: "#/components/schemas/AdminAuditEvent" } }
+
+    ApprovalParty:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: [integer, "null"], format: int64, description: null once the user is deleted. }
+        name: { type: string }
+    Approval:
+      type: object
+      required: [id, status, summary, level, targets, targets_sha256, args_sha256, why, requester, created_at, expires_at, decided_by, decided_at, reason, consumed_at]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [pending, approved, denied, consumed, expired] }
+        summary: { type: string }
+        level: { type: string }
+        targets: { type: array, items: { type: string }, description: Device ids, sorted and de-duplicated. }
+        targets_sha256: { type: string }
+        args_sha256: { type: string }
+        why: { type: array, items: { type: string } }
+        requester: { $ref: "#/components/schemas/ApprovalParty" }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        decided_by:
+          oneOf:
+            - $ref: "#/components/schemas/ApprovalParty"
+            - type: "null"
+        decided_at: { type: [string, "null"], format: date-time }
+        reason: { type: string }
+        consumed_at: { type: [string, "null"], format: date-time }
+    ApprovalCreate:
+      type: object
+      required: [summary, level, targets, targets_sha256, args_sha256]
+      additionalProperties: false
+      properties:
+        summary: { type: string, minLength: 1, maxLength: 2000, description: What the person approves, in words. }
+        level: { type: string, minLength: 1, maxLength: 32, description: "The agent's risk level, e.g. write or dangerous." }
+        targets: { type: array, maxItems: 1000, items: { type: string, minLength: 1, maxLength: 64 } }
+        targets_sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        args_sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: The agent's hash of the exact call. }
+        why: { type: array, maxItems: 20, items: { type: string, maxLength: 500 }, description: Which rules asked for the approval. }
+        ttl_seconds: { type: integer, minimum: 60, maximum: 3600, default: 600 }
+    ApprovalDecision:
+      type: object
+      required: [decision]
+      additionalProperties: false
+      properties:
+        decision: { type: string, enum: [approve, deny] }
+        reason: { type: string, maxLength: 500 }
+    ApprovalConsume:
+      type: object
+      required: [args_sha256, targets_sha256]
+      additionalProperties: false
+      properties:
+        args_sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        targets_sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+    ApprovalPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMeta"
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: "#/components/schemas/Approval" } }
+    AgentAuditRecord:
+      type: object
+      required: [event_id, time, tool]
+      additionalProperties: true
+      description: One record of the agent's journal; fields beyond these are kept as sent.
+      properties:
+        event_id: { type: string, minLength: 1, maxLength: 128 }
+        time: { type: string, format: date-time }
+        tool: { type: string, minLength: 1, maxLength: 128 }
+        actor: { type: string }
+        level: { type: string }
+        decision: { type: string, description: e.g. allow, deny, approval_required. }
+        approved_by: { type: string }
+        targets: { type: array, maxItems: 1000, items: { type: string } }
+        error: { type: string }
+    AgentAuditBatch:
+      type: object
+      required: [records]
+      additionalProperties: false
+      properties:
+        records: { type: array, minItems: 1, maxItems: 500, items: { $ref: "#/components/schemas/AgentAuditRecord" } }
+    AgentAuditEntry:
+      type: object
+      required: [id, event_id, user_id, user_name, occurred_at, received_at, actor, tool, level, decision, approved_by, targets, error, record]
+      properties:
+        id: { type: integer, format: int64 }
+        event_id: { type: string }
+        user_id: { type: [integer, "null"], format: int64 }
+        user_name: { type: string }
+        occurred_at: { type: string, format: date-time }
+        received_at: { type: string, format: date-time }
+        actor: { type: string }
+        tool: { type: string }
+        level: { type: string }
+        decision: { type: string }
+        approved_by: { type: string }
+        targets: { type: array, items: { type: string } }
+        error: { type: string }
+        record: { type: object, additionalProperties: true }
+    AgentAuditPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMeta"
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: "#/components/schemas/AgentAuditEntry" } }
 
     ComponentHealth:
       type: object
@@ -6615,6 +6981,20 @@ components:
         overrides: { $ref: "#/components/schemas/RelaySettingsValues" }
         global: { $ref: "#/components/schemas/RelaySettingsValues" }
         effective: { $ref: "#/components/schemas/RelaySettingsValues" }
+    ApprovalEvent:
+      type: object
+      description: An agent asked for an approval, or one was decided or consumed (the webhook and Telegram get `approval.requested` too).
+      required: [id, status, summary, level, requester, targets, expires_at]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [pending, approved, denied, consumed, expired] }
+        summary: { type: string }
+        level: { type: string }
+        requester: { type: string }
+        targets: { type: integer, description: Number of devices. }
+        expires_at: { type: string, format: date-time }
+        decided_by: { type: string }
+        url: { type: string, description: Opens the request in the panel. }
     RelayHealthEvent:
       type: object
       required: [id, name, health, connected]
@@ -6678,7 +7058,7 @@ components:
 
     PanelSettings:
       type: object
-      required: [public_url, admin_url, branding, share_links, install, mcp, api_docs, update_check, web_client, client_downloads, webhook, monitoring, clients, logging, auth, retention, rate_limits, trusted_proxies]
+      required: [public_url, admin_url, branding, share_links, install, mcp, api_docs, update_check, web_client, client_downloads, webhook, telegram, monitoring, clients, logging, auth, retention, rate_limits, trusted_proxies]
       properties:
         public_url:
           type: string
@@ -6752,6 +7132,13 @@ components:
           properties:
             url: { type: string, description: "Empty = off." }
             has_secret: { type: boolean, description: "Requests are signed (X-Signature-256)." }
+        telegram:
+          type: object
+          description: "Approval requests and critical alerts to a Telegram chat through a bot (notifications only). Defaults RDPANEL_TELEGRAM_BOT_TOKEN and RDPANEL_TELEGRAM_CHAT_ID. The token is never returned."
+          required: [chat_id, has_token]
+          properties:
+            chat_id: { type: string, description: "Empty = off." }
+            has_token: { type: boolean }
         monitoring:
           type: object
           required: [metrics_per_device]
@@ -6781,7 +7168,7 @@ components:
         retention:
           type: object
           description: Days to keep each audit category (the janitor uses these values); 0 = forever.
-          required: [login_events_days, connection_audits_days, file_transfer_audits_days, alarm_audits_days, admin_audit_days, punch_requests_days]
+          required: [login_events_days, connection_audits_days, file_transfer_audits_days, alarm_audits_days, admin_audit_days, punch_requests_days, agent_audit_days]
           properties:
             login_events_days: { type: integer, minimum: 0 }
             connection_audits_days: { type: integer, minimum: 0 }
@@ -6789,6 +7176,7 @@ components:
             alarm_audits_days: { type: integer, minimum: 0 }
             admin_audit_days: { type: integer, minimum: 0 }
             punch_requests_days: { type: integer, minimum: 0 }
+            agent_audit_days: { type: integer, minimum: 0, description: Agent journal and approval requests. }
         rate_limits:
           type: object
           description: Read-only effective limits (server configuration).
@@ -6858,6 +7246,12 @@ components:
           properties:
             url: { type: string, description: "Empty = off." }
             secret: { type: [string, "null"], maxLength: 256, description: "Absent = keep; null or empty = no signature." }
+        telegram:
+          type: object
+          additionalProperties: false
+          properties:
+            chat_id: { type: string, description: "Numeric chat id (negative for groups) or @channel; empty = off." }
+            bot_token: { type: [string, "null"], description: "From @BotFather. Absent = keep; null or empty = off. Stored encrypted." }
         monitoring:
           type: object
           additionalProperties: false
@@ -6900,6 +7294,7 @@ components:
             alarm_audits_days: { type: integer, minimum: 0 }
             admin_audit_days: { type: integer, minimum: 0 }
             punch_requests_days: { type: integer, minimum: 0 }
+            agent_audit_days: { type: integer, minimum: 0, description: Agent journal and approval requests. }
     RelayGeoIPStatus:
       type: object
       required: [loaded, source, country_count, prefix_count, updated_at]

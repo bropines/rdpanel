@@ -10,7 +10,6 @@ package adminapi
 import (
 	"errors"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/bropines/rdpanel/internal/crypto"
@@ -35,12 +34,6 @@ type clientTokenDTO struct {
 	TokenType   string    `json:"token_type"`
 	ExpiresAt   time.Time `json:"expires_at"`
 	Username    string    `json:"username"`
-}
-
-// isClientTokenRequest reports whether r is POST /auth/client-token, the one
-// write a connect-scope API token may make.
-func isClientTokenRequest(r *http.Request) bool {
-	return r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/auth/client-token")
 }
 
 func (a *resources) handleCreateClientToken(w http.ResponseWriter, r *http.Request) {

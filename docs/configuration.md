@@ -115,8 +115,10 @@ See [deploy.md → Passkeys](deploy.md#passkeys) for how the RP id and origins a
 | `RDPANEL_CLIENT_DOWNLOADS_VERSION` (`client_downloads.version`) | latest | pin the offered RustDesk release, e.g. `1.4.2`. Default only, like `RDPANEL_CLIENT_DOWNLOADS_ENABLED` |
 | `RDPANEL_SHARE_LINKS_ENABLED` (`share_links.enabled`) | `false` | public share links: admins (and user groups an admin allows) create links `<public_url>/s/<token>` that give anyone the client set up for this server and its connection settings; the public host must forward `/s/` ([share-links.md](share-links.md)). Off: `/s/*` is 404 and the panel hides the feature. Only the starting value: the switch in Settings decides once it has been used |
 | `RDPANEL_CLIENTS_SYSINFO_PRESETS` (`clients.sysinfo_presets`) | `true` | apply the `preset-*` fields (owner, device group, note, address book entry) a custom RustDesk client sends with a new device's first sysinfo. Clients send them without signing in, so anyone who can reach the client API can set them for a new device; they never make an admin the owner and never change an entry already in an address book. Turn off when you do not deploy clients with presets. Default only: Settings → General → Clients overrides it at runtime |
-| `RDPANEL_WEBHOOK_URL` (`webhook.url`) | empty | HTTP/HTTPS endpoint for critical alerts (relay degraded/offline, hbbs down); empty = disabled. Logs show only its scheme and host ([webhooks](#webhooks)). Default only: Settings → General → Monitoring and alerts overrides URL and secret once saved |
+| `RDPANEL_WEBHOOK_URL` (`webhook.url`) | empty | HTTP/HTTPS endpoint for critical alerts (relay degraded/offline, hbbs down, agent approval requests); empty = disabled. Logs show only its scheme and host ([webhooks](#webhooks)). Default only: Settings → General → Monitoring and alerts overrides URL and secret once saved |
 | `RDPANEL_WEBHOOK_SECRET` (`webhook.secret`) | empty | optional HMAC-SHA256 secret: requests are signed over timestamp and body (`X-RDPanel-Timestamp`, `X-Signature-256`; [verifying](#webhooks)). Default only, like `RDPANEL_WEBHOOK_URL`; a secret saved in the panel is stored encrypted and never shown again |
+| `RDPANEL_TELEGRAM_BOT_TOKEN` (`telegram.bot_token`) | empty | Telegram bot (from @BotFather) that posts the same alerts as the webhook, approval requests included; notifications only ([Telegram](#telegram)). Default only: Settings → General → Monitoring and alerts overrides token and chat once saved; a token saved there is stored encrypted |
+| `RDPANEL_TELEGRAM_CHAT_ID` (`telegram.chat_id`) | empty | chat to post to: a numeric id (`-1001234567890`) or `@channel`; both token and chat are needed |
 
 ### Federation
 
@@ -144,8 +146,8 @@ not at all). Feature overview: [deploy.md → E-mail](deploy.md#e-mail-verificat
 ## Webhooks
 
 With a webhook URL set (in **Settings → General → Monitoring and alerts**, or
-`RDPANEL_WEBHOOK_URL` as the default), critical events (relay degraded/offline, hbbs down) are
-POSTed as JSON `{"event", "timestamp", "data"}`. Every request carries
+`RDPANEL_WEBHOOK_URL` as the default), critical events (relay degraded/offline, hbbs down) and agent approval
+requests (`approval.requested`) are POSTed as JSON `{"event", "timestamp", "data"}`. Every request carries
 `X-RDPanel-Timestamp` (Unix seconds). With `RDPANEL_WEBHOOK_SECRET` set it also carries
 
 ```text
@@ -159,6 +161,16 @@ alone, must be updated.
 
 The URL is treated as a secret (Slack/Teams-style URLs embed their token): panel logs name
 only its scheme and host, and Server → Logs redacts the URL and the secret.
+
+## Telegram
+
+The panel can post the same alerts to a Telegram chat: create a bot with @BotFather, add it
+to the chat (or make it an admin of the channel) and set the bot token and chat in
+**Settings → General → Monitoring and alerts** (or `RDPANEL_TELEGRAM_BOT_TOKEN` and
+`RDPANEL_TELEGRAM_CHAT_ID` as defaults). **Send test** checks the setup. Messages are plain
+text with a link to the panel (an approval request links to its card in Approvals); the bot
+has no buttons and reads nothing, so decisions are always made in the panel. The token is
+stored encrypted, never shown again and redacted from logs.
 
 ## Example YAML
 

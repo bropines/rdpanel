@@ -29,7 +29,8 @@
     "openMenu": "Navigation öffnen",
     "closeMenu": "Navigation schließen",
     "about": "Info",
-    "installClient": "Client installieren"
+    "installClient": "Client installieren",
+    "approvals": "Freigaben"
   },
   "theme": {
     "toggle": "Design wechseln",
@@ -459,7 +460,14 @@
     "noDevices": "Diesem Benutzer sind keine Geräte zugeordnet.",
     "noBooks": "Keine Adressbücher.",
     "emailVerified": "E-Mail bestätigt",
-    "email2fa": "E-Mail-Codes"
+    "email2fa": "E-Mail-Codes",
+    "serviceAccount": "Dienstkonto (für einen KI-Agenten oder ein Skript)",
+    "serviceAccountHint": "Kein Passwort, nie Admin, keine Anmeldung. Es arbeitet nur mit API-Tokens, die Sie auf seinem Tab „Sicherheit“ ausstellen; seine Aktionen werden unter seinem eigenen Namen protokolliert.",
+    "serviceRoleHint": "Ein Dienstkonto ist immer ein Benutzer.",
+    "serviceSecurityHint": "Dienstkonto: kein Passwort, keine 2FA, keine Anmeldung. Stellen Sie unten ein API-Token aus und geben Sie es dem Agenten.",
+    "issueToken": "Token ausstellen",
+    "issueTokenTitle": "API-Token für {{name}}",
+    "serviceBadge": "Dienst"
   },
   "groups": {
     "description": "Benutzergruppen bestimmen, wer wen in RustDesk-Clients sieht; Gerätegruppen ordnen Geräte.",
@@ -600,14 +608,16 @@
       "files": "Dateiübertragungen",
       "alarms": "Alarme",
       "logins": "Anmeldungen",
-      "admin": "Admin-Aktionen"
+      "admin": "Admin-Aktionen",
+      "agents": "Agenten"
     },
     "search": {
       "connections": "Gerät, steuerndes Gerät, IP suchen…",
       "files": "Pfad, Gerät, IP suchen…",
       "alarms": "Gerät, IP suchen…",
       "logins": "Benutzer, IP, Gerät suchen…",
-      "admin": "Akteur, Aktion, Ziel suchen…"
+      "admin": "Akteur, Aktion, Ziel suchen…",
+      "agents": "Agent, Werkzeug, Gerät, Fehler suchen…"
     },
     "range": {
       "label": "Zeitraum",
@@ -683,7 +693,12 @@
     "target": "Ziel",
     "details": "Details",
     "empty": "Keine Einträge in diesem Zeitraum",
-    "emptyHint": "Wählen Sie einen längeren Zeitraum oder leeren Sie die Suche."
+    "emptyHint": "Wählen Sie einen längeren Zeitraum oder leeren Sie die Suche.",
+    "agent": "Agent",
+    "tool": "Werkzeug",
+    "decision": "Entscheidung",
+    "approvedBy": "freigegeben von {{name}}",
+    "targets": "Geräte"
   },
   "idp": {
     "description": "Anmeldung per OAuth und OpenID Connect für das Panel und RustDesk-Clients.",
@@ -1011,7 +1026,8 @@
       "file_transfer_audits_days": "Dateiübertragungen",
       "alarm_audits_days": "Alarme",
       "admin_audit_days": "Admin-Aktionen",
-      "punch_requests_days": "Punch-Anfragen"
+      "punch_requests_days": "Punch-Anfragen",
+      "agent_audit_days": "Agenten-Journal und Freigaben"
     },
     "unsaved": "Sie haben ungespeicherte Änderungen",
     "fixErrors_one": "{{count}} ungültiges Feld korrigieren (alle Tabs prüfen)",
@@ -1149,11 +1165,20 @@
       "metricsPerDeviceHint": "/metrics erhält eine Reihe rdpanel_presence_device_online pro Gerät. Für kleine Flotten.",
       "logLevel": "Log-Level",
       "webhookUrl": "Webhook für Benachrichtigungen",
-      "webhookUrlHint": "Relay offline oder beeinträchtigt, hbbs ausgefallen: als JSON-POST. Leer = aus.",
+      "webhookUrlHint": "Relay offline oder beeinträchtigt, hbbs ausgefallen, Freigabeanfragen von Agenten: als JSON-POST. Leer = aus.",
       "webhookSecret": "Signaturgeheimnis",
       "webhookSecretHint": "Signiert Anfragen (X-Signature-256). Leer lassen, um das aktuelle zu behalten.",
       "webhookSecretSet": "gesetzt, verborgen",
-      "webhookSecretClear": "Entfernen"
+      "webhookSecretClear": "Entfernen",
+      "telegramChat": "Telegram-Chat",
+      "telegramChatHint": "Freigabeanfragen und dieselben Alarme wie beim Webhook landen hier (nur Benachrichtigungen). Chat-ID wie -1001234567890 oder @channel; fügen Sie den Bot zuerst dem Chat hinzu. Standard RDPANEL_TELEGRAM_CHAT_ID.",
+      "telegramChatInvalid": "Numerische Chat-ID oder @channel",
+      "telegramToken": "Bot-Token",
+      "telegramTokenHint": "Von @BotFather. Wird verschlüsselt gespeichert und nie wieder angezeigt. Standard RDPANEL_TELEGRAM_BOT_TOKEN.",
+      "telegramTokenInvalid": "Kein Bot-Token (123456:ABC…)",
+      "telegramTest": "Test senden",
+      "telegramTestSent": "Testnachricht gesendet",
+      "telegramSaveFirst": "Speichern Sie zuerst die Einstellungen"
     }
   },
   "security": {
@@ -2165,5 +2190,40 @@
       "desktopEnv": "Claude Desktop unter macOS liest ~/.profile nicht; verwenden Sie dort „Im Befehl“."
     },
     "tokenNoteCreated": "Die Befehle enthalten dieses Token bereits. Widerrufen Sie es unter API-Tokens, um den Agenten zu trennen."
+  },
+  "approvals": {
+    "title": "Freigaben für Agenten",
+    "description": "KI-Agenten fragen hier vor riskanten Aktionen. Freigeben darf nur jemand anderes als der Anfragende; eine Freigabe gilt einmal, genau für diesen Befehl und diese Geräte.",
+    "filter": "Anzeigen",
+    "filterPending": "Offen",
+    "filterAll": "Alle",
+    "emptyPending": "Nichts wartet auf eine Entscheidung",
+    "empty": "Noch keine Freigabeanfragen",
+    "emptyHint": "Anfragen von Agenten (z. B. RdMCP) erscheinen hier und, falls eingerichtet, im Webhook oder in Telegram.",
+    "status": {
+      "pending": "Offen",
+      "approved": "Freigegeben",
+      "denied": "Abgelehnt",
+      "consumed": "Verwendet",
+      "expired": "Abgelaufen"
+    },
+    "requestedBy": "Angefragt von {{name}}",
+    "expires": "Läuft ab",
+    "approvedBy": "Freigegeben von {{name}}",
+    "deniedBy": "Abgelehnt von {{name}}",
+    "used": "Verwendet",
+    "devices_one": "{{count}} Gerät",
+    "devices_other": "{{count}} Geräte",
+    "showAll": "Alle {{count}} anzeigen",
+    "showLess": "Weniger anzeigen",
+    "ownRequest": "Das ist Ihre eigene Anfrage: Ein anderer Admin muss entscheiden.",
+    "reason": "Begründung",
+    "reasonPlaceholder": "Begründung (optional, der Agent sieht sie)",
+    "approve": "Freigeben",
+    "deny": "Ablehnen",
+    "approvedToast": "Freigegeben. Der Agent kann es einmal ausführen.",
+    "deniedToast": "Abgelehnt",
+    "pendingCount_one": "{{count}} Freigabe offen",
+    "pendingCount_other": "{{count}} Freigaben offen"
   }
 }

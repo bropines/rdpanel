@@ -29,7 +29,8 @@
     "openMenu": "打开导航",
     "closeMenu": "关闭导航",
     "about": "关于",
-    "installClient": "安装客户端"
+    "installClient": "安装客户端",
+    "approvals": "审批"
   },
   "theme": {
     "toggle": "切换主题",
@@ -446,7 +447,14 @@
     "noDevices": "没有设备绑定到该用户。",
     "noBooks": "没有地址簿。",
     "emailVerified": "电子邮件已验证",
-    "email2fa": "邮箱验证码"
+    "email2fa": "邮箱验证码",
+    "serviceAccount": "服务账户（用于 AI 代理或脚本）",
+    "serviceAccountHint": "无密码，永远不是管理员，无法登录。只能通过你在其“安全”选项卡中签发的 API 令牌工作，其操作以自己的名义记入审计。",
+    "serviceRoleHint": "服务账户始终是普通用户。",
+    "serviceSecurityHint": "服务账户：无密码、无 2FA、无法登录。在下方签发 API 令牌并交给代理。",
+    "issueToken": "签发令牌",
+    "issueTokenTitle": "{{name}} 的 API 令牌",
+    "serviceBadge": "服务"
   },
   "groups": {
     "description": "用户组决定 RustDesk 客户端中成员之间的可见范围。设备组用于组织设备。",
@@ -580,14 +588,16 @@
       "files": "文件传输",
       "alarms": "警报",
       "logins": "登录",
-      "admin": "管理员操作"
+      "admin": "管理员操作",
+      "agents": "代理"
     },
     "search": {
       "connections": "搜索设备、控制器、IP…",
       "files": "搜索路径、设备、IP…",
       "alarms": "搜索设备、IP…",
       "logins": "搜索用户、IP、设备…",
-      "admin": "搜索操作者、操作、目标…"
+      "admin": "搜索操作者、操作、目标…",
+      "agents": "搜索代理、工具、设备、错误…"
     },
     "range": {
       "label": "期间",
@@ -663,7 +673,12 @@
     "target": "目标",
     "details": "详情",
     "empty": "此期间没有记录",
-    "emptyHint": "请扩大时间范围或清除搜索条件。"
+    "emptyHint": "请扩大时间范围或清除搜索条件。",
+    "agent": "代理",
+    "tool": "工具",
+    "decision": "决定",
+    "approvedBy": "批准人 {{name}}",
+    "targets": "设备"
   },
   "idp": {
     "description": "面板和 RustDesk 客户端的 OAuth 和 OpenID Connect 登录。",
@@ -985,7 +1000,8 @@
       "file_transfer_audits_days": "文件传输",
       "alarm_audits_days": "警报",
       "admin_audit_days": "管理员操作",
-      "punch_requests_days": "打洞请求"
+      "punch_requests_days": "打洞请求",
+      "agent_audit_days": "代理日志和审批"
     },
     "unsaved": "您有未保存的更改",
     "fixErrors_other": "请修正 {{count}} 个无效字段（检查所有选项卡）",
@@ -1122,11 +1138,20 @@
       "metricsPerDeviceHint": "/metrics 为每台设备输出一条 rdpanel_presence_device_online。适合小规模设备群。",
       "logLevel": "日志级别",
       "webhookUrl": "告警 Webhook",
-      "webhookUrlHint": "中继离线或降级、hbbs 宕机时以 JSON POST 发送。留空 = 关闭。",
+      "webhookUrlHint": "中继离线或降级、hbbs 宕机或代理请求审批时以 JSON POST 发送。留空 = 关闭。",
       "webhookSecret": "签名密钥",
       "webhookSecretHint": "为请求签名（X-Signature-256）。留空则保留当前密钥。",
       "webhookSecretSet": "已设置，已隐藏",
-      "webhookSecretClear": "移除"
+      "webhookSecretClear": "移除",
+      "telegramChat": "Telegram 聊天",
+      "telegramChatHint": "审批请求和与 webhook 相同的告警会发送到这里（仅通知）。聊天 ID 形如 -1001234567890 或 @channel；请先把机器人加入该聊天。默认 RDPANEL_TELEGRAM_CHAT_ID。",
+      "telegramChatInvalid": "数字聊天 ID 或 @channel",
+      "telegramToken": "机器人令牌",
+      "telegramTokenHint": "由 @BotFather 提供。加密保存，之后不再显示。默认 RDPANEL_TELEGRAM_BOT_TOKEN。",
+      "telegramTokenInvalid": "不是机器人令牌（123456:ABC…）",
+      "telegramTest": "发送测试",
+      "telegramTestSent": "测试消息已发送",
+      "telegramSaveFirst": "请先保存设置"
     }
   },
   "security": {
@@ -2128,5 +2153,38 @@
       "desktopEnv": "macOS 上的 Claude Desktop 不读取 ~/.profile；请在那里使用“命令中”。"
     },
     "tokenNoteCreated": "命令中已包含此令牌。在 API 令牌中撤销它即可断开代理。"
+  },
+  "approvals": {
+    "title": "代理审批",
+    "description": "AI 代理在执行高风险操作前会在此请求审批。审批人不能是请求者本人；每次审批只能使用一次，且仅限此命令和这些设备。",
+    "filter": "显示",
+    "filterPending": "待处理",
+    "filterAll": "全部",
+    "emptyPending": "没有待决定的请求",
+    "empty": "暂无审批请求",
+    "emptyHint": "来自代理（例如 RdMCP）的请求会显示在这里；若已配置，也会发送到 webhook 或 Telegram。",
+    "status": {
+      "pending": "待处理",
+      "approved": "已批准",
+      "denied": "已拒绝",
+      "consumed": "已使用",
+      "expired": "已过期"
+    },
+    "requestedBy": "请求者：{{name}}",
+    "expires": "到期",
+    "approvedBy": "批准人：{{name}}",
+    "deniedBy": "拒绝人：{{name}}",
+    "used": "使用于",
+    "devices_other": "{{count}} 台设备",
+    "showAll": "显示全部 {{count}} 台",
+    "showLess": "收起",
+    "ownRequest": "这是你自己的请求，需要由其他管理员决定。",
+    "reason": "理由",
+    "reasonPlaceholder": "理由（可选，代理可见）",
+    "approve": "批准",
+    "deny": "拒绝",
+    "approvedToast": "已批准，代理可执行一次。",
+    "deniedToast": "已拒绝",
+    "pendingCount_other": "{{count}} 个审批待处理"
   }
 }

@@ -26,6 +26,7 @@ const (
 	SettingRetentionAlarms        = "retention.alarm_audits_days"
 	SettingRetentionAdminAudit    = "retention.admin_audit_days"
 	SettingRetentionPunchRequests = "retention.punch_requests_days"
+	SettingRetentionAgentAudit    = "retention.agent_audit_days"
 )
 
 // AssetLogo is the panel_assets name of the branding logo.

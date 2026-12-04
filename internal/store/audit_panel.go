@@ -509,13 +509,15 @@ const (
 	RetentionAlarmAudits        = "alarm_audits"
 	RetentionAdminAudit         = "admin_audit"
 	RetentionPunchRequests      = "punch_requests"
+	// RetentionAgentAudit covers agent_audit and approval requests.
+	RetentionAgentAudit = "agent_audit"
 )
 
 // RetentionDefaults are the retention days of categories without a stored
 // setting (retention.<category>_days); 0 keeps rows forever.
 var RetentionDefaults = map[string]int{
 	RetentionLoginEvents: 180, RetentionConnectionAudits: 180, RetentionFileTransferAudits: 180,
-	RetentionAlarmAudits: 180, RetentionAdminAudit: 365, RetentionPunchRequests: 30,
+	RetentionAlarmAudits: 180, RetentionAdminAudit: 365, RetentionPunchRequests: 30, RetentionAgentAudit: 365,
 }
 
 // RetentionSettingKey is the settings key of a retention category
@@ -529,12 +531,13 @@ var retentionQueries = map[string]string{
 	RetentionAlarmAudits:        `DELETE FROM alarm_audits WHERE created_at < ?`,
 	RetentionAdminAudit:         `DELETE FROM admin_audit WHERE created_at < ?`,
 	RetentionPunchRequests:      `DELETE FROM punch_requests WHERE at < ?`,
+	RetentionAgentAudit:         `DELETE FROM agent_audit WHERE occurred_at < ?`,
 }
 
 // RetentionCategories lists the categories in a stable order.
 func RetentionCategories() []string {
 	return []string{RetentionLoginEvents, RetentionConnectionAudits, RetentionFileTransferAudits,
-		RetentionAlarmAudits, RetentionAdminAudit, RetentionPunchRequests}
+		RetentionAlarmAudits, RetentionAdminAudit, RetentionPunchRequests, RetentionAgentAudit}
 }
 
 // RetentionDays returns the retention of every category: the
@@ -577,6 +580,14 @@ func (s *Store) PurgeRetention(ctx context.Context, now time.Time) (map[string]i
 			return out, mapErr(err)
 		}
 		out[c], _ = res.RowsAffected()
+		if c == RetentionAgentAudit {
+			res, err := s.q.ExecContext(ctx, `DELETE FROM approvals WHERE created_at < ?`, toMs(cutoff))
+			if err != nil {
+				return out, mapErr(err)
+			}
+			n, _ := res.RowsAffected()
+			out[c] += n
+		}
 	}
 	return out, nil
 }

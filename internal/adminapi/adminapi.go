@@ -124,6 +124,8 @@ type Deps struct {
 	// Runtime resolves the settings admins change in the panel (nil: built
 	// from Store, Config and AEAD).
 	Runtime *runtimecfg.Runtime
+	// Telegram sends the test message of Settings → Telegram (nil: 503).
+	Telegram TelegramSender
 
 	// Clients backs the "Install client" page (nil: no client downloads; the
 	// page then offers only the settings). It is used only while the
@@ -165,5 +167,6 @@ func Register(r chi.Router, d Deps) {
 	c.registerProviders(r)
 	registerResources(r, c)
 	registerAPITokens(r, c)
+	registerAgents(r, c)
 	registerB2b(r, d, c.sess.load)
 }

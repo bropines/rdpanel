@@ -26,6 +26,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       onReconnect: () => {
         void qc.invalidateQueries({ queryKey: deviceKeys.all });
         void qc.invalidateQueries({ queryKey: ["dashboard"] });
+        void qc.invalidateQueries({ queryKey: ["approvals"] });
       },
       onEvent: (name, data) => {
         switch (name) {
@@ -57,6 +58,10 @@ export function LiveProvider({ children }: { children: ReactNode }) {
             break;
           case "relay.health":
             void qc.invalidateQueries({ queryKey: ["relays"] });
+            break;
+          case "approval.requested":
+          case "approval.changed":
+            void qc.invalidateQueries({ queryKey: ["approvals"] });
             break;
         }
       },

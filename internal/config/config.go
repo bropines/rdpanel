@@ -77,6 +77,7 @@ type Config struct {
 	Logs       LogsConfig       `yaml:"logs"`
 	SMTP       SMTPConfig       `yaml:"smtp"`
 	Webhook    WebhookConfig    `yaml:"webhook"`
+	Telegram   TelegramConfig   `yaml:"telegram"`
 	Federation FederationConfig `yaml:"federation"`
 	// WebClient configures the browser remote desktop client (/connect).
 	WebClient WebClientConfig `yaml:"webclient"`
@@ -173,6 +174,20 @@ type WebhookConfig struct {
 
 // Enabled reports whether webhooks are configured.
 func (w WebhookConfig) Enabled() bool { return w.URL != "" }
+
+// TelegramConfig sends approval requests and critical alerts to a Telegram
+// chat through a bot (both set = on).
+type TelegramConfig struct {
+	BotToken Secret `yaml:"bot_token"`
+	ChatID   string `yaml:"chat_id"`
+}
+
+// TelegramChatIDRe matches a chat id: a number (negative for groups) or a
+// public @channel name.
+var TelegramChatIDRe = regexp.MustCompile(`^(-?[0-9]{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$`)
+
+// TelegramBotTokenRe matches a bot token as issued by @BotFather.
+var TelegramBotTokenRe = regexp.MustCompile(`^[0-9]{3,20}:[A-Za-z0-9_-]{30,64}$`)
 
 // SMTP encryption modes.
 const (
@@ -570,6 +585,8 @@ func (c *Config) envVars() []envVar {
 		{"RDPANEL_SMTP_INSECURE_SKIP_VERIFY", boolean(&c.SMTP.InsecureSkipVerify)},
 		{"RDPANEL_WEBHOOK_URL", str(&c.Webhook.URL)},
 		{"RDPANEL_WEBHOOK_SECRET", sec(&c.Webhook.Secret)},
+		{"RDPANEL_TELEGRAM_BOT_TOKEN", sec(&c.Telegram.BotToken)},
+		{"RDPANEL_TELEGRAM_CHAT_ID", str(&c.Telegram.ChatID)},
 		{"RDPANEL_WEBCLIENT_ENABLED", boolean(&c.WebClient.Enabled)},
 		{"RDPANEL_WEBCLIENT_ADMIN_ONLY", boolean(&c.WebClient.AdminOnly)},
 		{"RDPANEL_WEBCLIENT_ID_URL", str(&c.WebClient.IDURL)},
@@ -831,6 +848,12 @@ func (c *Config) Validate() error {
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
 			add("webhook.url %q: must be an http or https URL", c.Webhook.URL)
 		}
+	}
+	if t := c.Telegram.BotToken.Reveal(); t != "" && !TelegramBotTokenRe.MatchString(t) {
+		add("telegram.bot_token: not a bot token (123456:ABC... from @BotFather)")
+	}
+	if c.Telegram.ChatID != "" && !TelegramChatIDRe.MatchString(c.Telegram.ChatID) {
+		add("telegram.chat_id %q: must be a numeric chat id or @channel", c.Telegram.ChatID)
 	}
 	if c.Federation.Enabled {
 		if tok := c.Federation.Token.Reveal(); strings.TrimSpace(tok) != tok || len(tok) < MinFederationTokenLen {

@@ -131,7 +131,7 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 			fail(u, "bad_credentials", "Invalid username or password")
 			return
 		}
-		if !u.IsActive() {
+		if !u.CanSignIn() {
 			fail(u, "disabled", "User is disabled")
 			return
 		}
@@ -184,7 +184,7 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 			internalError(w)
 			return
 		}
-		if !u.IsActive() {
+		if !u.CanSignIn() {
 			fail(u, "disabled", "User is disabled")
 			return
 		}

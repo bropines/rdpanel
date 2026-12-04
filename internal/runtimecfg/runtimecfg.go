@@ -26,6 +26,7 @@ const (
 	KeyClientDownloads       = "client_downloads.enabled"
 	KeyClientDownloadVersion = "client_downloads.version"
 	KeyWebhook               = "webhook"
+	KeyTelegram              = "telegram"
 	KeyMetricsPerDevice      = "metrics.per_device"
 	KeySysinfoPresets        = "clients.sysinfo_presets"
 	KeyLogLevel              = "log.level"
@@ -36,6 +37,13 @@ const (
 type Webhook struct {
 	URL       string `json:"url"`
 	SecretEnc []byte `json:"secret_enc,omitempty"`
+}
+
+// Telegram is the stored Telegram setting. TokenEnc is sealed with
+// crypto.TelegramTokenAD.
+type Telegram struct {
+	ChatID   string `json:"chat_id"`
+	TokenEnc []byte `json:"token_enc,omitempty"`
 }
 
 // Runtime reads the runtime settings. A nil *Runtime, or one without a
@@ -178,4 +186,37 @@ func (r *Runtime) SealWebhookSecret(secret string) ([]byte, error) {
 		return nil, errors.New("runtimecfg: no AEAD key for the webhook secret")
 	}
 	return r.aead.SealString(secret, crypto.WebhookSecretAD())
+}
+
+// TelegramFromConfig reports whether Telegram comes from RDPANEL_TELEGRAM_*
+// (no panel setting saved yet).
+func (r *Runtime) TelegramFromConfig(ctx context.Context) bool {
+	if r == nil || r.st == nil {
+		return true
+	}
+	_, err := r.st.GetRaw(ctx, KeyTelegram)
+	return errors.Is(err, store.ErrNotFound)
+}
+
+// Telegram is the bot token and chat id (either "" = off).
+func (r *Runtime) Telegram(ctx context.Context) (token, chatID string) {
+	c := r.Config().Telegram
+	if r.TelegramFromConfig(ctx) {
+		return c.BotToken.Reveal(), c.ChatID
+	}
+	t := get(ctx, r, KeyTelegram, Telegram{ChatID: c.ChatID}, nil)
+	if len(t.TokenEnc) > 0 && r.aead != nil {
+		if s, err := r.aead.OpenString(t.TokenEnc, crypto.TelegramTokenAD()); err == nil {
+			token = s
+		}
+	}
+	return token, t.ChatID
+}
+
+// SealTelegramToken seals token for Telegram.TokenEnc.
+func (r *Runtime) SealTelegramToken(token string) ([]byte, error) {
+	if r == nil || r.aead == nil {
+		return nil, errors.New("runtimecfg: no AEAD key for the Telegram bot token")
+	}
+	return r.aead.SealString(token, crypto.TelegramTokenAD())
 }

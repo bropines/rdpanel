@@ -236,7 +236,7 @@ func (s *Service) Poll(ctx context.Context, code, id, uuid string, r *http.Reque
 		return map[string]string{"error": st.ResultError}
 	}
 	user, err := s.st.Users.GetByID(ctx, *st.ResultUserID)
-	if err != nil || !user.IsActive() {
+	if err != nil || !user.CanSignIn() {
 		return map[string]string{"error": errDisabled.Msg}
 	}
 	tok, tokenID, err := s.issueClientToken(ctx, user, st, r)

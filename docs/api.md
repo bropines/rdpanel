@@ -47,8 +47,9 @@ Profile & security → **API tokens** → **Create token**:
 - **Name**: to recognise it later ("backup script", "Grafana").
 - **Access**: *Read only* allows only `GET`/`HEAD` requests (any other method answers 403
   `insufficient_scope`); *Full access* can do everything you can do in the panel;
-  *Connect (agents)* (`connect`) is read only too, and can also mint client tokens (below).
-- **Expires**: 30, 90 or 365 days, or never.
+  *Connect (agents)* (`connect`) is read only too, and can also mint client tokens, request
+  and use approvals and send the agent's journal (below).
+- **Expires**: any number of days (1-3650), or never.
 
 The token (`rdp_` followed by 40 letters and digits) is shown **once**; copy it into your
 secrets manager. The panel stores only its SHA-256 hash and shows the first characters
@@ -155,6 +156,53 @@ Agents that connect to devices themselves (RdMCP) use two more endpoints:
   minted from it.
 
 See [acl-policy.md → AI agents](acl-policy.md#ai-agents) for the setup.
+
+### Service accounts
+
+An agent should not run as a person. Users → **New user** → *Service account* creates an
+account that cannot sign in with a password (or OIDC, passkeys, the client login), cannot be
+an admin and has no 2FA; it works only through API tokens an admin issues for it in its
+drawer (**Issue token**, or `POST /users/{user_id}/api-tokens` with the same body as
+`POST /me/api-tokens`). Give it a user group, connection rules and address books like any
+user; hbbs and `/auth/me/access` treat it the same way. Turning an existing account into a
+service account (`PATCH /users/{id}` with `is_service`) clears its password and signs it
+out everywhere.
+
+### Approvals
+
+Before a risky action an agent asks a person:
+
+- `POST /approvals` (`connect` or `write` token): `summary` (what a person reads,
+  up to 2000 characters), `level`, `targets` (device ids), `targets_sha256`,
+  `args_sha256` (sha256 hex of the exact command or arguments, computed by the agent),
+  optional `why` (reasons) and `ttl_seconds` (60-3600, default 600). `targets_sha256` is the
+  sha256 hex of the sorted, de-duplicated device ids joined with `\n`; the panel checks it
+  against `targets` (422 otherwise). At most 20 pending requests per account (409
+  `approval_limit`) and 30 requests a minute.
+- Admins see the queue in **Approvals** (the sidebar shows how many wait), in the webhook
+  and in Telegram (`approval.requested`, with a link). `POST /approvals/{id}/decision`
+  (`{"decision": "approve"|"deny", "reason"}`) needs a signed-in admin in the browser (not
+  an API token) who is not the requester (403 `self_approval`).
+- The agent polls `GET /approvals/{id}` (only the requester and admins see a request) and,
+  right before it acts, calls `POST /approvals/{id}/consume` with the same `args_sha256`
+  and `targets_sha256`. That works once: 409 `approval_pending`, `approval_denied`,
+  `approval_expired` or `approval_consumed`; 422 `approval_mismatch` if the command or
+  the device set differs (audited; the approval stays usable for the real command).
+
+Every step is in the admin audit log (`approval.request`, `approval.approve`,
+`approval.deny`, `approval.consume`, `approval.mismatch`). Requests that nobody decides
+expire.
+
+### Agent journal
+
+`POST /audit/external` (`connect` or `write` token) stores what the agent did:
+`{"records": [...]}` with 1-500 records, each with `event_id` (1-128 characters, unique per
+account), `time`, `tool` and optionally `actor`, `level`, `decision`, `approved_by`,
+`targets`, `error`; other fields are kept as sent. A record may be up to 64 KiB, a request
+up to 8 MiB (413), 120 requests a minute. Sending a record again is harmless: the answer
+`{"accepted", "duplicates"}` counts records already stored. Admins read the journal in
+Audit → **Agents** (`GET /audit/agents`, filters `user_id`, `tool`, `decision`, `target`,
+`q`, `from`, `to`); it is kept for the `agent_audit` retention (365 days by default).
 
 ## Monitoring
 

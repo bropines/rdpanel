@@ -126,6 +126,7 @@ export type EmailSettingsInput = Schemas["EmailSettingsInput"];
 export const settingsApi = {
   get: () => api.request<PanelSettings>("/settings"),
   update: (body: PanelSettingsPatch) => api.request<PanelSettings>("/settings", { method: "PATCH", body }),
+  testTelegram: () => api.request<void>("/settings/telegram/test", { method: "POST" }),
   uploadLogo: (file: File) => api.request<Branding>("/settings/logo", { method: "PUT", rawBody: file }),
   deleteLogo: () => api.request<void>("/settings/logo", { method: "DELETE" }),
   email: () => api.request<EmailSettings>("/settings/email"),

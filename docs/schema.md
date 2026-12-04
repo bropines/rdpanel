@@ -95,6 +95,7 @@ User groups (legacy `groups`).
 | status | `active` / `disabled` (clients get 1 / 0) |
 | user_group_id | → user_groups, `SET NULL` (NULL behaves like a `self` group) |
 | totp_required | admin-forced 2FA enrolment |
+| is_service | service account for agents: no password or interactive sign-in, never `admin`, works only through API tokens an admin issues |
 | password_changed_at, last_login_at | |
 | created_at, updated_at | |
 
@@ -129,7 +130,7 @@ Personal API tokens for the admin API (`Authorization: Bearer rdp_...`, see
 | name | 1–64 chars, shown in the UI |
 | prefix | first 10 characters (`rdp_` + 6) for recognising the token |
 | token_sha256 | unique lookup key |
-| scope | `read` (GET/HEAD only) / `write` (full rights of the owner) |
+| scope | `read` (GET/HEAD only) / `write` (full rights of the owner) / `connect` (read, plus client tokens, approvals and the agent journal) |
 | expires_at | NULL = never |
 | created_at | |
 | last_used_at, last_used_ip | updated at most once a minute |
@@ -294,6 +295,22 @@ Every admin mutation (panel or CLI): `actor_user_id` (SET NULL) + `actor_name` s
 hbbs/hbbr admin-channel calls are recorded as `server.command` (mutating typed calls) and
 `server.console` (raw console lines, with an `output_excerpt`; read by `/server/console/history`).
 
+### `approvals`
+Agent approval requests ([api.md → Approvals](api.md#approvals)): `id` (`apr_` + random
+hex), requester `requester_user_id` (SET NULL) + `requester_name`, `api_token_id`,
+`summary`, `level`, `targets` (JSON array of device ids), `targets_sha256` and
+`args_sha256` (64 hex each; consume must present the same), `why` (JSON array), `status`
+(`pending` / `approved` / `denied` / `consumed`; "expired" is computed from `expires_at`),
+`decided_by_user_id` (SET NULL) + `decided_by_name`, `decision_reason`, `created_at`,
+`expires_at`, `decided_at`, `consumed_at`. Decide and consume are single guarded UPDATEs,
+so an approval is used at most once.
+
+### `agent_audit`
+The agents' journal from `POST /audit/external`: `event_id` (unique per `user_id`; repeats
+are ignored), `user_id` (SET NULL) + `user_name`, `occurred_at` (the agent's `time`),
+`received_at`, the indexed fields `actor`, `tool`, `level`, `decision`, `approved_by`,
+`targets` (JSON), `error`, and `record` (the whole record as sent, JSON).
+
 ### `punch_requests`
 hbbs `pr` entries collected every minute by the panel (then cleared in hbbs with `pr -`):
 `at`, `from_ip`, `to_rustdesk_id`, `to_ip`, `created_at`.
@@ -302,8 +319,9 @@ hbbs `pr` entries collected every minute by the panel (then cleared in hbbs with
 The janitor purges audit rows older than the per-category settings
 `retention.<category>_days` (written by `PATCH /settings` → `retention`; the same values
 `GET /settings` shows), with the categories `login_events`, `connection_audits`,
-`file_transfer_audits`, `alarm_audits`, `admin_audit`, `punch_requests`. Defaults
-(`store.RetentionDefaults`): 180 days, admin audit 365, punch requests 30; 0 keeps forever.
+`file_transfer_audits`, `alarm_audits`, `admin_audit`, `punch_requests`, `agent_audit`
+(the agents' journal and approvals). Defaults (`store.RetentionDefaults`): 180 days, admin
+audit and agent audit 365, punch requests 30; 0 keeps forever.
 Open connections are kept for twice the retention.
 
 ### Runtime auth settings

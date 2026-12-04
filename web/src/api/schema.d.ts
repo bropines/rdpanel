@@ -1478,7 +1478,13 @@ export interface paths {
         /** Personal API tokens of a user (admin). */
         get: operations["listUserApiTokens"];
         put?: never;
-        post?: never;
+        /**
+         * Issue an API token for a service account (admin); the secret is returned once.
+         * @description Only for service accounts (409 `not_service_account`; a disabled account: 409
+         *     `user_disabled`). From a cookie session any scope; from an admin's API token
+         *     (scope write) only `read` or `connect`. Audited as `api_token.issue`.
+         */
+        post: operations["issueServiceApiToken"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2074,6 +2080,133 @@ export interface paths {
         };
         /** Admin actions (admin). */
         get: operations["listAdminAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Approval requests of agents, newest first (admin). */
+        get: operations["listApprovals"];
+        put?: never;
+        /**
+         * An agent asks a person to approve one call on one device set.
+         * @description Any signed-in user, normally a service account with a `connect` token. Someone other
+         *     than the requester decides in the panel (admin, cookie session). An approved request
+         *     is consumed once, before `expires_at`, for exactly `args_sha256` and
+         *     `targets_sha256`. `targets_sha256` must be the canonical hash of `targets`: sha256
+         *     over the sorted, de-duplicated ids joined by "\n" (lowercase hex). At most 20 pending
+         *     requests per requester (409 `approval_limit`), 30 requests a minute (429).
+         *     Publishes `approval.requested` (webhook, Telegram, live UI).
+         */
+        post: operations["createApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/{approval_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One approval request (the requester or an admin). */
+        get: operations["getApproval"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/{approval_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or deny a pending request (admin, cookie session, not the requester).
+         * @description 403 `self_approval` for the requester, 403 `cookie_session_required` with an API
+         *     token; 409 `approval_<status>` when the request is no longer pending.
+         */
+        post: operations["decideApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/{approval_id}/consume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The requester uses an approved request, once.
+         * @description Only the requester (others: 404). 409 `approval_pending`, `approval_denied`,
+         *     `approval_expired` or `approval_consumed`; 422 `approval_mismatch` when the call or
+         *     the device set differs (the approval stays usable; the attempt is audited).
+         */
+        post: operations["consumeApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit/external": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * An agent sends records of its own journal.
+         * @description 1-500 records, body at most 8 MiB (413), a record at most 64 KiB. `event_id`, `time`
+         *     and `tool` are required; the record is stored whole. A record whose `event_id` this
+         *     account already sent is counted as a duplicate and ignored. 120 requests a minute per
+         *     account (429).
+         */
+        post: operations["ingestAgentAudit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Journal records sent by agents (admin). */
+        get: operations["listAgentAudit"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2960,6 +3093,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/settings/telegram/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a test message with the saved Telegram bot token and chat.
+         * @description 409 `telegram_not_configured`; 502 `telegram_failed` carries the Bot API error (never the token).
+         */
+        post: operations["sendTestTelegram"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings/email/test": {
         parameters: {
             query?: never;
@@ -3647,6 +3800,8 @@ export interface components {
             email_verified: boolean;
             email_2fa_enabled: boolean;
             is_ldap: boolean;
+            /** @description A service account for an agent: no password, never an admin, never signs in; acts only through API tokens an admin issues. */
+            is_service?: boolean;
             /** Format: date-time */
             last_login_at?: string | null;
             /** Format: date-time */
@@ -4305,6 +4460,8 @@ export interface components {
             totp_required?: boolean;
             /** @description Mark the address as verified. */
             email_verified?: boolean;
+            /** @description Create a service account (create-only). Refused with password, role admin or totp_required. */
+            is_service?: boolean;
         };
         UserUpdate: {
             username?: string;
@@ -4597,6 +4754,107 @@ export interface components {
         };
         AdminAuditPage: components["schemas"]["PageMeta"] & {
             items: components["schemas"]["AdminAuditEvent"][];
+        };
+        ApprovalParty: {
+            /**
+             * Format: int64
+             * @description null once the user is deleted.
+             */
+            id: number | null;
+            name: string;
+        };
+        Approval: {
+            id: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "denied" | "consumed" | "expired";
+            summary: string;
+            level: string;
+            /** @description Device ids */
+            targets: string[];
+            targets_sha256: string;
+            args_sha256: string;
+            why: string[];
+            requester: components["schemas"]["ApprovalParty"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            decided_by: components["schemas"]["ApprovalParty"] | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            reason: string;
+            /** Format: date-time */
+            consumed_at: string | null;
+        };
+        ApprovalCreate: {
+            /** @description What the person approves */
+            summary: string;
+            /** @description The agent's risk level, e.g. write or dangerous. */
+            level: string;
+            targets: string[];
+            targets_sha256: string;
+            /** @description The agent's hash of the exact call. */
+            args_sha256: string;
+            /** @description Which rules asked for the approval. */
+            why?: string[];
+            /** @default 600 */
+            ttl_seconds: number;
+        };
+        ApprovalDecision: {
+            /** @enum {string} */
+            decision: "approve" | "deny";
+            reason?: string;
+        };
+        ApprovalConsume: {
+            args_sha256: string;
+            targets_sha256: string;
+        };
+        ApprovalPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["Approval"][];
+        };
+        /** @description One record of the agent's journal; fields beyond these are kept as sent. */
+        AgentAuditRecord: {
+            event_id: string;
+            /** Format: date-time */
+            time: string;
+            tool: string;
+            actor?: string;
+            level?: string;
+            /** @description e.g. allow */
+            decision?: string;
+            approved_by?: string;
+            targets?: string[];
+            error?: string;
+        } & {
+            [key: string]: unknown;
+        };
+        AgentAuditBatch: {
+            records: components["schemas"]["AgentAuditRecord"][];
+        };
+        AgentAuditEntry: {
+            /** Format: int64 */
+            id: number;
+            event_id: string;
+            /** Format: int64 */
+            user_id: number | null;
+            user_name: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: date-time */
+            received_at: string;
+            actor: string;
+            tool: string;
+            level: string;
+            decision: string;
+            approved_by: string;
+            targets: string[];
+            error: string;
+            record: {
+                [key: string]: unknown;
+            };
+        };
+        AgentAuditPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["AgentAuditEntry"][];
         };
         ComponentHealth: {
             /** @enum {string} */
@@ -5132,6 +5390,22 @@ export interface components {
             global: components["schemas"]["RelaySettingsValues"];
             effective: components["schemas"]["RelaySettingsValues"];
         };
+        /** @description An agent asked for an approval, or one was decided or consumed (the webhook and Telegram get `approval.requested` too). */
+        ApprovalEvent: {
+            id: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "denied" | "consumed" | "expired";
+            summary: string;
+            level: string;
+            requester: string;
+            /** @description Number of devices. */
+            targets: number;
+            /** Format: date-time */
+            expires_at: string;
+            decided_by?: string;
+            /** @description Opens the request in the panel. */
+            url?: string;
+        };
         RelayHealthEvent: {
             /** Format: int64 */
             id: number;
@@ -5246,6 +5520,12 @@ export interface components {
                 /** @description Requests are signed (X-Signature-256). */
                 has_secret: boolean;
             };
+            /** @description Approval requests and critical alerts to a Telegram chat through a bot (notifications only). Defaults RDPANEL_TELEGRAM_BOT_TOKEN and RDPANEL_TELEGRAM_CHAT_ID. The token is never returned. */
+            telegram: {
+                /** @description Empty = off. */
+                chat_id: string;
+                has_token: boolean;
+            };
             monitoring: {
                 /** @description Export rdpanel_presence_device_online, one series per device. Default RDPANEL_METRICS_PER_DEVICE. */
                 metrics_per_device: boolean;
@@ -5280,6 +5560,8 @@ export interface components {
                 alarm_audits_days: number;
                 admin_audit_days: number;
                 punch_requests_days: number;
+                /** @description Agent journal and approval requests. */
+                agent_audit_days: number;
             };
             /** @description Read-only effective limits (server configuration). */
             rate_limits: {
@@ -5338,6 +5620,12 @@ export interface components {
                 /** @description Absent = keep; null or empty = no signature. */
                 secret?: string | null;
             };
+            telegram?: {
+                /** @description Numeric chat id (negative for groups) or @channel; empty = off. */
+                chat_id?: string;
+                /** @description From @BotFather. Absent = keep; null or empty = off. Stored encrypted. */
+                bot_token?: string | null;
+            };
             monitoring?: {
                 metrics_per_device?: boolean;
             };
@@ -5370,6 +5658,8 @@ export interface components {
                 alarm_audits_days?: number;
                 admin_audit_days?: number;
                 punch_requests_days?: number;
+                /** @description Agent journal and approval requests. */
+                agent_audit_days?: number;
             };
         };
         RelayGeoIPStatus: {
@@ -5728,6 +6018,7 @@ export interface components {
     parameters: {
         /** @description Share link token (22 base64url characters). */
         ShareToken: string;
+        ApprovalId: string;
         ApiTokenId: number;
         RelayId: number;
         /** @description Must equal the rdpanel_csrf cookie. */
@@ -8210,6 +8501,40 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    issueServiceApiToken: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                user_id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApiTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. `token` is shown only in this response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiTokenCreated"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     revokeUserApiToken: {
         parameters: {
             query?: never;
@@ -9835,6 +10160,247 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    listApprovals: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number. */
+                page?: components["parameters"]["Page"];
+                page_size?: components["parameters"]["PageSize"];
+                /** @description Effective state; `pending` and `approved` exclude expired requests. */
+                status?: "pending" | "approved" | "denied" | "consumed" | "expired";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createApproval: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalCreate"];
+            };
+        };
+        responses: {
+            /** @description Pending. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approval"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    getApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: components["parameters"]["ApprovalId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approval"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    decideApproval: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                approval_id: components["parameters"]["ApprovalId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalDecision"];
+            };
+        };
+        responses: {
+            /** @description Decided. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approval"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    consumeApproval: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                approval_id: components["parameters"]["ApprovalId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalConsume"];
+            };
+        };
+        responses: {
+            /** @description Consumed; `decided_by` names who approved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approval"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description The call or the device set differs from what was approved (`approval_mismatch`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ingestAgentAudit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentAuditBatch"];
+            };
+        };
+        responses: {
+            /** @description Stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accepted: number;
+                        duplicates: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description The batch exceeds 8 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    listAgentAudit: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number. */
+                page?: components["parameters"]["Page"];
+                page_size?: components["parameters"]["PageSize"];
+                /** @description Case-insensitive substring search. */
+                q?: components["parameters"]["Q"];
+                /** @description Inclusive lower time bound. */
+                from?: components["parameters"]["From"];
+                /** @description Exclusive upper time bound. */
+                to?: components["parameters"]["To"];
+                user_id?: number;
+                tool?: string;
+                decision?: string;
+                /** @description Records that list this device id. */
+                target?: string;
+                sort?: "occurred_at" | "-occurred_at";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentAuditPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     getServerHealth: {
         parameters: {
             query?: never;
@@ -11429,6 +11995,48 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    sendTestTelegram: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sent. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            /** @description The Bot API refused or could not be reached. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Telegram notifications are not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     sendTestEmail: {

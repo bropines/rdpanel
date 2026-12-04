@@ -373,6 +373,63 @@ describe("profile → API tokens", () => {
   });
 });
 
+describe("users → service accounts", () => {
+  beforeEach(() => loginAs(1));
+
+  it("creates a service account without password or admin role and issues it a token", async () => {
+    const user = userEvent.setup();
+    renderApp("/users");
+    await user.click(await screen.findByRole("button", { name: "New user" }, { timeout: 5000 }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByLabelText("Password")).toBeInTheDocument();
+    await user.click(within(dialog).getByLabelText(/^Service account/));
+    expect(within(dialog).queryByLabelText("Password")).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("Require 2FA")).not.toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText("Username"), "rdmcp-agent");
+    await user.click(within(dialog).getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    const drawer = await screen.findByRole("dialog");
+    expect(await within(drawer).findByText("Service")).toBeInTheDocument();
+    await user.click(within(drawer).getByRole("tab", { name: "Security" }));
+    expect(within(drawer).queryByRole("button", { name: "Reset password" })).not.toBeInTheDocument();
+    await user.click(within(drawer).getByRole("button", { name: "Issue token" }));
+    const issue = (await screen.findAllByRole("dialog")).at(-1)!;
+    expect(issue).toHaveTextContent("API token for rdmcp-agent");
+    await user.type(within(issue).getByLabelText("Name"), "rdmcp");
+    await user.click(within(issue).getByRole("button", { name: "Create" }));
+    expect(await within(issue).findByText(/^rdp_[A-Za-z0-9]{40}$/)).toBeInTheDocument();
+    await user.click(within(issue).getByRole("button", { name: "Done" }));
+    expect(await within(drawer).findByText("rdmcp")).toBeInTheDocument();
+  });
+});
+
+describe("approvals", () => {
+  beforeEach(() => loginAs(1));
+
+  it("shows the pending queue with a count in the sidebar and approves a request", async () => {
+    const user = userEvent.setup();
+    renderApp("/approvals");
+    const card = await screen.findByTestId("approval", undefined, { timeout: 5000 });
+    expect(card).toHaveTextContent("Restart-Service Spooler");
+    expect(card).toHaveTextContent("Asked by rdmcp-agent");
+    expect(card).toHaveTextContent("3 devices");
+    expect(await screen.findByLabelText("1 approval waiting")).toBeInTheDocument();
+    await user.type(within(card).getByLabelText("Reason"), "ticket 42");
+    await user.click(within(card).getByRole("button", { name: "Approve" }));
+    expect(await screen.findByText("Nothing waiting for a decision")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByLabelText("1 approval waiting")).not.toBeInTheDocument());
+    await user.click(screen.getByRole("tab", { name: "All" }));
+    const all = await screen.findAllByTestId("approval");
+    expect(all[0]).toHaveTextContent("Approved by admin: ticket 42");
+  });
+
+  it("lists the agent journal on the audit page", async () => {
+    renderApp("/audit?tab=agents");
+    expect(await screen.findByText("blocked by policy: rm", undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getAllByText("rdmcp-agent").length).toBeGreaterThan(0);
+  });
+});
+
 describe("profile → connect an AI agent", () => {
   it("generates a token in place and keeps it out of the env commands", async () => {
     const user = userEvent.setup();

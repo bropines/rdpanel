@@ -740,6 +740,8 @@ func (a *resources) writeStoreErr(w http.ResponseWriter, r *http.Request, what s
 		httpx.NotFound(w, r)
 	case errors.Is(err, store.ErrConflict):
 		conflict(w, "conflict", "a resource with this name already exists")
+	case errors.Is(err, store.ErrServiceAccount):
+		conflict(w, "service_account", "not allowed for a service account: no password, no admin role, no sign-in")
 	case errors.Is(err, store.ErrReferenced), errors.Is(err, store.ErrInvalid):
 		badRequest(w, "invalid reference or value")
 	default:

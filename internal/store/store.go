@@ -65,6 +65,10 @@ type Store struct {
 	TerminalShells *TerminalShells
 	// ServerShareLinks are the public "connect to this server" links (/s/...).
 	ServerShareLinks *ServerShareLinks
+	// Approvals are agents' requests that a person approves in the panel.
+	Approvals *Approvals
+	// AgentAudits is the journal agents send to the panel.
+	AgentAudits *AgentAudits
 }
 
 // Option configures a Store.
@@ -132,6 +136,8 @@ func build(d *db.DB, q db.Querier, o options) *Store {
 	s.ConnectionACLs = &ConnectionACLs{q: q, now: now}
 	s.LDAPSettings = &LDAPSettingsRepo{q: q, now: now}
 	s.ServerShareLinks = &ServerShareLinks{q: q, now: now}
+	s.Approvals = &Approvals{q: q, now: now}
+	s.AgentAudits = &AgentAudits{q: q, d: d, now: now}
 	return s
 }
 

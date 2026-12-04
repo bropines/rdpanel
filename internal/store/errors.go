@@ -18,6 +18,9 @@ var (
 	ErrReferenced = errors.New("store: foreign key violation")
 	// ErrInvalid means a CHECK constraint rejected the values.
 	ErrInvalid = errors.New("store: invalid value")
+	// ErrServiceAccount means the change is not allowed for a service
+	// account (a password, the admin role, LDAP).
+	ErrServiceAccount = errors.New("store: not allowed for a service account")
 )
 
 // mapErr converts driver errors into repository errors, preserving the cause.

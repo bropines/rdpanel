@@ -22,6 +22,7 @@ import "strconv"
 //	settings["mail.smtp"].password_enc       "settings.smtp_password:0"
 //	settings["client.options"].ice_servers_enc "settings.ice_servers:0"
 //	settings["webhook"].secret_enc          "settings.webhook_secret:0"
+//	settings["telegram"].token_enc          "settings.telegram_bot_token:0"
 //	settings["federation.peer.<id>.token"].token_enc "settings.federation_peer_token:<peer id>"
 //
 // Because the AD contains the row id, a row must be inserted first (to learn
@@ -91,6 +92,13 @@ const ScopeWebhookSecret = "settings.webhook_secret"
 
 // WebhookSecretAD is the AD of the stored webhook signing secret.
 func WebhookSecretAD() string { return AD(ScopeWebhookSecret, 0) }
+
+// ScopeTelegramToken seals the Telegram bot token stored in the panel
+// settings (settings key "telegram"; a single value, id 0).
+const ScopeTelegramToken = "settings.telegram_bot_token"
+
+// TelegramTokenAD is the AD of the stored Telegram bot token.
+func TelegramTokenAD() string { return AD(ScopeTelegramToken, 0) }
 
 // ScopeLDAPBindPassword seals the LDAP bind password stored in ldap_settings
 // (a single value, id 0).

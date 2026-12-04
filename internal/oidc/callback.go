@@ -295,6 +295,10 @@ func (s *Service) resolveLogin(ctx context.Context, prov *store.IdentityProvider
 				if !users[0].EmailVerified() {
 					return errUnverified
 				}
+				// A service account never signs in, so it never gets an identity.
+				if users[0].IsService {
+					return errDisabled
+				}
 				user = users[0]
 				return s.link(ctx, tx, user.ID, prov.ID, p)
 			}
@@ -310,7 +314,7 @@ func (s *Service) resolveLogin(ctx context.Context, prov *store.IdentityProvider
 	if err != nil {
 		return nil, err
 	}
-	if !user.IsActive() {
+	if !user.CanSignIn() {
 		return nil, errDisabled
 	}
 	return user, nil

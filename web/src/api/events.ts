@@ -12,6 +12,8 @@ export interface PanelEvents {
   "audit.connection": Schemas["ConnectionAudit"];
   "hbbs.health": Schemas["ServerHealth"];
   "relay.health": Schemas["RelayHealthEvent"];
+  "approval.requested": Schemas["ApprovalEvent"];
+  "approval.changed": Schemas["ApprovalEvent"];
 }
 export type PanelEventName = keyof PanelEvents;
 export const PANEL_EVENT_NAMES: PanelEventName[] = [
@@ -20,6 +22,8 @@ export const PANEL_EVENT_NAMES: PanelEventName[] = [
   "audit.connection",
   "hbbs.health",
   "relay.health",
+  "approval.requested",
+  "approval.changed",
 ];
 
 export type StreamStatus = "connecting" | "open" | "reconnecting" | "closed";

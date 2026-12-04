@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Plus, ShieldCheck, Users, X } from "lucide-react";
+import { Bot, Plus, ShieldCheck, Users, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -54,6 +54,12 @@ export function UsersPage() {
         cell: ({ row: { original: u } }) => (
           <div className="flex items-center gap-1.5">
             <Badge variant={u.role === "admin" ? "default" : "secondary"}>{t(`roles.${u.role}`)}</Badge>
+            {u.is_service && (
+              <Badge variant="outline" className="gap-1">
+                <Bot className="h-3 w-3" />
+                {t("users.serviceBadge")}
+              </Badge>
+            )}
             {u.is_ldap && (
               <Badge variant="outline" className="border-blue-500/30 text-blue-600 dark:text-blue-400">
                 LDAP

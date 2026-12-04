@@ -16,12 +16,18 @@ import { mockUsage, relayHandlers } from "@/mocks/relays";
 import { liveStream } from "@/mocks/sse";
 import { strategyHandlers } from "@/mocks/strategies";
 import { aclHandlers } from "@/mocks/acl";
+import { seedAgentAudit, seedApprovals } from "@/mocks/agents";
 import { ldapHandlers } from "@/mocks/ldap";
 import { canShareMock, shareHandlers } from "@/mocks/share";
 
 type S = Schemas;
 const B = "/api/v1/admin";
 const SESSION_KEY = "rdpanel-mock-user";
+const approvals = seedApprovals();
+const agentAudit = seedAgentAudit();
+/** Effective approval state: pending/approved past expires_at read as expired. */
+const effective = (a: Schemas["Approval"]): Schemas["Approval"] =>
+  (a.status === "pending" || a.status === "approved") && Date.parse(a.expires_at) <= Date.now() ? { ...a, status: "expired" } : a;
 
 /* ── helpers ──────────────────────────────────────────────────────────── */
 
@@ -358,6 +364,29 @@ function passkeyLoginAs(credentialId: string | undefined, userId?: number): db.M
 
 const mockShells = new Map<string, { service_id: string; hostname: string; tabs: number; created_at: string; updated_at: string }[]>();
 
+/** Creates an API token owned by `ownerId` (personal, or issued for a service account). */
+function issueMockToken(actor: db.MockUser, ownerId: number, b: S["CreateApiTokenRequest"], action: string) {
+  const name = b.name?.trim() ?? "";
+  if (!name || name.length > 64) return err(400, "validation_failed", "invalid API token", { name: "must be 1-64 characters" });
+  if (b.scope !== "read" && b.scope !== "write" && b.scope !== "connect") return err(400, "validation_failed", "invalid API token", { scope: "must be read, write or connect" });
+  const token = newApiTokenSecret();
+  const days = b.expires_in_days ?? null;
+  const row: S["ApiToken"] = {
+    id: newId(),
+    name,
+    prefix: token.slice(0, 10),
+    scope: b.scope,
+    created_at: nowIso(),
+    expires_at: days ? new Date(Date.now() + days * 86400_000).toISOString() : null,
+    last_used_at: null,
+    last_used_ip: null,
+    expired: false,
+  };
+  (apiTokensByUser[ownerId] ??= []).unshift(row);
+  audit(actor, action, "api_token", String(row.id), { name, scope: b.scope, ...(ownerId !== actor.id ? { user_id: ownerId } : {}) });
+  return ok({ api_token: row, token }, 201);
+}
+
 export const handlers = [
   // Small latency so skeletons are visible but the UI stays snappy.
   http.all(`${B}/*`, async () => {
@@ -621,26 +650,7 @@ export const handlers = [
   http.post(`${B}/me/api-tokens`, async ({ request }) => {
     const u = requireAuth();
     if (u instanceof Response) return u;
-    const b = await body<S["CreateApiTokenRequest"]>(request);
-    const name = b.name?.trim() ?? "";
-    if (!name || name.length > 64) return err(400, "validation_failed", "invalid API token", { name: "must be 1-64 characters" });
-    if (b.scope !== "read" && b.scope !== "write" && b.scope !== "connect") return err(400, "validation_failed", "invalid API token", { scope: "must be read, write or connect" });
-    const token = newApiTokenSecret();
-    const days = b.expires_in_days ?? null;
-    const row: S["ApiToken"] = {
-      id: newId(),
-      name,
-      prefix: token.slice(0, 10),
-      scope: b.scope,
-      created_at: nowIso(),
-      expires_at: days ? new Date(Date.now() + days * 86400_000).toISOString() : null,
-      last_used_at: null,
-      last_used_ip: null,
-      expired: false,
-    };
-    (apiTokensByUser[u.id] ??= []).unshift(row);
-    audit(u, "api_token.create", "api_token", String(row.id), { name, scope: b.scope });
-    return ok({ api_token: row, token }, 201);
+    return issueMockToken(u, u.id, await body<S["CreateApiTokenRequest"]>(request), "api_token.create");
   }),
   http.delete(`${B}/me/api-tokens/:id`, ({ params }) => {
     const u = requireAuth();
@@ -995,6 +1005,13 @@ export const handlers = [
     const u = requireAdmin();
     if (u instanceof Response) return u;
     const b = await body<S["UserCreate"]>(request);
+    if (b.is_service) {
+      const f: Record<string, string> = {};
+      if (b.role === "admin") f.role = "a service account cannot be an admin";
+      if (b.password) f.password = "a service account has no password";
+      if (b.totp_required) f.totp_required = "a service account does not sign in";
+      if (Object.keys(f).length) return err(400, "validation_failed", "invalid user", f);
+    }
     if (db.users.some((x) => x.username.toLowerCase() === b.username.toLowerCase())) return err(409, "conflict", "username taken");
     const g = db.userGroups.find((x) => x.id === b.user_group_id);
     const nu: db.MockUser = {
@@ -1014,6 +1031,7 @@ export const handlers = [
       email_verified: !!b.email_verified && !!b.email,
       email_2fa_enabled: false,
       is_ldap: false,
+      is_service: !!b.is_service,
       last_login_at: null,
       created_at: nowIso(),
       updated_at: nowIso(),
@@ -1121,6 +1139,15 @@ export const handlers = [
     const u = requireAdmin();
     if (u instanceof Response) return u;
     return ok({ items: apiTokensByUser[Number(params.id)] ?? [] });
+  }),
+  http.post(`${B}/users/:id/api-tokens`, async ({ params, request }) => {
+    const u = requireAdmin();
+    if (u instanceof Response) return u;
+    const x = db.users.find((y) => y.id === Number(params.id));
+    if (!x) return err(404, "not_found", "user not found");
+    if (!x.is_service) return err(409, "not_service_account", "tokens are issued only for service accounts");
+    if (x.status === "disabled") return err(409, "user_disabled", "the service account is disabled");
+    return issueMockToken(u, x.id, await body<S["CreateApiTokenRequest"]>(request), "api_token.issue");
   }),
   http.delete(`${B}/users/:id/api-tokens/:tid`, ({ params }) => {
     const u = requireAdmin();
@@ -1565,6 +1592,61 @@ export const handlers = [
     return ok(paginate(sortBy(items, p.get("sort") ?? "-created_at", { created_at: (a) => Date.parse(a.created_at) }), p));
   }),
 
+  /* agents */
+  http.get(`${B}/approvals`, ({ request }) => {
+    const u = requireAdmin();
+    if (u instanceof Response) return u;
+    const p = qs(request);
+    const st = p.get("status");
+    const items = approvals.map(effective).filter((a) => !st || a.status === st);
+    return ok(paginate([...items].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)), p));
+  }),
+  http.get(`${B}/approvals/:id`, ({ params }) => {
+    const u = requireAuth();
+    if (u instanceof Response) return u;
+    const a = approvals.find((x) => x.id === params.id);
+    if (!a || (u.role !== "admin" && a.requester.id !== u.id)) return err(404, "not_found", "not found");
+    return ok(effective(a));
+  }),
+  http.post(`${B}/approvals/:id/decision`, async ({ params, request }) => {
+    const u = requireAdmin();
+    if (u instanceof Response) return u;
+    const i = approvals.findIndex((x) => x.id === params.id);
+    if (i < 0) return err(404, "not_found", "not found");
+    const a = effective(approvals[i]!);
+    if (a.requester.id === u.id) return err(403, "self_approval", "the requester cannot decide their own request");
+    if (a.status !== "pending") return err(409, `approval_${a.status}`, `the request is no longer pending: ${a.status}`);
+    const b = await body<Schemas["ApprovalDecision"]>(request);
+    const next: Schemas["Approval"] = {
+      ...a,
+      status: b.decision === "approve" ? "approved" : "denied",
+      decided_by: { id: u.id, name: u.username },
+      decided_at: nowIso(),
+      reason: (b.reason ?? "").trim(),
+    };
+    approvals[i] = next;
+    audit(u, `approval.${b.decision}`, "approval", a.id);
+    return ok(next);
+  }),
+  http.get(`${B}/audit/agents`, ({ request }) => {
+    const u = requireAdmin();
+    if (u instanceof Response) return u;
+    const p = qs(request);
+    const q = p.get("q");
+    const decision = p.get("decision");
+    const items = agentAudit.filter(
+      (a) => inRange(a.occurred_at, p) && (!q || contains(q, a.user_name, a.tool, a.decision, a.error, a.targets.join(" "))) && (!decision || a.decision === decision),
+    );
+    return ok(paginate(sortBy(items, p.get("sort") ?? "-occurred_at", { occurred_at: (a) => Date.parse(a.occurred_at) }), p));
+  }),
+  http.post(`${B}/settings/telegram/test`, () => {
+    const u = requireAdmin();
+    if (u instanceof Response) return u;
+    const t = db.panelSettings.telegram;
+    if (!t.chat_id || !t.has_token) return err(409, "telegram_not_configured", "save a bot token and a chat id first");
+    return noContent();
+  }),
+
   /* server */
   http.get(`${B}/server/health`, () => {
     const u = requireAdmin();
@@ -1750,6 +1832,10 @@ export const handlers = [
     if (b.webhook) {
       if (b.webhook.url !== undefined) s.webhook.url = b.webhook.url;
       if (b.webhook.secret !== undefined) s.webhook.has_secret = !!b.webhook.secret;
+    }
+    if (b.telegram) {
+      if (b.telegram.chat_id !== undefined) s.telegram.chat_id = b.telegram.chat_id;
+      if (b.telegram.bot_token !== undefined) s.telegram.has_token = !!b.telegram.bot_token;
     }
     if (b.auth) Object.assign(s.auth, b.auth);
     if (b.retention) Object.assign(s.retention, b.retention);

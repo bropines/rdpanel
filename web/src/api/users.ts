@@ -29,6 +29,8 @@ export const usersApi = {
   revokePasskey: (id: number, passkeyId: number) =>
     api.request<void>(`/users/${id}/passkeys/${passkeyId}`, { method: "DELETE" }),
   apiTokens: (id: number) => api.request<{ items: Schemas["ApiToken"][] }>(`/users/${id}/api-tokens`),
+  issueApiToken: (id: number, body: Schemas["CreateApiTokenRequest"]) =>
+    api.request<Schemas["ApiTokenCreated"]>(`/users/${id}/api-tokens`, { method: "POST", body }),
   revokeApiToken: (id: number, tokenId: number) =>
     api.request<void>(`/users/${id}/api-tokens/${tokenId}`, { method: "DELETE" }),
 };

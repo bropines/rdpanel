@@ -159,6 +159,13 @@ claude mcp add --transport http rdpanel https://desk-admin.example.com/api/v1/mc
 Claude Desktop's connector UI expects OAuth, which the panel does not offer; use the stdio
 setup above there.
 
+## Agents that act on devices
+
+An agent that changes devices itself (RdMCP) should run as a **service account** with a
+`connect` token, ask for **approvals** before risky actions and send its **journal** to the
+panel; see [api.md → AI agents](api.md#ai-agents-mcp). Approval requests reach admins in
+the Approvals page, the webhook and Telegram ([configuration.md → Telegram](configuration.md#telegram)).
+
 ## Tips for agents and humans
 
 - Devices have an internal `device_id` and the `rustdesk_id` users type; `list_devices` with

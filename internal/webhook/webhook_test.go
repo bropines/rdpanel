@@ -100,13 +100,17 @@ func TestWebhookDispatch(t *testing.T) {
 		Error:     "timeout",
 	}, events.Admins)
 
+	// An agent asks for an approval (sent); its decision is UI-only.
+	bus.Publish(events.ApprovalChanged, events.Approval{ID: "apr_1", Status: "approved"}, events.Admins)
+	bus.Publish(events.ApprovalRequested, events.Approval{ID: "apr_1", Status: "pending", Summary: "fleet_exec"}, events.Admins)
+
 	// Wait for events to arrive
 	deadline := time.Now().Add(2 * time.Second)
 	for {
 		mu.Lock()
 		n := len(received)
 		mu.Unlock()
-		if n >= 2 || time.Now().After(deadline) {
+		if n >= 3 || time.Now().After(deadline) {
 			break
 		}
 		time.Sleep(20 * time.Millisecond)
@@ -115,8 +119,11 @@ func TestWebhookDispatch(t *testing.T) {
 	mu.Lock()
 	defer mu.Unlock()
 
-	if len(received) != 2 {
-		t.Fatalf("received %d webhooks, want 2: %+v", len(received), received)
+	if len(received) != 3 {
+		t.Fatalf("received %d webhooks, want 3: %+v", len(received), received)
+	}
+	if received[2].Event != string(events.ApprovalRequested) {
+		t.Errorf("third event = %s, want approval.requested", received[2].Event)
 	}
 
 	if received[0].Event != string(events.RelayHealth) {

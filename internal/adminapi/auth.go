@@ -257,7 +257,7 @@ func (c *authCore) handleLogin(w http.ResponseWriter, r *http.Request) {
 			ok = tryLDAP()
 		}
 	}
-	if ok && !user.IsActive() {
+	if ok && !user.CanSignIn() {
 		ok, reason = false, "disabled"
 	}
 	if !ok {

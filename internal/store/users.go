@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"regexp"
 	"strings"
 	"time"
@@ -48,8 +49,11 @@ type User struct {
 	// Email2FAEnabled: e-mail code as the second factor (opt-in, verified address only).
 	Email2FAEnabled bool
 	// Locale of e-mails ("" = panel default).
-	Locale            string
-	IsLDAP            bool
+	Locale string
+	IsLDAP bool
+	// IsService marks a service account (an agent): no password, no
+	// interactive sign-in, never an admin. Set at creation only.
+	IsService         bool
 	LDAPDN            string
 	PasswordChangedAt *time.Time
 	LastLoginAt       *time.Time
@@ -70,6 +74,11 @@ func (u *User) IsAdmin() bool { return u.Role == RoleAdmin }
 // IsActive reports whether the user may log in.
 func (u *User) IsActive() bool { return u.Status == UserActive }
 
+// CanSignIn reports whether the user may sign in interactively (password,
+// passkey, SSO, e-mail link, RustDesk client login). Service accounts never
+// can: they act only through API tokens issued for them.
+func (u *User) CanSignIn() bool { return u.IsActive() && !u.IsService }
+
 // HasPassword reports whether a local password is set.
 func (u *User) HasPassword() bool { return u.PasswordHash != "" }
 
@@ -81,7 +90,7 @@ type Users struct {
 
 const userColumns = `id, username, email, display_name, avatar_url, note, password_hash, password_algo,
 	role, status, user_group_id, totp_required, password_changed_at, last_login_at, created_at, updated_at,
-	email_verified_at, email_2fa_enabled, locale, is_ldap, coalesce(ldap_dn, '')`
+	email_verified_at, email_2fa_enabled, locale, is_ldap, coalesce(ldap_dn, ''), is_service`
 
 func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	var (
@@ -90,18 +99,20 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 		groupID, pwAt, lastAt     sql.NullInt64
 		verifiedAt                sql.NullInt64
 		totp, email2FA, isLDAP    int
+		isService                 int
 		ldapDN                    string
 		createdAt, updatedAt      int64
 	)
 	err := row.Scan(&u.ID, &u.Username, &email, &u.DisplayName, &u.AvatarURL, &u.Note, &hash, &algo,
 		&u.Role, &u.Status, &groupID, &totp, &pwAt, &lastAt, &createdAt, &updatedAt,
-		&verifiedAt, &email2FA, &locale, &isLDAP, &ldapDN)
+		&verifiedAt, &email2FA, &locale, &isLDAP, &ldapDN, &isService)
 	if err != nil {
 		return nil, mapErr(err)
 	}
 	u.Email, u.PasswordHash, u.PasswordAlgo = email.String, hash.String, algo.String
 	u.EmailVerifiedAt, u.Email2FAEnabled, u.Locale = ptrMs(verifiedAt), email2FA == 1, locale.String
 	u.IsLDAP = isLDAP == 1
+	u.IsService = isService == 1
 	u.LDAPDN = ldapDN
 	u.UserGroupID = ptrID(groupID)
 	u.TOTPRequired = totp == 1
@@ -124,15 +135,18 @@ func (r *Users) Create(ctx context.Context, u *User) error {
 		u.CreatedAt = now
 	}
 	u.UpdatedAt = now
+	if u.IsService && (u.Role == RoleAdmin || u.PasswordHash != "" || u.IsLDAP) {
+		return ErrServiceAccount
+	}
 	return insertWithID(ctx, r.q, "users", `username, email, display_name, avatar_url, note,
 		password_hash, password_algo, role, status, user_group_id, totp_required, password_changed_at,
-		last_login_at, created_at, updated_at, email_verified_at, email_2fa_enabled, locale, is_ldap, ldap_dn`, &u.ID,
+		last_login_at, created_at, updated_at, email_verified_at, email_2fa_enabled, locale, is_ldap, ldap_dn, is_service`, &u.ID,
 		strings.TrimSpace(u.Username), nullStr(u.Email), u.DisplayName, u.AvatarURL, u.Note,
 		nullStr(u.PasswordHash), nullStr(u.PasswordAlgo), u.Role, u.Status, nullID(u.UserGroupID),
 		boolInt(u.TOTPRequired), nullMs(u.PasswordChangedAt), nullMs(u.LastLoginAt),
 		toMs(u.CreatedAt), toMs(u.UpdatedAt), nullMs(u.EmailVerifiedAt),
 		boolInt(u.Email2FAEnabled && u.EmailVerifiedAt != nil), nullStr(u.Locale),
-		boolInt(u.IsLDAP), nullStr(u.LDAPDN))
+		boolInt(u.IsLDAP), nullStr(u.LDAPDN), boolInt(u.IsService))
 }
 
 // GetByID returns the user with id.
@@ -220,17 +234,17 @@ func (r *Users) List(ctx context.Context, p ListUsersParams) ([]*User, int, erro
 // the effect.
 func (r *Users) Update(ctx context.Context, u *User) error {
 	u.UpdatedAt = r.now()
-	return expectOne(r.q.ExecContext(ctx, `UPDATE users SET username = ?, email = ?, display_name = ?,
+	return r.serviceGuard(ctx, u.ID, expectOne(r.q.ExecContext(ctx, `UPDATE users SET username = ?, email = ?, display_name = ?,
 		avatar_url = ?, note = ?, role = ?, status = ?, user_group_id = ?, totp_required = ?, locale = ?,
 		is_ldap = ?, ldap_dn = ?,
 		email_verified_at = CASE WHEN coalesce(email, '') = coalesce(?, '') COLLATE NOCASE THEN email_verified_at END,
 		email_2fa_enabled = CASE WHEN coalesce(email, '') = coalesce(?, '') COLLATE NOCASE THEN email_2fa_enabled ELSE 0 END,
-		updated_at = ? WHERE id = ?`,
+		updated_at = ? WHERE id = ? AND (is_service = 0 OR (? <> 'admin' AND ? = 0))`,
 		strings.TrimSpace(u.Username), nullStr(u.Email), u.DisplayName, u.AvatarURL, u.Note, u.Role, u.Status,
 		nullID(u.UserGroupID), boolInt(u.TOTPRequired), nullStr(u.Locale),
 		boolInt(u.IsLDAP), nullStr(u.LDAPDN),
 		nullStr(u.Email), nullStr(u.Email),
-		toMs(u.UpdatedAt), u.ID))
+		toMs(u.UpdatedAt), u.ID, u.Role, boolInt(u.IsLDAP))))
 }
 
 // UpdateProfile writes only the fields a user edits on their own profile
@@ -273,15 +287,28 @@ func (u *User) EmailVerified() bool { return u.Email != "" && u.EmailVerifiedAt 
 func (r *Users) SetPassword(ctx context.Context, id int64, hash, algo string) error {
 	now := r.now()
 	changed := sql.NullInt64{Int64: toMs(now), Valid: hash != ""}
-	return expectOne(r.q.ExecContext(ctx, `UPDATE users SET password_hash = ?, password_algo = ?,
-		password_changed_at = ?, updated_at = ? WHERE id = ?`,
-		nullStr(hash), nullStr(algo), changed, toMs(now), id))
+	return r.serviceGuard(ctx, id, expectOne(r.q.ExecContext(ctx, `UPDATE users SET password_hash = ?, password_algo = ?,
+		password_changed_at = ?, updated_at = ? WHERE id = ? AND (is_service = 0 OR ? = '')`,
+		nullStr(hash), nullStr(algo), changed, toMs(now), id, hash)))
+}
+
+// serviceGuard turns the ErrNotFound of an update that the is_service
+// condition refused into ErrServiceAccount.
+func (r *Users) serviceGuard(ctx context.Context, id int64, err error) error {
+	if !errors.Is(err, ErrNotFound) {
+		return err
+	}
+	var svc int
+	if r.q.QueryRowContext(ctx, `SELECT is_service FROM users WHERE id = ?`, id).Scan(&svc) == nil && svc == 1 {
+		return ErrServiceAccount
+	}
+	return err
 }
 
 // RehashPassword replaces the stored hash after a successful login with an
 // outdated algorithm; password_changed_at is left untouched.
 func (r *Users) RehashPassword(ctx context.Context, id int64, hash, algo string) error {
-	return expectOne(r.q.ExecContext(ctx, `UPDATE users SET password_hash = ?, password_algo = ? WHERE id = ?`,
+	return expectOne(r.q.ExecContext(ctx, `UPDATE users SET password_hash = ?, password_algo = ? WHERE id = ? AND is_service = 0`,
 		hash, algo, id))
 }
 

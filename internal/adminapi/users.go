@@ -98,6 +98,10 @@ type userInput struct {
 	TOTPRequired *bool       `json:"totp_required"`
 	// EmailVerified (update only) marks the address verified or not.
 	EmailVerified *bool `json:"email_verified"`
+	// IsService (create only) makes a service account for an agent: no
+	// password, no sign-in, never an admin; it acts through API tokens an
+	// admin issues for it (POST /users/{id}/api-tokens).
+	IsService *bool `json:"is_service"`
 }
 
 func validPassword(pw string) bool {
@@ -140,6 +144,20 @@ func (a *resources) validateUser(ctx context.Context, in *userInput, create bool
 	} else if create {
 		f["role"] = "required"
 	}
+	if in.IsService != nil && !create {
+		f["is_service"] = "can only be set when the user is created"
+	}
+	if in.IsService != nil && *in.IsService {
+		if in.Role != nil && *in.Role == string(store.RoleAdmin) {
+			f["role"] = "a service account cannot be an admin"
+		}
+		if in.Password != nil {
+			f["password"] = "a service account has no password"
+		}
+		if in.TOTPRequired != nil && *in.TOTPRequired {
+			f["totp_required"] = "a service account does not sign in"
+		}
+	}
 	if in.Status != nil && *in.Status != string(store.UserActive) && *in.Status != string(store.UserDisabled) {
 		f["status"] = "must be active or disabled"
 	}
@@ -168,7 +186,8 @@ func (a *resources) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 		validationFailed(w, "invalid user", fields)
 		return
 	}
-	u := &store.User{Username: *in.Username, Role: store.Role(*in.Role), Status: store.UserActive}
+	u := &store.User{Username: *in.Username, Role: store.Role(*in.Role), Status: store.UserActive,
+		IsService: in.IsService != nil && *in.IsService}
 	if in.Email.Set && !in.Email.Null {
 		u.Email = in.Email.V
 	}
@@ -210,7 +229,7 @@ func (a *resources) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.audit(ctx, r, "user.create", "user", idStr(u.ID), map[string]any{"username": u.Username, "role": string(u.Role),
-		"status": string(u.Status), "has_password": u.HasPassword(), "user_group_id": ptrVal(u.UserGroupID)})
+		"status": string(u.Status), "has_password": u.HasPassword(), "is_service": u.IsService, "user_group_id": ptrVal(u.UserGroupID)})
 	item, err := a.userItem(ctx, u.ID)
 	if err != nil {
 		a.fail500(w, r, "create user", err)

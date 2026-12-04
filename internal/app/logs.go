@@ -46,7 +46,7 @@ func (a *App) initLogs() {
 	cfg := a.Config
 	secrets := []string{
 		cfg.SecretKey.Reveal(), cfg.Auth.JWTKey.Reveal(), cfg.SMTP.Password.Reveal(),
-		cfg.Webhook.Secret.Reveal(), cfg.Federation.Token.Reveal(),
+		cfg.Webhook.Secret.Reveal(), cfg.Federation.Token.Reveal(), cfg.Telegram.BotToken.Reveal(),
 	}
 	// Webhook URLs (Slack, Teams, ...) carry their token in the path or query.
 	secrets = append(secrets, webhook.URLSecrets(cfg.Webhook.URL)...)
@@ -54,6 +54,9 @@ func (a *App) initLogs() {
 	// one when it is saved).
 	if u, sec := a.Runtime.Webhook(context.Background()); u != "" || sec != "" {
 		secrets = append(append(secrets, webhook.URLSecrets(u)...), sec)
+	}
+	if tok, _ := a.Runtime.Telegram(context.Background()); tok != "" {
+		secrets = append(secrets, tok)
 	}
 	secrets = append(secrets, a.keySecrets...)
 	// The hbbs key pair (the s6 image keeps both halves next to each other).

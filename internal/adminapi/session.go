@@ -244,7 +244,8 @@ func (m *sessions) clearCookies(w http.ResponseWriter) {
 
 // mustEnroll reports whether policy forces user to enrol TOTP.
 func (m *sessions) mustEnroll(ctx context.Context, user *store.User, enrolled bool) bool {
-	if enrolled {
+	// A service account never signs in; its API tokens are its only factor.
+	if enrolled || user.IsService {
 		return false
 	}
 	if user.TOTPRequired {

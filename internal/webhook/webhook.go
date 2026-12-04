@@ -111,26 +111,32 @@ type Payload struct {
 	Data      any       `json:"data"`
 }
 
+// Alert reports whether e is sent as an alert (here and to Telegram): relay
+// degraded or offline, hbbs/hbbr down, an approval request.
+func Alert(e events.Event) bool {
+	switch e.Type {
+	case events.RelayHealth:
+		if st, ok := e.Data.(events.RelayState); ok {
+			return st.Health == "offline" || st.Health == "degraded"
+		}
+		return true
+	case events.HBBSHealth:
+		if h, ok := e.Data.(events.Health); ok {
+			return !h.Up
+		}
+		return true
+	case events.ApprovalRequested:
+		return true
+	}
+	return false
+}
+
 // Run listens for critical events on the event bus until ctx is cancelled.
 func (s *Service) Run(ctx context.Context) {
 	if (s.cfg.URL == "" && s.cfg.Resolve == nil) || s.cfg.Bus == nil {
 		return
 	}
-	sub := s.cfg.Bus.Subscribe(func(e events.Event) bool {
-		switch e.Type {
-		case events.RelayHealth:
-			if st, ok := e.Data.(events.RelayState); ok {
-				return st.Health == "offline" || st.Health == "degraded"
-			}
-			return true
-		case events.HBBSHealth:
-			if h, ok := e.Data.(events.Health); ok {
-				return !h.Up
-			}
-			return true
-		}
-		return false
-	}, 64)
+	sub := s.cfg.Bus.Subscribe(Alert, 64)
 	defer sub.Close()
 
 	for {

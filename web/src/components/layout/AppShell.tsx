@@ -4,6 +4,7 @@ import { BookOpen, GraduationCap, Info, LogOut, Menu, ShieldCheck, X } from "luc
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { agentsApi, approvalKeys } from "@/api/agents";
 import { auth } from "@/api/auth";
 import { aboutQuery, dashboardApi } from "@/api/system";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
@@ -29,6 +30,22 @@ function useBranding() {
   return useQuery({ queryKey: ["branding"], queryFn: () => dashboardApi.branding(), staleTime: 5 * 60_000 });
 }
 
+/** Pending agent approvals, kept fresh by the live stream. */
+function PendingApprovalsBadge() {
+  const { t } = useTranslation();
+  const { data } = useQuery({
+    queryKey: approvalKeys.pendingCount,
+    queryFn: () => agentsApi.approvals({ status: "pending", page_size: 1 }),
+    refetchInterval: 60_000,
+  });
+  if (!data?.total) return null;
+  return (
+    <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-[11px] font-semibold leading-5 text-white" aria-label={t("approvals.pendingCount", { count: data.total })}>
+      {data.total}
+    </span>
+  );
+}
+
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation();
   const me = useMe();
@@ -51,6 +68,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                 >
                   <item.icon className="h-4 w-4 shrink-0" aria-hidden />
                   <span className="truncate">{t(item.labelKey)}</span>
+                  {item.badge === "approvals" && <PendingApprovalsBadge />}
                 </Link>
               </li>
             ))}

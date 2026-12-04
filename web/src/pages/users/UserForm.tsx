@@ -33,6 +33,7 @@ export const userProfileSchema = z.object({
 
 export const userCreateSchema = userProfileSchema.extend({
   password: z.union([z.literal(""), z.string().min(8, "validation.passwordMin")]),
+  is_service: z.boolean().optional(),
 });
 
 export type UserProfileValues = z.infer<typeof userProfileSchema>;
@@ -43,19 +44,49 @@ export function UserFields({
   lastAdmin,
   groupLabel,
   create,
+  service,
 }: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: ReturnType<typeof useForm<any>>;
   lastAdmin?: boolean;
   groupLabel?: string;
   create?: boolean;
+  /** A service account (edit): no admin role, no 2FA. */
+  service?: boolean;
 }) {
   const { t } = useTranslation();
   const errors = form.formState.errors as Record<string, { message?: string } | undefined>;
   const err = (k: string) => (errors[k]?.message ? t(errors[k]!.message!) : undefined);
   const [gLabel, setGLabel] = useState(groupLabel);
+  const isService = service || (create && !!form.watch("is_service"));
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {create && (
+        <div className="flex items-start justify-between gap-3 rounded-md border px-3 py-2 sm:col-span-2">
+          <label htmlFor="u-service" className="space-y-0.5">
+            <span className="block text-sm">{t("users.serviceAccount")}</span>
+            <span className="block text-xs text-muted-foreground">{t("users.serviceAccountHint")}</span>
+          </label>
+          <Controller
+            control={form.control}
+            name="is_service"
+            render={({ field }) => (
+              <Switch
+                id="u-service"
+                checked={field.value}
+                onCheckedChange={(on) => {
+                  field.onChange(on);
+                  if (on) {
+                    form.setValue("role", "user");
+                    form.setValue("password", "");
+                    form.setValue("totp_required", false);
+                  }
+                }}
+              />
+            )}
+          />
+        </div>
+      )}
       <Field label={t("users.username")} htmlFor="u-username" error={err("username")}>
         <Input id="u-username" autoComplete="off" {...form.register("username")} />
       </Field>
@@ -65,7 +96,7 @@ export function UserFields({
       <Field label={t("users.email")} htmlFor="u-email" error={err("email")}>
         <Input id="u-email" type="email" {...form.register("email")} />
       </Field>
-      {create && (
+      {create && !isService && (
         <Field label={t("users.password")} htmlFor="u-password" error={err("password")} hint={t("users.passwordHint")}>
           <Input id="u-password" type="password" autoComplete="new-password" {...form.register("password")} />
         </Field>
@@ -73,13 +104,19 @@ export function UserFields({
       <Field
         label={t("users.role")}
         htmlFor="u-role"
-        hint={lastAdmin ? <span className="text-amber-600 dark:text-amber-400">{t("users.lastAdminHint")}</span> : undefined}
+        hint={
+          lastAdmin ? (
+            <span className="text-amber-600 dark:text-amber-400">{t("users.lastAdminHint")}</span>
+          ) : isService ? (
+            t("users.serviceRoleHint")
+          ) : undefined
+        }
       >
         <Controller
           control={form.control}
           name="role"
           render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange} disabled={lastAdmin}>
+            <Select value={field.value} onValueChange={field.onChange} disabled={lastAdmin || isService}>
               <SelectTrigger id="u-role">
                 <SelectValue />
               </SelectTrigger>
@@ -126,16 +163,18 @@ export function UserFields({
           )}
         />
       </Field>
-      <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2 sm:mt-6">
-        <label htmlFor="u-totp" className="text-sm">
-          {t("users.require2fa")}
-        </label>
-        <Controller
-          control={form.control}
-          name="totp_required"
-          render={({ field }) => <Switch id="u-totp" checked={field.value} onCheckedChange={field.onChange} />}
-        />
-      </div>
+      {!isService && (
+        <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2 sm:mt-6">
+          <label htmlFor="u-totp" className="text-sm">
+            {t("users.require2fa")}
+          </label>
+          <Controller
+            control={form.control}
+            name="totp_required"
+            render={({ field }) => <Switch id="u-totp" checked={field.value} onCheckedChange={field.onChange} />}
+          />
+        </div>
+      )}
       <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
         <label htmlFor="u-email-verified" className="text-sm">
           {t("users.emailVerified")}
@@ -184,6 +223,7 @@ export function CreateUserDialog({ open, onOpenChange, onCreated }: { open: bool
       note: "",
       totp_required: false,
       email_verified: false,
+      is_service: false,
     },
   });
   const create = useMutation({
@@ -198,7 +238,8 @@ export function CreateUserDialog({ open, onOpenChange, onCreated }: { open: bool
         note: v.note,
         totp_required: v.totp_required,
         email_verified: v.email_verified && !!v.email,
-        ...(v.password ? { password: v.password } : {}),
+        ...(v.password && !v.is_service ? { password: v.password } : {}),
+        ...(v.is_service ? { is_service: true, role: "user" as const, totp_required: false } : {}),
       }),
     onSuccess: (u) => {
       toast.success(t("users.createdToast", { name: u.username }));
