@@ -99,7 +99,7 @@ describe("auth guard", () => {
     const user = userEvent.setup();
     const router = renderApp("/login?next=%2Fusers");
     await user.type(await screen.findByLabelText("Username"), "admin");
-    await user.type(screen.getByLabelText("Your password"), "admin");
+    await user.type(screen.getByLabelText("Password"), "admin");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByText("Two-factor authentication")).toBeInTheDocument();
@@ -122,7 +122,7 @@ describe("auth guard", () => {
       const user = userEvent.setup();
       const router = renderApp("/login");
       await user.type(await screen.findByLabelText("Username"), "ivan");
-      await user.type(screen.getByLabelText("Your password"), "ivan");
+      await user.type(screen.getByLabelText("Password"), "ivan");
       await user.click(screen.getByRole("button", { name: "Sign in" }));
       expect(await screen.findByText(/sent to i\*\*\*n@example.com/)).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Send a new code" }));
@@ -140,7 +140,7 @@ describe("auth guard", () => {
     const user = userEvent.setup();
     renderApp("/login");
     await user.type(await screen.findByLabelText("Username"), "admin");
-    await user.type(screen.getByLabelText("Your password"), "wrong");
+    await user.type(screen.getByLabelText("Password"), "wrong");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid username or password");
   });
@@ -150,7 +150,7 @@ describe("auth guard", () => {
     const user = userEvent.setup();
     const router = renderApp("/login?next=%2F%2Fevil.example%2F");
     await user.type(await screen.findByLabelText("Username"), "ivan");
-    await user.type(screen.getByLabelText("Your password"), "ivan");
+    await user.type(screen.getByLabelText("Password"), "ivan");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     await user.type(await screen.findByLabelText("Authentication code"), "123456");
     await user.click(screen.getByRole("button", { name: "Verify" }));
@@ -163,7 +163,7 @@ describe("auth guard", () => {
     const user = userEvent.setup();
     const router = renderApp("/login?next=%2Fmy%2Fdevices");
     await user.type(await screen.findByLabelText("Username"), "maria");
-    await user.type(screen.getByLabelText("Your password"), "maria");
+    await user.type(screen.getByLabelText("Password"), "maria");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/my/profile"));
     expect(await screen.findByText(/requires two-factor authentication/)).toBeInTheDocument();
@@ -381,7 +381,7 @@ describe("users → service accounts", () => {
     renderApp("/users");
     await user.click(await screen.findByRole("button", { name: "New user" }, { timeout: 5000 }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByLabelText("Your password")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Password")).toBeInTheDocument();
     await user.click(within(dialog).getByLabelText(/^Service account/));
     expect(within(dialog).queryByLabelText("Password")).not.toBeInTheDocument();
     expect(within(dialog).queryByLabelText("Require 2FA")).not.toBeInTheDocument();
