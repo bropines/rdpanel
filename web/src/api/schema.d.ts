@@ -5629,7 +5629,7 @@ export interface components {
                 relay_server: string;
                 /** @description What clients get while id_server is empty: RDPANEL_CLIENT_ID_SERVER, else the host of RDPANEL_PUBLIC_URL. */
                 readonly auto_id_server: string;
-                /** @description What clients get while relay_server is empty: RDPANEL_CLIENT_RELAY_SERVER, else the relay public host, else the host of the ID server. */
+                /** @description What clients get while relay_server is empty: RDPANEL_CLIENT_RELAY_SERVER, else the relay public host, else the host of the ID server clients get (id_server included). */
                 readonly auto_relay_server: string;
             };
             /** @description Critical alerts (relay offline/degraded, hbbs down) as HTTP POST. Defaults RDPANEL_WEBHOOK_URL and RDPANEL_WEBHOOK_SECRET. The secret is never returned. */
