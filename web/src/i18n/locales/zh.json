@@ -2192,6 +2192,10 @@
     "pendingCount_other": "{{count}} 个审批待处理",
     "windowOpen": "窗口开放，结束于",
     "closeWindow": "关闭窗口",
-    "windowClosedToast": "窗口已关闭，代理无法发起新连接。"
+    "windowClosedToast": "窗口已关闭，代理无法发起新连接。",
+    "runOn_other": "在 {{count}} 台设备上运行",
+    "command": "命令",
+    "whyTitle": "需要批准的原因",
+    "expiresIn": "剩余时间"
   }
 }

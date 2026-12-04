@@ -421,6 +421,11 @@ describe("approvals", () => {
     await user.click(screen.getByRole("tab", { name: "All" }));
     const all = await screen.findAllByTestId("approval");
     expect(all[0]).toHaveTextContent("Approved by admin: ticket 42");
+    // RdMCP's summary is split: the command in its own block, the device names beside the ids.
+    const rd = all.find((c) => c.textContent?.includes("winget upgrade --all"))!;
+    expect(rd).not.toHaveTextContent("An AI agent asks");
+    expect(within(rd).getByText("winget upgrade --all").tagName).toBe("PRE");
+    expect(rd).toHaveTextContent("office-pc");
   });
 
   it("closes an open access window early", async () => {

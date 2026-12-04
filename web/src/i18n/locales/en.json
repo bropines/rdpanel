@@ -2231,6 +2231,11 @@
     "pendingCount_other": "{{count}} approvals waiting",
     "windowOpen": "Window open, ends",
     "closeWindow": "Close window",
-    "windowClosedToast": "Window closed. The agent cannot start new connections."
+    "windowClosedToast": "Window closed. The agent cannot start new connections.",
+    "runOn_one": "Run on {{count}} device",
+    "runOn_other": "Run on {{count}} devices",
+    "command": "Command",
+    "whyTitle": "Why approval is needed",
+    "expiresIn": "Expires in"
   }
 }

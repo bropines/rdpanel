@@ -36,7 +36,8 @@ export function seedApprovals(): S["Approval"][] {
       status: "consumed",
       actor: "",
       url: "/approvals?approval=apr_0a1b2c3d4e5f60718293a4b5c6d7e8f9",
-      summary: "fleet_exec on 1 device:\nwinget upgrade --all",
+      summary:
+        "An AI agent asks to run on 1 device(s), access level dangerous:\n\n  exec: winget upgrade --all\n\nDevices: office-pc\nApproval needed because: policy: dangerous",
       level: "dangerous",
       targets: ["123456789"],
       targets_sha256: H("c"),

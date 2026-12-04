@@ -2231,6 +2231,11 @@
     "pendingCount_other": "{{count}} Freigaben offen",
     "windowOpen": "Fenster offen, endet",
     "closeWindow": "Fenster schließen",
-    "windowClosedToast": "Fenster geschlossen. Der Agent kann keine neuen Verbindungen starten."
+    "windowClosedToast": "Fenster geschlossen. Der Agent kann keine neuen Verbindungen starten.",
+    "runOn_one": "Ausführen auf {{count}} Gerät",
+    "runOn_other": "Ausführen auf {{count}} Geräten",
+    "command": "Befehl",
+    "whyTitle": "Warum eine Freigabe nötig ist",
+    "expiresIn": "Läuft ab in"
   }
 }
