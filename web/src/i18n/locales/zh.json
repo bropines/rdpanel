@@ -1180,6 +1180,15 @@
       "windowMax": "最长访问窗口（分钟）",
       "windowMaxHint": "代理可申请的最长窗口。最多 1440（一天）。",
       "windowDefaultTooLong": "不能超过最长窗口"
+    },
+    "clientServers": {
+      "title": "客户端地址",
+      "hint": "配置字符串、二维码、安装程序和分享链接提供给 RustDesk 客户端的 ID 服务器和中继服务器。当 hbbs 使用与面板不同的域名访问时（例如面板位于反向代理之后）请设置。留空则使用自动值。面板本身仍按原方式连接 hbbs，“中继”页不会改变。",
+      "idServer": "客户端 ID 服务器",
+      "relayServer": "客户端中继服务器",
+      "auto": "留空时：{{value}}",
+      "invalid": "请输入主机或 主机:端口，不带 http://",
+      "env": "在此保存之前的默认值："
     }
   },
   "security": {

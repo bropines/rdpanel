@@ -5621,6 +5621,17 @@ export interface components {
                 /** @description Pinned release tag such as 1.4.6; empty = the latest release. */
                 version: string;
             };
+            /** @description The ID server and relay handed to RustDesk clients (manual fields, config string, QR code, installers, share links), for setups where hbbs is reached under another name than the panel. Display only: the panel still talks to hbbs on RDPANEL_HBBS_ID_SERVER and the Relays tab is untouched. Defaults RDPANEL_CLIENT_ID_SERVER and RDPANEL_CLIENT_RELAY_SERVER. */
+            client_servers: {
+                /** @description host[:port]; empty = automatic (auto_id_server). */
+                id_server: string;
+                /** @description host[:port]; empty = automatic (auto_relay_server). */
+                relay_server: string;
+                /** @description What clients get while id_server is empty: RDPANEL_CLIENT_ID_SERVER, else the host of RDPANEL_PUBLIC_URL. */
+                readonly auto_id_server: string;
+                /** @description What clients get while relay_server is empty: RDPANEL_CLIENT_RELAY_SERVER, else the relay public host, else the host of the ID server. */
+                readonly auto_relay_server: string;
+            };
             /** @description Critical alerts (relay offline/degraded, hbbs down) as HTTP POST. Defaults RDPANEL_WEBHOOK_URL and RDPANEL_WEBHOOK_SECRET. The secret is never returned. */
             webhook: {
                 /** @description Empty = off. */
@@ -5731,6 +5742,12 @@ export interface components {
                 enabled?: boolean;
                 /** @description Empty = latest. */
                 version?: string;
+            };
+            client_servers?: {
+                /** @description host[:port] without a scheme; empty = automatic. */
+                id_server?: string;
+                /** @description host[:port] without a scheme; empty = automatic. */
+                relay_server?: string;
             };
             webhook?: {
                 /** @description Empty = off. */

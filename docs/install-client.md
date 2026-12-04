@@ -65,6 +65,12 @@ for the chosen platform. Off by default; details in [share-links.md](share-links
 - The settings are the ones on **Server → Client configuration**: `RDPANEL_PUBLIC_URL`'s
   host as ID server, `RDPANEL_HBBS_RELAY_PUBLIC_HOST` (or the same host) as relay,
   the public URL as API server, and hbbs' public key.
+- When hbbs is reached under another name than the panel (for example the panel sits
+  behind a separate HTTP reverse proxy and hbbs' ports go straight to the container),
+  set the ID server and relay in the **Addresses for clients** block on this page, on
+  Server → Client configuration or in **Settings → General**. `RDPANEL_CLIENT_ID_SERVER`
+  and `RDPANEL_CLIENT_RELAY_SERVER` are the defaults until then. They change only what
+  clients are told: the panel keeps talking to hbbs as before.
 
 Admins turn the downloads off, or pin a version, in the card at the top of this page or in
 **Settings → General → Clients**; `RDPANEL_CLIENT_DOWNLOADS_ENABLED` and

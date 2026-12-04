@@ -99,6 +99,8 @@
           "type": "string",
           "pattern": "^$|^https?://[^/?#@\\s]+(/[^?#\\s]*)?$"
         },
+        "clientIdServer": { "type": "string", "pattern": "^$|^[^\\s,;/?#@:]+(:[0-9]{1,5})?$|^\\[[0-9a-fA-F:.]+\\](:[0-9]{1,5})?$" },
+        "clientRelayServer": { "type": "string", "pattern": "^$|^[^\\s,;/?#@:]+(:[0-9]{1,5})?$|^\\[[0-9a-fA-F:.]+\\](:[0-9]{1,5})?$" },
         "dataDir": { "type": "string", "pattern": "^/" },
         "hbbsPublicKeyFile": { "type": "string", "pattern": "^/" },
         "hbbsIdServer": { "type": "string", "pattern": "^[^\\s]+:[0-9]{1,5}$" },

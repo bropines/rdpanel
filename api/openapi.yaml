@@ -7147,7 +7147,7 @@ components:
 
     PanelSettings:
       type: object
-      required: [public_url, admin_url, branding, share_links, install, mcp, api_docs, update_check, web_client, client_downloads, webhook, telegram, monitoring, clients, agents, logging, auth, retention, rate_limits, trusted_proxies]
+      required: [public_url, admin_url, branding, share_links, install, mcp, api_docs, update_check, web_client, client_downloads, client_servers, webhook, telegram, monitoring, clients, agents, logging, auth, retention, rate_limits, trusted_proxies]
       properties:
         public_url:
           type: string
@@ -7214,6 +7214,15 @@ components:
           properties:
             enabled: { type: boolean }
             version: { type: string, description: "Pinned release tag such as 1.4.6; empty = the latest release." }
+        client_servers:
+          type: object
+          description: "The ID server and relay handed to RustDesk clients (manual fields, config string, QR code, installers, share links), for setups where hbbs is reached under another name than the panel. Display only: the panel still talks to hbbs on RDPANEL_HBBS_ID_SERVER and the Relays tab is untouched. Defaults RDPANEL_CLIENT_ID_SERVER and RDPANEL_CLIENT_RELAY_SERVER."
+          required: [id_server, relay_server, auto_id_server, auto_relay_server]
+          properties:
+            id_server: { type: string, description: "host[:port]; empty = automatic (auto_id_server)." }
+            relay_server: { type: string, description: "host[:port]; empty = automatic (auto_relay_server)." }
+            auto_id_server: { type: string, readOnly: true, description: "What clients get while id_server is empty: RDPANEL_CLIENT_ID_SERVER, else the host of RDPANEL_PUBLIC_URL." }
+            auto_relay_server: { type: string, readOnly: true, description: "What clients get while relay_server is empty: RDPANEL_CLIENT_RELAY_SERVER, else the relay public host, else the host of the ID server clients get (id_server included)." }
         webhook:
           type: object
           description: "Critical alerts (relay offline/degraded, hbbs down) as HTTP POST. Defaults RDPANEL_WEBHOOK_URL and RDPANEL_WEBHOOK_SECRET. The secret is never returned."
@@ -7337,6 +7346,12 @@ components:
           properties:
             enabled: { type: boolean }
             version: { type: string, description: "Empty = latest." }
+        client_servers:
+          type: object
+          additionalProperties: false
+          properties:
+            id_server: { type: string, maxLength: 255, description: "host[:port] without a scheme; empty = automatic." }
+            relay_server: { type: string, maxLength: 255, description: "host[:port] without a scheme; empty = automatic." }
         webhook:
           type: object
           additionalProperties: false

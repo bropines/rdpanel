@@ -235,7 +235,7 @@ func (h *sharePublic) installScript(w http.ResponseWriter, r *http.Request) {
 		scriptError(w, kind, http.StatusGone, "this link is no longer valid")
 		return
 	}
-	link := strings.TrimRight(ClientServerSettings(h.d.Config, r).API, "/") + SharePath + "/" + chi.URLParam(r, "token")
+	link := strings.TrimRight(ClientServerSettings(h.d, r).API, "/") + SharePath + "/" + chi.URLParam(r, "token")
 	writeInstallScript(w, r, h.d, kind, link, link+"/windows")
 }
 
@@ -244,7 +244,7 @@ func (h *sharePublic) installScript(w http.ResponseWriter, r *http.Request) {
 // prefix.
 func writeInstallScript(w http.ResponseWriter, r *http.Request, d Deps, kind, base, dl string) {
 	ctx := r.Context()
-	cs := ClientServerSettings(d.Config, r)
+	cs := ClientServerSettings(d, r)
 	if cs.Key == "" {
 		scriptError(w, kind, http.StatusConflict, "the server key is not available yet; try again later")
 		return

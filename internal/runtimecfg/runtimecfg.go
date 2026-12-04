@@ -41,6 +41,12 @@ const (
 	// (minutes, 1-1440; default 15 and 60, no env).
 	KeyAgentWindowDefault = "agents.access_window_default_minutes"
 	KeyAgentWindowMax     = "agents.access_window_max_minutes"
+	// KeyClientIDServer / KeyClientRelayServer: the ID server and relay
+	// (host[:port]) handed to RustDesk clients; "" falls back to
+	// RDPANEL_CLIENT_ID_SERVER / RDPANEL_CLIENT_RELAY_SERVER, then to the
+	// address derived from RDPANEL_PUBLIC_URL.
+	KeyClientIDServer    = "client_servers.id_server"
+	KeyClientRelayServer = "client_servers.relay_server"
 )
 
 // Webhook is the stored webhook setting. SecretEnc is sealed with
@@ -260,4 +266,22 @@ func (r *Runtime) SealTelegramToken(token string) ([]byte, error) {
 		return nil, errors.New("runtimecfg: no AEAD key for the Telegram bot token")
 	}
 	return r.aead.SealString(token, crypto.TelegramTokenAD())
+}
+
+// ValidClientServer reports whether s is "" (automatic) or host[:port].
+func ValidClientServer(s string) bool { return s == "" || config.ValidHostPort(s) }
+
+// ClientServers returns the ID server and relay overrides handed to RustDesk
+// clients: the panel setting, else the configuration; "" means derived.
+func (r *Runtime) ClientServers(ctx context.Context) (id, relay string) {
+	c := r.Config().HBBS
+	id = get(ctx, r, KeyClientIDServer, "", ValidClientServer)
+	if id == "" && config.ValidHostPort(c.ClientIDServer) {
+		id = c.ClientIDServer
+	}
+	relay = get(ctx, r, KeyClientRelayServer, "", ValidClientServer)
+	if relay == "" && config.ValidHostPort(c.ClientRelayServer) {
+		relay = c.ClientRelayServer
+	}
+	return id, relay
 }

@@ -81,6 +81,8 @@ See [deploy.md → Passkeys](deploy.md#passkeys) for how the RP id and origins a
 | `RDPANEL_HBBS_ID_SERVER` (`hbbs.id_server`) | `127.0.0.1:21116` | hbbs rendezvous address (admin channel = port − 1) |
 | `RDPANEL_HBBS_RELAY_SERVER` (`hbbs.relay_server`) | `127.0.0.1:21117` | hbbr address (admin channel on the same port) |
 | `RDPANEL_HBBS_RELAY_PUBLIC_HOST` (`hbbs.relay_public_host`) | first entry of `RELAY` | public `host[:port]` of the co-located hbbr; seeds the local relay of Server → Relays ([relay agents](relay-agents.md)) |
+| `RDPANEL_CLIENT_ID_SERVER` (`hbbs.client_id_server`) | host of `RDPANEL_PUBLIC_URL` | ID server (`host[:port]`) handed to RustDesk clients in the config string, QR code, installers and share links, when hbbs has another name than the panel. Display only: the panel still talks to hbbs on `RDPANEL_HBBS_ID_SERVER`. Default only: **Settings → General → Addresses for clients** overrides it |
+| `RDPANEL_CLIENT_RELAY_SERVER` (`hbbs.client_relay_server`) | `RDPANEL_HBBS_RELAY_PUBLIC_HOST`, else the client ID server's host | relay (`host[:port]`) handed to RustDesk clients. Display only: unlike `RDPANEL_HBBS_RELAY_PUBLIC_HOST` it leaves Server → Relays alone. Default only, like the ID server |
 | `RDPANEL_HBBS_PUBLIC_KEY_FILE` (`hbbs.public_key_file`) | `<data>/id_ed25519.pub` | hbbs public key served to clients |
 | `RDPANEL_HBBS_ENABLED` (`hbbs.enabled`) | `true` | presence poller + hbbs/hbbr reconciler workers |
 | `RDPANEL_HBBS_WEB_PROXY` (`hbbs.web_proxy`) | `true` | serve `/ws/id` and `/ws/relay` and proxy the web client's WebSockets to the hbbs/hbbr WebSocket listeners below |

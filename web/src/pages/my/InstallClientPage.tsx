@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { clientsApi, type ClientDownloads } from "@/api/system";
 import { CopyButton, ErrorState, Mono, PageHeader } from "@/components";
+import { ClientServersAdmin } from "@/components/ClientServersAdmin";
 import { OneLineInstall } from "@/components/OneLineInstall";
 import { QuickSwitch, useQuickSettings } from "@/components/QuickSetting";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,8 @@ export function InstallClientPage() {
       <PageHeader title={t("install.title")} description={t("install.description", { host: d.id_server })} />
 
       <DownloadsAdmin />
+
+      <ClientServersCard />
 
       {!d.public_key && <Warning>{t("install.noKey")}</Warning>}
       {d.enabled && d.error && d.assets.length === 0 && <Warning>{t("install.lookupFailed")}</Warning>}
@@ -415,6 +418,19 @@ function OneCommandCard({ d, platform }: { d: ClientDownloads; platform: Platfor
     <Card>
       <CardContent className="pt-5">
         <OneLineInstall link={d.install_script_base} only={only} />
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Admins set the addresses handed to clients here (issue #44). */
+function ClientServersCard() {
+  const { settings } = useQuickSettings();
+  if (!settings?.client_servers) return null;
+  return (
+    <Card>
+      <CardContent className="pt-4">
+        <ClientServersAdmin />
       </CardContent>
     </Card>
   );

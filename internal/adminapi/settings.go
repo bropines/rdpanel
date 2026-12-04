@@ -155,6 +155,15 @@ type clientDownloadsSettings struct {
 	Version string `json:"version"`
 }
 
+// clientServersSettings is PanelSettings.client_servers: the panel overrides
+// ("" = automatic) and what clients get while they are empty.
+type clientServersSettings struct {
+	IDServer        string `json:"id_server"`
+	RelayServer     string `json:"relay_server"`
+	AutoIDServer    string `json:"auto_id_server"`
+	AutoRelayServer string `json:"auto_relay_server"`
+}
+
 // webhookSettings never carries the secret, only whether one is set.
 type webhookSettings struct {
 	URL       string `json:"url"`
@@ -235,6 +244,7 @@ type panelSettingsDTO struct {
 	UpdateCheck    updateCheckSettings     `json:"update_check"`
 	WebClient      webClientSettings       `json:"web_client"`
 	ClientDownload clientDownloadsSettings `json:"client_downloads"`
+	ClientServers  clientServersSettings   `json:"client_servers"`
 	Webhook        webhookSettings         `json:"webhook"`
 	Telegram       telegramSettings        `json:"telegram"`
 	Monitoring     monitoringSettings      `json:"monitoring"`
@@ -332,6 +342,10 @@ func (a *resources) loadSettings(ctx context.Context) (panelSettingsDTO, error) 
 	s.UpdateCheck.Enabled = rt.UpdateCheck(ctx)
 	s.WebClient.Enabled, s.WebClient.AdminOnly = rt.WebClient(ctx)
 	s.ClientDownload.Enabled, s.ClientDownload.Version = rt.ClientDownloads(ctx)
+	s.ClientServers.IDServer, e = store.GetOr(ctx, st, runtimecfg.KeyClientIDServer, "")
+	errs(e)
+	s.ClientServers.RelayServer, e = store.GetOr(ctx, st, runtimecfg.KeyClientRelayServer, "")
+	errs(e)
 	whURL, whSecret := rt.Webhook(ctx)
 	s.Webhook = webhookSettings{URL: whURL, HasSecret: whSecret != ""}
 	tgToken, tgChat := rt.Telegram(ctx)
@@ -371,6 +385,16 @@ func (a *resources) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 		a.fail500(w, r, "load settings", err)
 		return
 	}
+	// The relay clients get while relay_server is empty follows the ID server
+	// they get, panel setting included.
+	auto := autoClientServers(a.d.Config, r)
+	id, _ := a.d.rt().ClientServers(r.Context())
+	envRelay := ""
+	if cfg := a.d.Config; cfg != nil && config.ValidHostPort(cfg.HBBS.ClientRelayServer) {
+		envRelay = cfg.HBBS.ClientRelayServer
+	}
+	s.ClientServers.AutoIDServer = auto.Host
+	s.ClientServers.AutoRelayServer = deriveClientServers(a.d.Config, r, id, envRelay).Relay
 	httpx.WriteJSON(w, http.StatusOK, s)
 }
 
@@ -408,6 +432,10 @@ type panelSettingsPatch struct {
 		Enabled *bool   `json:"enabled"`
 		Version *string `json:"version"`
 	} `json:"client_downloads"`
+	ClientServers *struct {
+		IDServer    *string `json:"id_server"`
+		RelayServer *string `json:"relay_server"`
+	} `json:"client_servers"`
 	Webhook *struct {
 		URL    *string     `json:"url"`
 		Secret opt[string] `json:"secret"`
@@ -573,6 +601,24 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 				f["client_downloads.version"] = "must be empty (latest) or a release tag such as 1.4.6"
 			}
 			set[runtimecfg.KeyClientDownloadVersion] = v
+		}
+	}
+	if p := in.ClientServers; p != nil {
+		for _, c := range []struct {
+			v         *string
+			key, path string
+		}{
+			{p.IDServer, runtimecfg.KeyClientIDServer, "client_servers.id_server"},
+			{p.RelayServer, runtimecfg.KeyClientRelayServer, "client_servers.relay_server"},
+		} {
+			if c.v == nil {
+				continue
+			}
+			v := strings.TrimSpace(*c.v)
+			if !runtimecfg.ValidClientServer(v) {
+				f[c.path] = "must be empty (automatic) or host[:port], without a scheme"
+			}
+			set[c.key] = v
 		}
 	}
 	var webhookSecrets []string // to hide in the logs once saved

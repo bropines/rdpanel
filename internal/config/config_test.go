@@ -506,3 +506,31 @@ func TestShareLinksConfig(t *testing.T) {
 		t.Fatalf("yaml: %+v %v", cfg.ShareLinks, err)
 	}
 }
+
+func TestValidHostPort(t *testing.T) {
+	for _, ok := range []string{"rustdesk.example.com", "rustdesk.example.com:21116", "10.0.0.5", "10.0.0.5:21116", "[2001:db8::1]:21116", "2001:db8::1", "hbbs_1.lan"} {
+		if !ValidHostPort(ok) {
+			t.Errorf("ValidHostPort(%q) = false", ok)
+		}
+	}
+	for _, bad := range []string{"", "https://x.example.com", "x.example.com/", "x.example.com:0", "x.example.com:70000", "x..example.com", "-x.example.com", "x.example.com:", "a b", "u@x", "a,b", ":21116"} {
+		if ValidHostPort(bad) {
+			t.Errorf("ValidHostPort(%q) = true", bad)
+		}
+	}
+}
+
+func TestClientServersEnv(t *testing.T) {
+	env := map[string]string{"RDPANEL_CLIENT_ID_SERVER": "rustdesk.example.com", "RDPANEL_CLIENT_RELAY_SERVER": "rustdesk.example.com:21117"}
+	cfg, err := Load(func(k string) (string, bool) { v, ok := env[k]; return v, ok })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.HBBS.ClientIDServer != "rustdesk.example.com" || cfg.HBBS.ClientRelayServer != "rustdesk.example.com:21117" {
+		t.Fatalf("got %q, %q", cfg.HBBS.ClientIDServer, cfg.HBBS.ClientRelayServer)
+	}
+	env["RDPANEL_CLIENT_ID_SERVER"] = "https://rustdesk.example.com"
+	if _, err := Load(func(k string) (string, bool) { v, ok := env[k]; return v, ok }); err == nil {
+		t.Fatal("a URL as the client ID server was accepted")
+	}
+}

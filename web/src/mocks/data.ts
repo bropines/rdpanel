@@ -607,6 +607,7 @@ export const panelSettings: S["PanelSettings"] = {
   update_check: { enabled: true },
   web_client: { enabled: true, admin_only: false },
   client_downloads: { enabled: true, version: "" },
+  client_servers: { id_server: "", relay_server: "", auto_id_server: "desk.example.com", auto_relay_server: "desk.example.com" },
   webhook: { url: "", has_secret: false },
   telegram: { chat_id: "", has_token: false },
   monitoring: { metrics_per_device: false },

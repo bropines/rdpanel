@@ -220,6 +220,8 @@ describe("panel settings form", () => {
     web_client_admin_only: true,
     client_downloads_enabled: true,
     client_downloads_version: " 1.4.6 ",
+    client_id_server: " rustdesk.example.com ",
+    client_relay_server: "",
     sysinfo_presets: false,
     access_windows_enforce: false,
     personal_share_api_tokens: false,
@@ -280,6 +282,9 @@ describe("panel settings form", () => {
     expect(p.mcp).toEqual({ mode: "write" });
     expect(p.api_docs).toEqual({ mode: "public" });
     expect(p.client_downloads).toEqual({ enabled: true, version: "1.4.6" });
+    expect(p.client_servers).toEqual({ id_server: "rustdesk.example.com", relay_server: "" });
+    expect(settingsSchema.safeParse({ ...values, client_id_server: "https://rustdesk.example.com" }).success).toBe(false);
+    expect(settingsSchema.safeParse({ ...values, client_relay_server: "hbbr.example.com:21117" }).success).toBe(true);
     expect(p.logging).toEqual({ level: "debug" });
     // the webhook secret is write-only: not sent unless typed or removed
     expect(p.webhook).toEqual({ url: "https://hooks.example.com/x?token=1" });

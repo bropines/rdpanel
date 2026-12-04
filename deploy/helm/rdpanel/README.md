@@ -269,6 +269,8 @@ panel's `RDPANEL_*` settings that have no dedicated key go into `panel.env`
 | `panel.listen` | `:21114` | `RDPANEL_LISTEN`. The container port comes from it. |
 | `panel.publicURL` | `""` | `RDPANEL_PUBLIC_URL` |
 | `panel.adminURL` | `""` | `RDPANEL_ADMIN_URL` (panel host when it differs from the public client-API host; expose only `/api/` minus `/api/v1/` publicly, see [docs/deploy.md](../../../docs/deploy.md#split-hosts-public-client-api--internal-admin-panel)) |
+| `panel.clientIdServer` | `""` | `RDPANEL_CLIENT_ID_SERVER`: ID server (`host[:port]`) handed to clients when hbbs has another name than `publicURL` (display only; Settings → General overrides it) |
+| `panel.clientRelayServer` | `""` | `RDPANEL_CLIENT_RELAY_SERVER`: relay handed to clients (display only; default: the client ID server's host) |
 | `panel.dataDir` | `/data/panel` | `RDPANEL_DATA_DIR` |
 | `panel.hbbsPublicKeyFile` | `/data/id_ed25519.pub` | `RDPANEL_HBBS_PUBLIC_KEY_FILE` |
 | `panel.hbbsAuthzFailClosed` | `false` | `RDPANEL_HBBS_AUTHZ_FAIL_CLOSED`: hbbs refuses connections while the panel does not answer; turn it on when agents connect through this server |

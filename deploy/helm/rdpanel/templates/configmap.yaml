@@ -28,6 +28,12 @@ data:
   {{- with $p.adminURL }}
   RDPANEL_ADMIN_URL: {{ . | quote }}
   {{- end }}
+  {{- with $p.clientIdServer }}
+  RDPANEL_CLIENT_ID_SERVER: {{ . | quote }}
+  {{- end }}
+  {{- with $p.clientRelayServer }}
+  RDPANEL_CLIENT_RELAY_SERVER: {{ . | quote }}
+  {{- end }}
   RDPANEL_DATA_DIR: {{ $p.dataDir | quote }}
   RDPANEL_HBBS_PUBLIC_KEY_FILE: {{ $p.hbbsPublicKeyFile | quote }}
   RDPANEL_HBBS_ID_SERVER: {{ $p.hbbsIdServer | quote }}

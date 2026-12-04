@@ -292,6 +292,15 @@ type HBBSConfig struct {
 	// clients reach it; the "local" relay on the Relays tab is seeded from it.
 	// Default: the first entry of RELAY (the hbbs -r value in the s6 image).
 	RelayPublicHost string `yaml:"relay_public_host"`
+	// ClientIDServer is the ID server (host[:port]) given to RustDesk clients
+	// in the config string, QR code, installers and share links, for setups
+	// where hbbs has another name than RDPANEL_PUBLIC_URL. Display only: the
+	// panel still talks to hbbs on IDServer. The panel setting overrides it.
+	ClientIDServer string `yaml:"client_id_server"`
+	// ClientRelayServer is the relay (host[:port]) given to RustDesk clients.
+	// Display only: unlike RelayPublicHost it leaves the Relays tab alone.
+	// Default: RelayPublicHost, else the host of the client ID server.
+	ClientRelayServer string `yaml:"client_relay_server"`
 	// PublicKeyFile is the hbbs public key served to clients. Default: <DataDir>/id_ed25519.pub.
 	PublicKeyFile string `yaml:"public_key_file"`
 	// Enabled turns on the hbbs/hbbr workers (presence poller, reconciler).
@@ -557,6 +566,8 @@ func (c *Config) envVars() []envVar {
 		{"RDPANEL_HBBS_ID_SERVER", str(&c.HBBS.IDServer)},
 		{"RDPANEL_HBBS_RELAY_SERVER", str(&c.HBBS.RelayServer)},
 		{"RDPANEL_HBBS_RELAY_PUBLIC_HOST", str(&c.HBBS.RelayPublicHost)},
+		{"RDPANEL_CLIENT_ID_SERVER", str(&c.HBBS.ClientIDServer)},
+		{"RDPANEL_CLIENT_RELAY_SERVER", str(&c.HBBS.ClientRelayServer)},
 		{"RDPANEL_HBBS_PUBLIC_KEY_FILE", str(&c.HBBS.PublicKeyFile)},
 		{"RDPANEL_HBBS_ENABLED", boolean(&c.HBBS.Enabled)},
 		{"RDPANEL_HBBS_WEB_PROXY", boolean(&c.HBBS.WebProxy)},
@@ -798,6 +809,12 @@ func (c *Config) Validate() error {
 	}
 	if h := c.HBBS.RelayPublicHost; h != "" && (strings.ContainsAny(h, " ,;/") || len(h) > 255) {
 		add("hbbs.relay_public_host %q: must be host[:port]", h)
+	}
+	if h := c.HBBS.ClientIDServer; h != "" && !ValidHostPort(h) {
+		add("hbbs.client_id_server %q: must be host[:port]", h)
+	}
+	if h := c.HBBS.ClientRelayServer; h != "" && !ValidHostPort(h) {
+		add("hbbs.client_relay_server %q: must be host[:port]", h)
 	}
 	if c.HBBS.PollInterval < time.Second {
 		add("hbbs.poll_interval must be >= 1s")
@@ -1051,4 +1068,40 @@ func decodedLen(s string) int {
 		}
 	}
 	return -1
+}
+
+// ValidHostPort reports whether s is a host name or IP address with an
+// optional port: no scheme, path, user, spaces or list separators.
+func ValidHostPort(s string) bool {
+	if s == "" || len(s) > 255 || strings.HasSuffix(s, ":") || strings.ContainsAny(s, " \t,;/?#@") {
+		return false
+	}
+	host, port := s, ""
+	if h, p, err := net.SplitHostPort(s); err == nil {
+		host, port = h, p
+	} else if strings.Count(s, ":") > 1 {
+		return net.ParseIP(strings.Trim(s, "[]")) != nil // a bare IPv6 address
+	}
+	if host == "" {
+		return false
+	}
+	if port != "" {
+		if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
+			return false
+		}
+	}
+	if net.ParseIP(host) != nil {
+		return true
+	}
+	for _, l := range strings.Split(host, ".") {
+		if l == "" || len(l) > 63 || strings.HasPrefix(l, "-") || strings.HasSuffix(l, "-") {
+			return false
+		}
+		for _, r := range l {
+			if r != '-' && r != '_' && (r < '0' || r > '9') && (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') {
+				return false
+			}
+		}
+	}
+	return true
 }

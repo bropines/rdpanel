@@ -10,6 +10,7 @@ single host. Kubernetes: see the [Helm chart](../deploy/helm/rdpanel/README.md);
 - [Quick start](#quick-start)
 - [What runs in the container](#what-runs-in-the-container)
 - [Reverse proxy](#reverse-proxy) — [single host](#single-host),
+  [hbbs under another name](#hbbs-under-another-name-than-the-panel),
   [split hosts](#split-hosts-public-client-api--internal-admin-panel),
   [security checklist](#security-checklist-proxies-and-ports)
 - [Networking: Host vs Bridge (Tailscale / VPNs)](#networking-host-mode-vs-bridge-mode-and-vpnstailscale)
@@ -114,6 +115,28 @@ server {
     }
 }
 ```
+
+### hbbs under another name than the panel
+
+When the panel sits behind an HTTP reverse proxy on another machine (for example
+`rdpanel.example.com` → nginx or HAProxy, 80/443 only) while hbbs/hbbr ports go
+straight to the container under a second name (`rustdesk.example.com`), tell the panel
+which name clients should use for hbbs. Otherwise the config string, QR code, installers
+and share links offer the panel's name as the ID server, and clients time out against
+the proxy.
+
+Set it in **Settings → General → Addresses for clients** (also on the Install client
+page and on Server → Client configuration), or as the default in the environment:
+
+```sh
+RDPANEL_PUBLIC_URL=https://rdpanel.example.com      # API server: through the proxy
+RDPANEL_CLIENT_ID_SERVER=rustdesk.example.com       # ID server clients use
+#RDPANEL_CLIENT_RELAY_SERVER=rustdesk.example.com   # default: the ID server's host
+```
+
+Both change only what clients are told. The panel keeps reaching hbbs on
+`RDPANEL_HBBS_ID_SERVER` (loopback), and unlike `RDPANEL_HBBS_RELAY_PUBLIC_HOST` the relay
+setting does not touch Server → Relays.
 
 ### Split hosts: public client API + internal admin panel
 
@@ -319,6 +342,7 @@ Summary:
 | `RDPANEL_HBBS_AUTHZ`, `RDPANEL_HBBS_AUTHZ_SECRET_FILE` | panel, hbbs, key-secret | `true`, `/data/panel/hbbs-authz.key` | connection authorization for hbbs (`/internal/hbbs/authorize`); `key-secret` creates the secret before hbbs starts. `false` = connection rules only disconnect after the fact and control roles are not applied (see [configuration.md](configuration.md#hbbshbbr)) |
 | `RDPANEL_HBBS_AUTHZ_FAIL_CLOSED` | hbbs | `false` | `true` = hbbs refuses connections while the panel does not answer (`AUTHZ_FAIL_CLOSED=Y`) instead of letting them through without its decision; turn it on when AI agents connect through this server |
 | `RDPANEL_HBBS_RELAY_PUBLIC_HOST`, `RDPANEL_MODE`, `RDPANEL_AGENT_*` | panel, agent | first `RELAY` entry, `panel` | local relay host; `RDPANEL_MODE=agent` turns the image into a relay agent, see [relay-agents.md](relay-agents.md) |
+| `RDPANEL_CLIENT_ID_SERVER`, `RDPANEL_CLIENT_RELAY_SERVER` | panel | host of `RDPANEL_PUBLIC_URL`; relay public host, else the ID server's host | ID server and relay handed to clients (config string, QR, installers, share links) when hbbs has another name than the panel, for example the panel behind a separate HTTP proxy; display only. Settings → General → Addresses for clients overrides them |
 | `RDPANEL_LOG_LEVEL`, `RDPANEL_LOG_FORMAT`, `RDPANEL_CONFIG` | panel | `info`, `json`, — | logging, optional YAML file. Default only for the level: Settings → General or Server → Logs changes it at runtime |
 | `RDPANEL_LOGS_BUFFER`, `RDPANEL_LOGS_DIR` | panel, log pipelines | `2000`, `/run/rdpanel/logs` | Server → Logs: lines kept per source (`0` = off) and the s6-log capture dir (see [Server logs](#server-logs)) |
 | `RDPANEL_UPDATE_CHECK` | panel | `true` | About page release check against the GitHub API (see [below](#about-page-and-update-check)); `false` = no outbound request. Default only: Settings → General or the switch on the About page overrides it at runtime |

@@ -77,7 +77,7 @@ func (h *installPublic) gate(next http.Handler) http.Handler {
 }
 
 func (h *installPublic) script(w http.ResponseWriter, r *http.Request) {
-	base := strings.TrimRight(ClientServerSettings(h.d.Config, r).API, "/")
+	base := strings.TrimRight(ClientServerSettings(h.d, r).API, "/")
 	writeInstallScript(w, r, h.d, chi.URLParam(r, "kind"), base, base+InstallPath+"/windows")
 }
 
@@ -89,7 +89,7 @@ func (h *installPublic) windows(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "no such client download")
 		return
 	}
-	cs := ClientServerSettings(h.d.Config, r)
+	cs := ClientServerSettings(h.d, r)
 	name, err := clientdl.WindowsFileName(cs)
 	if cs.Key == "" || err != nil {
 		httpx.WriteError(w, http.StatusConflict, "no_server_key", "the installer cannot be set up for this server yet")

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { serverApi } from "@/api/system";
+import { ClientServersAdmin } from "@/components/ClientServersAdmin";
 import { CopyButton, copyText, ErrorState, Mono } from "@/components";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -185,6 +186,7 @@ export function ClientConfigCard() {
             </div>
           )}
         </div>
+        <ClientServersAdmin className="border-t pt-4" />
       </CardContent>
     </Card>
   );

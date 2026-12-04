@@ -1019,13 +1019,38 @@ func DecodeRustdeskConfig(s string) (host, relay, api, key string, err error) {
 // clientServerSettings returns the ID server, relay, API URL and public key
 // that RustDesk clients use for this server.
 func (c *b2bCore) clientServerSettings(r *http.Request) clientdl.ServerSettings {
-	return ClientServerSettings(c.d.Config, r)
+	return ClientServerSettings(c.d, r)
 }
 
 // ClientServerSettings returns the ID server, relay, API URL and public key
-// that RustDesk clients use for this server: RDPANEL_PUBLIC_URL (or, unset,
-// the request's host), the relay public host and hbbs' public key file.
-func ClientServerSettings(cfg *config.Config, r *http.Request) clientdl.ServerSettings {
+// that RustDesk clients use for this server. The ID server and relay are the
+// client_servers panel settings (else RDPANEL_CLIENT_ID_SERVER /
+// RDPANEL_CLIENT_RELAY_SERVER) when set, else derived from
+// RDPANEL_PUBLIC_URL (or, unset, the request's host) and the relay public
+// host; the key is hbbs' public key file.
+func ClientServerSettings(d Deps, r *http.Request) clientdl.ServerSettings {
+	id, relay := d.rt().ClientServers(r.Context())
+	return deriveClientServers(d.Config, r, id, relay)
+}
+
+// autoClientServers is what clients get while the client_servers panel
+// settings are empty: the configured overrides, else the derived addresses.
+func autoClientServers(cfg *config.Config, r *http.Request) clientdl.ServerSettings {
+	var id, relay string
+	if cfg != nil {
+		if config.ValidHostPort(cfg.HBBS.ClientIDServer) {
+			id = cfg.HBBS.ClientIDServer
+		}
+		if config.ValidHostPort(cfg.HBBS.ClientRelayServer) {
+			relay = cfg.HBBS.ClientRelayServer
+		}
+	}
+	return deriveClientServers(cfg, r, id, relay)
+}
+
+// deriveClientServers builds the client settings; idOverride and
+// relayOverride ("" = derive) replace the ID server and relay.
+func deriveClientServers(cfg *config.Config, r *http.Request, idOverride, relayOverride string) clientdl.ServerSettings {
 	var publicKey string
 	if cfg != nil && cfg.HBBS.PublicKeyFile != "" {
 		if raw, err := os.ReadFile(cfg.HBBS.PublicKeyFile); err == nil {
@@ -1067,11 +1092,22 @@ func ClientServerSettings(cfg *config.Config, r *http.Request) clientdl.ServerSe
 	if idServer == "" {
 		idServer = "127.0.0.1"
 	}
+	if idOverride != "" {
+		idServer = idOverride
+	}
 
-	if cfg != nil && cfg.HBBS.RelayPublicHost != "" {
+	switch {
+	case relayOverride != "":
+		relayServer = relayOverride
+	case cfg != nil && cfg.HBBS.RelayPublicHost != "":
 		relayServer = cfg.HBBS.RelayPublicHost
-	} else {
+	default:
+		// hbbr next to hbbs: the client adds the relay port itself, so drop
+		// the ID server's port.
 		relayServer = idServer
+		if h, _, err := net.SplitHostPort(idServer); err == nil {
+			relayServer = h
+		}
 	}
 
 	return clientdl.ServerSettings{Host: idServer, Relay: relayServer, API: apiServer, Key: publicKey}

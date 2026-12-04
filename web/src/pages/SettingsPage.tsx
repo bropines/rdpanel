@@ -18,6 +18,7 @@ import { applyBrandTheme, readStoredBrandTheme, type BrandTheme } from "@/lib/br
 import { startOnboarding } from "@/lib/onboarding";
 import { displayName, useMe } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { isHostPort } from "@/lib/validate";
 import { EmailSettingsCard } from "@/pages/EmailSettingsCard";
 import { LDAPSettingsCard } from "@/pages/LDAPSettingsCard";
 
@@ -82,6 +83,8 @@ export const settingsSchema = z.object({
   update_check: z.boolean(),
   web_client_enabled: z.boolean(),
   web_client_admin_only: z.boolean(),
+  client_id_server: z.string().trim().refine((v) => !v || isHostPort(v), "settings.clientServers.invalid"),
+  client_relay_server: z.string().trim().refine((v) => !v || isHostPort(v), "settings.clientServers.invalid"),
   client_downloads_enabled: z.boolean(),
   client_downloads_version: z
     .string()
@@ -151,6 +154,8 @@ function toValues(s: PanelSettings): SettingsValues {
     update_check: s.update_check.enabled,
     web_client_enabled: s.web_client.enabled,
     web_client_admin_only: s.web_client.admin_only,
+    client_id_server: s.client_servers.id_server,
+    client_relay_server: s.client_servers.relay_server,
     client_downloads_enabled: s.client_downloads.enabled,
     client_downloads_version: s.client_downloads.version,
     sysinfo_presets: s.clients.sysinfo_presets,
@@ -197,6 +202,7 @@ export function toPatch(v: SettingsValues): PanelSettingsPatch {
     update_check: { enabled: v.update_check },
     web_client: { enabled: v.web_client_enabled, admin_only: v.web_client_admin_only },
     client_downloads: { enabled: v.client_downloads_enabled, version: v.client_downloads_version.trim() },
+    client_servers: { id_server: v.client_id_server.trim(), relay_server: v.client_relay_server.trim() },
     clients: { sysinfo_presets: v.sysinfo_presets },
     agents: {
       access_windows_enforce: v.access_windows_enforce,
@@ -484,6 +490,7 @@ export function SettingsPage() {
       // The web client and installer downloads follow these settings.
       void qc.invalidateQueries({ queryKey: ["webclient"] });
       void qc.invalidateQueries({ queryKey: ["clients"] });
+      void qc.invalidateQueries({ queryKey: ["server", "client-config"] });
       form.reset(toValues(s));
       toast.success(t("common.saved"));
     },
@@ -553,6 +560,41 @@ export function SettingsPage() {
             <Field label={t("settings.webClientUrl")} htmlFor="s-web_client_url" error={err("web_client_url")} hint={t("settings.webClientUrlHint")}>
               <Input id="s-web_client_url" placeholder="https://web.example.com" {...form.register("web_client_url")} />
             </Field>
+          </Section>
+          <Section title={t("settings.clientServers.title")} description={t("settings.clientServers.hint")}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field
+                label={t("settings.clientServers.idServer")}
+                htmlFor="s-client_id_server"
+                error={err("client_id_server")}
+                hint={t("settings.clientServers.auto", { value: q.data.client_servers.auto_id_server })}
+              >
+                <Input
+                  id="s-client_id_server"
+                  placeholder={q.data.client_servers.auto_id_server}
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  {...form.register("client_id_server")}
+                />
+              </Field>
+              <Field
+                label={t("settings.clientServers.relayServer")}
+                htmlFor="s-client_relay_server"
+                error={err("client_relay_server")}
+                hint={t("settings.clientServers.auto", { value: q.data.client_servers.auto_relay_server })}
+              >
+                <Input
+                  id="s-client_relay_server"
+                  placeholder={q.data.client_servers.auto_relay_server}
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  {...form.register("client_relay_server")}
+                />
+              </Field>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("settings.clientServers.env")} <span className="font-mono">RDPANEL_CLIENT_ID_SERVER</span>, <span className="font-mono">RDPANEL_CLIENT_RELAY_SERVER</span>
+            </p>
           </Section>
           <Section title={t("settings.rt.apiTitle")} description={t("settings.rt.note")}>
             <Field label={t("settings.rt.apiDocs")}>

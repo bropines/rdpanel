@@ -1207,6 +1207,15 @@
       "windowMax": "Longest access window, min",
       "windowMaxHint": "The longest window an agent may ask for. Up to 1440 (a day).",
       "windowDefaultTooLong": "Must not be longer than the longest window"
+    },
+    "clientServers": {
+      "title": "Addresses for clients",
+      "hint": "The ID server and relay that the config string, QR code, installers and share links give to RustDesk clients. Set them when hbbs is reached under another name than the panel, for example when the panel sits behind a reverse proxy. Leave empty for the automatic value. The panel itself keeps talking to hbbs as before, and the Relays tab is not changed.",
+      "idServer": "ID server for clients",
+      "relayServer": "Relay for clients",
+      "auto": "Empty: {{value}}",
+      "invalid": "Enter host or host:port, without http://",
+      "env": "Defaults until saved here:"
     }
   },
   "security": {

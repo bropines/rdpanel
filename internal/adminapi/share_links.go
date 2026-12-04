@@ -146,7 +146,7 @@ func (c *b2bCore) requireShare(next http.Handler) http.Handler {
 // shareBaseURL is the public base the links point to: RDPANEL_PUBLIC_URL, or
 // the request's own origin when it is unset.
 func (c *b2bCore) shareBaseURL(r *http.Request) string {
-	return strings.TrimRight(ClientServerSettings(c.d.Config, r).API, "/")
+	return strings.TrimRight(ClientServerSettings(c.d, r).API, "/")
 }
 
 func (c *b2bCore) newShareLinkDTO(r *http.Request, l *store.ServerShareLink) shareLinkDTO {

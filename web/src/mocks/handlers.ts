@@ -738,8 +738,8 @@ export const handlers = [
       version: db.panelSettings.client_downloads.version || "1.5.0",
       release_url: "https://github.com/rustdesk/rustdesk/releases/tag/1.5.0",
       published_at: "2026-09-30T16:11:03Z",
-      id_server: "desk.example.com",
-      relay_server: "desk.example.com",
+      id_server: mockClientServers().id,
+      relay_server: mockClientServers().relay,
       api_server: "https://desk.example.com",
       ...(db.panelSettings.install.public_script ? { install_script_base: "https://desk.example.com" } : {}),
       ...(db.clientOptions.ice_servers_in_install && db.clientOptions.ice_servers
@@ -1769,7 +1769,8 @@ export const handlers = [
   http.get(`${B}/server/client-config`, () => {
     const u = requireAdmin();
     if (u instanceof Response) return u;
-    return ok(db.clientConfig);
+    const cs = mockClientServers();
+    return ok({ ...db.clientConfig, id_server: cs.id, relay_server: cs.relay });
   }),
   http.get(`${B}/server/ip-blocker`, ({ request }) => {
     const u = requireAdmin();
@@ -1844,7 +1845,7 @@ export const handlers = [
   http.get(`${B}/settings`, () => {
     const u = requireAdmin();
     if (u instanceof Response) return u;
-    return ok(db.panelSettings);
+    return ok(mockPanelSettings());
   }),
   http.patch(`${B}/settings`, async ({ request }) => {
     const u = requireAdmin();
@@ -1859,6 +1860,7 @@ export const handlers = [
     if (b.update_check) Object.assign(s.update_check, b.update_check);
     if (b.web_client) Object.assign(s.web_client, b.web_client);
     if (b.client_downloads) Object.assign(s.client_downloads, b.client_downloads);
+    if (b.client_servers) Object.assign(s.client_servers, b.client_servers);
     if (b.monitoring) Object.assign(s.monitoring, b.monitoring);
     if (b.clients) Object.assign(s.clients, b.clients);
     if (b.agents) Object.assign(s.agents, b.agents);
@@ -1874,7 +1876,7 @@ export const handlers = [
     if (b.auth) Object.assign(s.auth, b.auth);
     if (b.retention) Object.assign(s.retention, b.retention);
     audit(u, "settings.update", "settings", Object.keys(b).join(","));
-    return ok(s);
+    return ok(mockPanelSettings());
   }),
   http.put(`${B}/settings/logo`, () => err(400, "validation_failed", "logo upload is not supported in mock mode")),
   http.delete(`${B}/settings/logo`, () => noContent()),
@@ -1998,4 +2000,17 @@ function ensureTags(bookId: number, names: string[]) {
       db.tags.push({ id: newId(), address_book_id: bookId, name: n, color_argb: 0xff9e9e9e, entry_count: 0 });
     }
   }
+}
+
+/** The ID server and relay handed to clients (the client_servers settings, else automatic). */
+function mockClientServers(): { id: string; relay: string } {
+  const s = db.panelSettings.client_servers;
+  const id = s.id_server || s.auto_id_server;
+  return { id, relay: s.relay_server || (s.id_server ? id.replace(/:\d+$/, "") : s.auto_relay_server) };
+}
+
+/** The settings as the server returns them: auto_relay_server follows the ID server. */
+function mockPanelSettings() {
+  const cs = db.panelSettings.client_servers;
+  return { ...db.panelSettings, client_servers: { ...cs, auto_relay_server: mockClientServers().id.replace(/:\d+$/, "") } };
 }

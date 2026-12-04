@@ -235,7 +235,7 @@ func (h *sharePublic) info(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusGone, "gone", "this link is no longer valid")
 		return
 	}
-	cs := ClientServerSettings(h.d.Config, r)
+	cs := ClientServerSettings(h.d, r)
 	cfg, _ := EncodeRustdeskConfig(cs.Host, cs.Relay, cs.API, cs.Key)
 	out := sharePublicInfoDTO{IDServer: cs.Host, RelayServer: cs.Relay, APIServer: cs.API, PublicKey: cs.Key,
 		ConfigString: cfg, Windows: []shareWindowsDTO{}, Assets: []clientdl.Asset{}}
@@ -299,7 +299,7 @@ func (h *sharePublic) windows(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusGone, "gone", "this link is no longer valid")
 		return
 	}
-	cs := ClientServerSettings(h.d.Config, r)
+	cs := ClientServerSettings(h.d, r)
 	name, err := clientdl.WindowsFileName(cs)
 	if cs.Key == "" || err != nil {
 		httpx.WriteError(w, http.StatusConflict, "no_server_key", "the installer cannot be set up for this server yet")

@@ -3,6 +3,7 @@ package adminapi
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -397,5 +398,84 @@ func TestResolveHostIP(t *testing.T) {
 	}
 	if res := resolveHostIP(ctx, "localhost:21117"); res != "127.0.0.1:21117" && res != "" {
 		t.Logf("localhost:21117 resolved to %q", res)
+	}
+}
+
+// TestClientServersOverride covers issue #44: hbbs under another name than the
+// panel. The ID server and relay handed to clients come from the panel
+// setting, else RDPANEL_CLIENT_ID_SERVER / RDPANEL_CLIENT_RELAY_SERVER, else
+// the public URL; the Relays tab (RelayPublicHost) is not involved.
+func TestClientServersOverride(t *testing.T) {
+	e := newB2Env(t, b2opts{})
+	admin, _ := e.as("root", store.RoleAdmin)
+	cfg := e.deps.Config
+
+	clientConfig := func(label string) (id, relay string) {
+		t.Helper()
+		code, m, _ := admin.do(http.MethodGet, "/server/client-config", nil)
+		want(t, label, code, 200, m)
+		id, _ = m["id_server"].(string)
+		relay, _ = m["relay_server"].(string)
+		host, rel, api, _, err := DecodeRustdeskConfig(m["config_string"].(string))
+		if err != nil || host != id || rel != relay || api != "http://panel.test" {
+			t.Fatalf("%s: config string (%q, %q, %q, %v) disagrees with (%q, %q)", label, host, rel, api, err, id, relay)
+		}
+		return id, relay
+	}
+	settings := func(label string) map[string]any {
+		t.Helper()
+		code, m, _ := admin.do(http.MethodGet, "/settings", nil)
+		want(t, label, code, 200, m)
+		return m["client_servers"].(map[string]any)
+	}
+
+	if id, relay := clientConfig("derived"); id != "panel.test" || relay != "panel.test" {
+		t.Fatalf("derived = %q, %q", id, relay)
+	}
+	if s := settings("derived settings"); s["id_server"] != "" || s["auto_id_server"] != "panel.test" || s["auto_relay_server"] != "panel.test" {
+		t.Fatalf("derived settings = %v", s)
+	}
+
+	// The environment: the relay follows the ID server's host, without its port.
+	cfg.HBBS.ClientIDServer = "rustdesk.example.com:21116"
+	if id, relay := clientConfig("env"); id != "rustdesk.example.com:21116" || relay != "rustdesk.example.com" {
+		t.Fatalf("env = %q, %q", id, relay)
+	}
+	if s := settings("env settings"); s["id_server"] != "" || s["auto_id_server"] != "rustdesk.example.com:21116" || s["auto_relay_server"] != "rustdesk.example.com" {
+		t.Fatalf("env settings = %v", s)
+	}
+	cfg.HBBS.RelayPublicHost = "relay.example.com"
+	if _, relay := clientConfig("relay public host"); relay != "relay.example.com" {
+		t.Fatalf("relay public host: relay = %q", relay)
+	}
+
+	// The panel setting wins over the environment.
+	for _, bad := range []string{"https://rustdesk.example.com", "rustdesk.example.com/x", "host:99999", "a b", "user@host"} {
+		code, m, _ := admin.do(http.MethodPatch, "/settings", map[string]any{"client_servers": map[string]any{"id_server": bad}})
+		if code != http.StatusBadRequest {
+			t.Fatalf("id_server %q: %d %v", bad, code, m)
+		}
+	}
+	code, m, _ := admin.do(http.MethodPatch, "/settings", map[string]any{"client_servers": map[string]any{"id_server": " hbbs.example.net ", "relay_server": "hbbr.example.net:21117"}})
+	want(t, "save client servers", code, 200, m)
+	if s := m["client_servers"].(map[string]any); s["id_server"] != "hbbs.example.net" || s["relay_server"] != "hbbr.example.net:21117" {
+		t.Fatalf("saved = %v", s)
+	}
+	if s := settings("panel id only"); s["auto_relay_server"] != "relay.example.com" {
+		t.Fatalf("auto relay with RelayPublicHost = %v", s)
+	}
+	if id, relay := clientConfig("panel setting"); id != "hbbs.example.net" || relay != "hbbr.example.net:21117" {
+		t.Fatalf("panel setting = %q, %q", id, relay)
+	}
+	cs := ClientServerSettings(e.deps, httptest.NewRequest(http.MethodGet, "/", nil))
+	if cs.Host != "hbbs.example.net" || cs.Relay != "hbbr.example.net:21117" {
+		t.Fatalf("ClientServerSettings = %+v", cs)
+	}
+
+	// Clearing it falls back to the environment.
+	code, m, _ = admin.do(http.MethodPatch, "/settings", map[string]any{"client_servers": map[string]any{"id_server": "", "relay_server": ""}})
+	want(t, "clear client servers", code, 200, m)
+	if id, relay := clientConfig("cleared"); id != "rustdesk.example.com:21116" || relay != "relay.example.com" {
+		t.Fatalf("cleared = %q, %q", id, relay)
 	}
 }

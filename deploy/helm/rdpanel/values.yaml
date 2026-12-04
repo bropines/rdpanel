@@ -81,6 +81,14 @@ panel:
   # from another (e.g. internal-only) host than publicURL; OIDC panel logins hand
   # off there. Empty = publicURL. See docs/deploy.md "Split hosts".
   adminURL: ""
+  # -- RDPANEL_CLIENT_ID_SERVER. ID server (host[:port]) handed to RustDesk clients
+  # (config string, QR code, installers, share links) when hbbs is reached under
+  # another name than publicURL, e.g. the panel behind a separate reverse proxy.
+  # Display only. Empty = the host of publicURL. Settings -> General overrides it.
+  clientIdServer: ""
+  # -- RDPANEL_CLIENT_RELAY_SERVER. Relay (host[:port]) handed to RustDesk clients.
+  # Display only (the Relays tab is not changed). Empty = the client ID server's host.
+  clientRelayServer: ""
   # -- RDPANEL_DATA_DIR. Panel data dir inside the data volume (container contract: /data/panel).
   dataDir: /data/panel
   # -- RDPANEL_HBBS_PUBLIC_KEY_FILE. hbbs writes its key pair into /data.
