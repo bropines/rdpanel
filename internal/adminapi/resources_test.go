@@ -377,7 +377,7 @@ func TestDeviceExportCSV(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(recs) != 2 || strings.Join(recs[0], ",") != "rustdesk_id,alias,hostname,os,client_version,owner,group,online,last_seen_at,last_seen_ip,note" {
+	if len(recs) != 2 || strings.Join(recs[0], ",") != "rustdesk_id,alias,hostname,os,client_version,owner,group,online,last_seen_at,last_seen_ip,note,os_username,cpu,memory,strategy,sysinfo_at" {
 		t.Fatalf("csv: %v", recs)
 	}
 	if recs[1][0] != "200" || recs[1][1] != "'@sum" || recs[1][7] != "true" {

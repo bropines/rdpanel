@@ -63,6 +63,7 @@ type deviceAccessDTO struct {
 	NotRegistered     bool                   `json:"not_registered"`
 	LastSeenAt        *time.Time             `json:"last_seen_at"`
 	LastSeenIP        *string                `json:"last_seen_ip"`
+	SysinfoAt         *time.Time             `json:"sysinfo_at"`
 	Cause             string                 `json:"cause"`
 	Rule              *string                `json:"rule"`
 	Role              *string                `json:"role"`
@@ -145,7 +146,7 @@ func (a *resources) handleMyAccess(w http.ResponseWriter, r *http.Request) {
 			OSFamily: dd.OSFamily, OSUsername: dd.OSUsername, ClientVersion: dd.ClientVersion, CPU: dd.CPU,
 			Memory: dd.Memory, Owner: dd.Owner, DeviceGroup: dd.DeviceGroup, Strategy: dd.Strategy, Online: dd.Online,
 			OnlineSince: dd.OnlineSince, NotRegistered: dd.NotRegistered, LastSeenAt: dd.LastSeenAt,
-			LastSeenIP: dd.LastSeenIP, Cause: x.dec.Cause, Capabilities: newControlCapabilities(x.role),
+			LastSeenIP: dd.LastSeenIP, SysinfoAt: dd.SysinfoAt, Cause: x.dec.Cause, Capabilities: newControlCapabilities(x.role),
 			Tags: []string{}, Books: []bookRefDTO{}}
 		if x.dec.Rule != "" {
 			o.Rule = &x.dec.Rule

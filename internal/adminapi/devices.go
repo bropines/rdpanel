@@ -301,13 +301,14 @@ func (a *resources) handleExportDevices(w http.ResponseWriter, r *http.Request) 
 	h.Set("X-Content-Type-Options", "nosniff")
 	cw := csv.NewWriter(w)
 	_ = cw.Write([]string{"rustdesk_id", "alias", "hostname", "os", "client_version", "owner", "group", "online",
-		"last_seen_at", "last_seen_ip", "note"})
+		"last_seen_at", "last_seen_ip", "note", "os_username", "cpu", "memory", "strategy", "sysinfo_at"})
 	rc := http.NewResponseController(w)
 	n := 0
 	err := a.d.Store.Devices.SearchEach(ctx, p, func(d *store.Device) error {
 		online, _ := a.presenceOf(d, now)
 		rec := []string{d.RustdeskID, d.Alias, d.Hostname, d.OS, d.ClientVersion, d.OwnerUsername, d.DeviceGroupName,
-			strconv.FormatBool(online), fmtTime(d.LastSeenAt), d.LastSeenIP, d.Note}
+			strconv.FormatBool(online), fmtTime(d.LastSeenAt), d.LastSeenIP, d.Note, d.OSUsername, d.CPU, d.Memory,
+			d.StrategyName, fmtTime(d.SysinfoAt)}
 		for i := range rec {
 			rec[i] = csvSafe(rec[i])
 		}

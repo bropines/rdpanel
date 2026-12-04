@@ -4340,6 +4340,11 @@ export interface components {
             last_seen_at?: string | null;
             last_seen_ip?: string | null;
             /**
+             * Format: date-time
+             * @description When the client last sent its system information (CPU
+             */
+            sysinfo_at?: string | null;
+            /**
              * @description Why the connection is allowed: I am an admin, I own the device (or share its owner's group), a connection rule allows it, or no rule is enabled at all.
              * @enum {string}
              */
@@ -7947,7 +7952,8 @@ export interface operations {
         responses: {
             /**
              * @description `Content-Disposition: attachment; filename="devices-<date>.csv"`. Columns:
-             *     rustdesk_id,alias,hostname,os,client_version,owner,group,online,last_seen_at,last_seen_ip,note.
+             *     rustdesk_id,alias,hostname,os,client_version,owner,group,online,last_seen_at,last_seen_ip,note,
+             *     os_username,cpu,memory,strategy,sysinfo_at (the last five since 0.22.1; new columns are appended).
              *     Cells starting with `= + - @` are prefixed with `'` (CSV injection).
              */
             200: {

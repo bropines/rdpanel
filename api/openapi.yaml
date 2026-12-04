@@ -1485,7 +1485,8 @@ paths:
         "200":
           description: |
             `Content-Disposition: attachment; filename="devices-<date>.csv"`. Columns:
-            rustdesk_id,alias,hostname,os,client_version,owner,group,online,last_seen_at,last_seen_ip,note.
+            rustdesk_id,alias,hostname,os,client_version,owner,group,online,last_seen_at,last_seen_ip,note,
+            os_username,cpu,memory,strategy,sysinfo_at (the last five since 0.22.1; new columns are appended).
             Cells starting with `= + - @` are prefixed with `'` (CSV injection).
           content:
             text/csv: { schema: { type: string } }
@@ -5846,6 +5847,7 @@ components:
         not_registered: { type: boolean, description: As in Device. }
         last_seen_at: { type: [string, "null"], format: date-time }
         last_seen_ip: { type: [string, "null"] }
+        sysinfo_at: { type: [string, "null"], format: date-time, description: When the client last sent its system information (CPU, memory, OS). }
         cause:
           type: string
           enum: [admin, owner, rule, no_rules]
