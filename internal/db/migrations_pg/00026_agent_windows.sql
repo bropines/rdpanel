@@ -7,8 +7,8 @@
 --    set to the closing time when an admin closes the window early).
 
 -- +goose Up
-ALTER TABLE users ADD COLUMN access_windows INTEGER NOT NULL DEFAULT 0 CHECK (access_windows IN (0, 1));
-ALTER TABLE approvals ADD COLUMN window_seconds INTEGER NOT NULL DEFAULT 900 CHECK (window_seconds BETWEEN 60 AND 3600);
+ALTER TABLE users ADD COLUMN access_windows BIGINT NOT NULL DEFAULT 0 CHECK (access_windows IN (0, 1));
+ALTER TABLE approvals ADD COLUMN window_seconds BIGINT NOT NULL DEFAULT 900 CHECK (window_seconds BETWEEN 60 AND 3600);
 ALTER TABLE approvals ADD COLUMN window_until BIGINT NULL;
 CREATE INDEX ix_approvals_window ON approvals (requester_user_id, window_until);
 

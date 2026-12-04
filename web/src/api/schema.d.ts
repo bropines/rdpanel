@@ -4514,7 +4514,7 @@ export interface components {
             totp_required?: boolean;
             /** @description Mark the address verified or unverified (unverified also turns e-mail 2FA off). */
             email_verified?: boolean;
-            /** @description Service accounts only (422 otherwise): turn access-window mode on or off. */
+            /** @description Service accounts only (400 otherwise): turn access-window mode on or off. */
             access_windows?: boolean;
         };
         PasswordReset: {
