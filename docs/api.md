@@ -126,7 +126,10 @@ in RustDesk clients (it appears among their shared address books as
   `passkey`: `POST /me/security/step-up/passkey` returns a ceremony, run
   `navigator.credentials.get()` and pass `{ceremony_id, credential}`. Without one the answer
   is 401 `reauth_required`. API tokens cannot confirm, so scripts and agents cannot share
-  a personal book.
+  a personal book, unless an admin turns on **Settings → Personal book sharing by API
+  token** (`agents.personal_share_api_tokens`, off by default): then the owner's own
+  write API token shares without a confirmation (still read-only, still owner only), and
+  the audit records `confirmed_with: "api_token"` with the token prefix.
 - Deleting the tag deletes its shares: a share never widens to the whole book.
 - Recorded in the admin audit log as `address_book.share.create` with `personal`,
   `confirmed_with` and the tag.

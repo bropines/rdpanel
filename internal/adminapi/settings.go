@@ -172,7 +172,8 @@ type monitoringSettings struct {
 }
 
 type agentsSettings struct {
-	AccessWindowsEnforce bool `json:"access_windows_enforce"`
+	AccessWindowsEnforce   bool `json:"access_windows_enforce"`
+	PersonalShareAPITokens bool `json:"personal_share_api_tokens"`
 }
 
 type clientsSettings struct {
@@ -336,6 +337,7 @@ func (a *resources) loadSettings(ctx context.Context) (panelSettingsDTO, error) 
 	s.Monitoring.MetricsPerDevice = rt.MetricsPerDevice(ctx)
 	s.Clients.SysinfoPresets = rt.SysinfoPresets(ctx)
 	s.Agents.AccessWindowsEnforce = rt.AgentWindowsEnforced(ctx)
+	s.Agents.PersonalShareAPITokens = rt.PersonalShareAPITokens(ctx)
 	s.Logging.Level = rt.LogLevel(ctx)
 	s.Install.PublicScript, e = store.GetOr(ctx, st, SettingInstallPublicScript, false)
 	errs(e)
@@ -418,7 +420,8 @@ type panelSettingsPatch struct {
 		SysinfoPresets *bool `json:"sysinfo_presets"`
 	} `json:"clients"`
 	Agents *struct {
-		AccessWindowsEnforce *bool `json:"access_windows_enforce"`
+		AccessWindowsEnforce   *bool `json:"access_windows_enforce"`
+		PersonalShareAPITokens *bool `json:"personal_share_api_tokens"`
 	} `json:"agents"`
 	Logging *struct {
 		Level *string `json:"level"`
@@ -638,6 +641,9 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 	}
 	if p := in.Agents; p != nil && p.AccessWindowsEnforce != nil {
 		set[runtimecfg.KeyAgentWindowsEnforce] = *p.AccessWindowsEnforce
+	}
+	if p := in.Agents; p != nil && p.PersonalShareAPITokens != nil {
+		set[runtimecfg.KeyPersonalShareAPITokens] = *p.PersonalShareAPITokens
 	}
 	if p := in.Logging; p != nil && p.Level != nil {
 		l := strings.ToLower(strings.TrimSpace(*p.Level))

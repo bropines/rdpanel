@@ -639,3 +639,59 @@ func TestEntriesFilterBulkAndFromDevices(t *testing.T) {
 		t.Fatalf("entry_count: %v", m)
 	}
 }
+
+// TestSharePersonalBookAPIToken: the owner's write API token shares the
+// personal book without a step-up only while agents.personal_share_api_tokens
+// is on; someone else's token never can.
+func TestSharePersonalBookAPIToken(t *testing.T) {
+	f := newShareFixture(t)
+	e := f.e
+	personal, err := e.st.AddressBooks.EnsurePersonal(e.ctx, f.au.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pb := "/address-books/" + strconv.FormatInt(personal.ID, 10)
+	aliceTok, _ := f.alice.mint("agent", "write", nil)
+	bobTok, _ := f.bob.mint("agent", "write", nil)
+
+	// The token tags an entry in the owner's book (ordinary owner rights).
+	code, m := e.bearer(http.MethodPost, pb+"/entries", aliceTok, map[string]any{"rustdesk_id": "200000001", "tags": []string{"rdmcp-agent"}})
+	want(t, "token adds entry", code, 201, m)
+	_, m = e.bearer(http.MethodGet, pb+"/tags", aliceTok, nil)
+	tags := b2bItems(m)
+	if len(tags) != 1 {
+		t.Fatalf("tags: %v", m)
+	}
+	body := map[string]any{"grantee_type": "user", "grantee_id": f.bu.ID, "permission": "read", "tag_id": b2bNum(tags[0]["id"])}
+
+	code, m = e.bearer(http.MethodPost, pb+"/shares", aliceTok, body)
+	wantErr(t, "token while off", code, 401, m, "reauth_required")
+
+	code, m, _ = f.admin.do(http.MethodPatch, "/settings", map[string]any{"agents": map[string]any{"personal_share_api_tokens": true}})
+	if code != 200 || m["agents"].(map[string]any)["personal_share_api_tokens"] != true {
+		t.Fatalf("enable: %d %v", code, m)
+	}
+	code, m = e.bearer(http.MethodPost, pb+"/shares", bobTok, body)
+	wantErr(t, "someone else's token", code, 404, m, "not_found")
+	code, m = e.bearer(http.MethodPost, pb+"/shares", aliceTok, map[string]any{"grantee_type": "user", "grantee_id": f.bu.ID, "permission": "full"})
+	wantErr(t, "token asks full", code, 409, m, "personal_book")
+	code, m = e.bearer(http.MethodPost, pb+"/shares", aliceTok, body)
+	want(t, "token shares", code, 201, m)
+	// The cookie session still needs the step-up.
+	code, m, _ = f.alice.do(http.MethodPost, pb+"/shares", map[string]any{"grantee_type": "group", "grantee_id": f.groupID, "permission": "read"})
+	wantErr(t, "session without step-up", code, 401, m, "reauth_required")
+
+	ev, err := e.st.AdminAudit.List(e.ctx, store.AuditFilter{ActionPrefix: "address_book.share.create", Limit: 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, a := range ev {
+		if a.Details["confirmed_with"] == "api_token" && a.Details["api_token_prefix"] != nil {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("no audit record of the token share: %+v", ev)
+	}
+}

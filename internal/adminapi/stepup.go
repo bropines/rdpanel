@@ -69,7 +69,7 @@ func (c *authCore) stepUp(w http.ResponseWriter, r *http.Request, req stepUpRequ
 	s := CurrentSession(ctx)
 	// An API token is not a person at the keyboard: grants need the browser session.
 	if s == nil || s.MFAPending || s.Token == nil || s.APIToken != nil {
-		httpx.WriteError(w, http.StatusUnauthorized, "reauth_required", "sign in with a browser session to confirm")
+		httpx.WriteError(w, http.StatusUnauthorized, "reauth_required", "sign in with a browser session to confirm (an admin may allow API tokens: agents.personal_share_api_tokens)")
 		return false
 	}
 	if req.Passkey != nil {

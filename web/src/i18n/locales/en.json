@@ -1199,7 +1199,9 @@
       "telegramTestSent": "Test message sent",
       "telegramSaveFirst": "Save the settings first",
       "accessWindows": "Agent access windows",
-      "accessWindowsHint": "Service accounts with access windows on may connect to a device only within a window that a consumed approval opened (15 minutes by default). Every connection needs one, reading too. Applies at once."
+      "accessWindowsHint": "Service accounts with access windows on may connect to a device only within a window that a consumed approval opened (15 minutes by default). Every connection needs one, reading too. Applies at once.",
+      "personalShareTokens": "Personal book sharing by API token",
+      "personalShareTokensHint": "The owner's write API token may share the owner's personal address book (read-only) without confirming with the password, 2FA or a passkey, so an agent holding that token can do it. Each share is audited. Applies at once."
     }
   },
   "security": {

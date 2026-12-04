@@ -1885,8 +1885,10 @@ export interface paths {
          *     `passkey` (from `POST /me/security/step-up/passkey`): 401 `reauth_required`
          *     without one, `reauth_failed` / `passkey_failed` when it is wrong. An account
          *     with none of them (OIDC only) confirms by a sign-in within 10 minutes.
-         *     API tokens cannot confirm. Deleting the tag deletes the share. Audited
-         *     with how it was confirmed.
+         *     API tokens cannot confirm, unless the panel setting
+         *     `agents.personal_share_api_tokens` is on: then the owner's write API token
+         *     shares without a confirmation. Deleting the tag deletes the share. Audited
+         *     with how it was confirmed (`confirmed_with`).
          */
         post: operations["createAddressBookShare"];
         delete?: never;
@@ -5646,6 +5648,8 @@ export interface components {
             agents: {
                 /** @description Enforce access windows for the service accounts that have access_windows on (default off). Applies immediately, without a restart. */
                 access_windows_enforce: boolean;
+                /** @description Let a write API token of a personal address book's owner share that book (read-only) without the password, 2FA or passkey confirmation, so an agent with the owner's token can do it (default off). Audited as confirmed_with api_token. */
+                personal_share_api_tokens: boolean;
             };
             logging: {
                 /**
@@ -5747,6 +5751,7 @@ export interface components {
             };
             agents?: {
                 access_windows_enforce?: boolean;
+                personal_share_api_tokens?: boolean;
             };
             logging?: {
                 /** @enum {string} */

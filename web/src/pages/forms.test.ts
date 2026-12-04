@@ -222,6 +222,7 @@ describe("panel settings form", () => {
     client_downloads_version: " 1.4.6 ",
     sysinfo_presets: false,
     access_windows_enforce: false,
+    personal_share_api_tokens: false,
     metrics_per_device: true,
     log_level: "debug",
     webhook_url: " https://hooks.example.com/x?token=1 ",

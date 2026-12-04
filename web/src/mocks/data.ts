@@ -611,7 +611,7 @@ export const panelSettings: S["PanelSettings"] = {
   telegram: { chat_id: "", has_token: false },
   monitoring: { metrics_per_device: false },
   clients: { sysinfo_presets: true },
-  agents: { access_windows_enforce: false },
+  agents: { access_windows_enforce: false, personal_share_api_tokens: false },
   logging: { level: "info" },
   auth: {
     password_login_enabled: true,

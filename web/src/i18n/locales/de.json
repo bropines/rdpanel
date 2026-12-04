@@ -1199,7 +1199,9 @@
       "telegramTestSent": "Testnachricht gesendet",
       "telegramSaveFirst": "Speichern Sie zuerst die Einstellungen",
       "accessWindows": "Zugriffsfenster für Agenten",
-      "accessWindowsHint": "Dienstkonten mit Zugriffsfenstern verbinden sich nur innerhalb eines Fensters, das eine verwendete Freigabe geöffnet hat (standardmäßig 15 Minuten). Jede Verbindung braucht eines, auch Lesezugriffe. Gilt sofort."
+      "accessWindowsHint": "Dienstkonten mit Zugriffsfenstern verbinden sich nur innerhalb eines Fensters, das eine verwendete Freigabe geöffnet hat (standardmäßig 15 Minuten). Jede Verbindung braucht eines, auch Lesezugriffe. Gilt sofort.",
+      "personalShareTokens": "Persönliches Adressbuch per API-Token freigeben",
+      "personalShareTokensHint": "Ein API-Token mit Schreibrecht des Besitzers darf dessen persönliches Adressbuch (nur lesen) ohne Bestätigung per Passwort, 2FA oder Passkey freigeben, sodass ein Agent mit diesem Token es tun kann. Jede Freigabe wird protokolliert. Gilt sofort."
     }
   },
   "security": {

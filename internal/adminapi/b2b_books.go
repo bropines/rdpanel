@@ -513,6 +513,9 @@ func (c *b2bCore) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 	}
 	// A personal book is shared by its owner only, read-only, and only after
 	// the owner confirms with a passkey, the password or a verification code.
+	// With agents.personal_share_api_tokens on, the owner's own write API
+	// token (an agent acting for the owner) needs no confirmation.
+	confirmedWith := req.stepUpRequest.method()
 	if a.book.IsPersonal {
 		if a.book.OwnerUserID != a.user.ID {
 			personalBook(w, "only the owner can share a personal address book")
@@ -522,7 +525,9 @@ func (c *b2bCore) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 			personalBook(w, "personal address books are shared read-only")
 			return
 		}
-		if !c.stepUp(w, r, req.stepUpRequest) {
+		if s := CurrentSession(ctx); s != nil && s.APIToken != nil && c.d.rt().PersonalShareAPITokens(ctx) {
+			confirmedWith = "api_token"
+		} else if !c.stepUp(w, r, req.stepUpRequest) {
 			return
 		}
 	}
@@ -538,7 +543,10 @@ func (c *b2bCore) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 	details := map[string]any{"share_id": s.ID, "grantee_type": req.GranteeType, "grantee_id": req.GranteeID,
 		"permission": perm.String()}
 	if a.book.IsPersonal {
-		details["personal"], details["confirmed_with"] = true, req.stepUpRequest.method()
+		details["personal"], details["confirmed_with"] = true, confirmedWith
+		if s := CurrentSession(ctx); s != nil && s.APIToken != nil {
+			details["api_token_prefix"] = s.APIToken.Prefix
+		}
 		if tagID != nil {
 			details["tag_id"], details["tag"] = *tagID, s.TagName
 		}

@@ -33,6 +33,9 @@ const (
 	// KeyAgentWindowsEnforce turns agent access windows on for the service
 	// accounts that have access_windows set (default off, no env).
 	KeyAgentWindowsEnforce = "agents.access_windows_enforce"
+	// KeyPersonalShareAPITokens lets the owner's write API token share the
+	// owner's personal address book without a step-up (default off, no env).
+	KeyPersonalShareAPITokens = "agents.personal_share_api_tokens"
 )
 
 // Webhook is the stored webhook setting. SecretEnc is sealed with
@@ -138,6 +141,12 @@ func (r *Runtime) ClientDownloads(ctx context.Context) (enabled bool, version st
 // AgentWindowsEnforced reports whether agent access windows apply.
 func (r *Runtime) AgentWindowsEnforced(ctx context.Context) bool {
 	return get(ctx, r, KeyAgentWindowsEnforce, false, nil)
+}
+
+// PersonalShareAPITokens reports whether a write API token of the owner may
+// share the owner's personal address book without a step-up confirmation.
+func (r *Runtime) PersonalShareAPITokens(ctx context.Context) bool {
+	return get(ctx, r, KeyPersonalShareAPITokens, false, nil)
 }
 
 // MetricsPerDevice reports whether /metrics exports one series per device.

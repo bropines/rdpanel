@@ -1172,7 +1172,9 @@
       "telegramTestSent": "测试消息已发送",
       "telegramSaveFirst": "请先保存设置",
       "accessWindows": "代理访问窗口",
-      "accessWindowsHint": "启用访问窗口的服务账号只能在已使用的审批所打开的窗口内连接设备（默认 15 分钟）。每次连接都需要窗口，读取也不例外。立即生效。"
+      "accessWindowsHint": "启用访问窗口的服务账号只能在已使用的审批所打开的窗口内连接设备（默认 15 分钟）。每次连接都需要窗口，读取也不例外。立即生效。",
+      "personalShareTokens": "允许通过 API 令牌共享个人地址簿",
+      "personalShareTokensHint": "所有者具有写权限的 API 令牌可以共享其个人地址簿（只读），无需用密码、两步验证或通行密钥确认，持有该令牌的代理即可完成。每次共享都会记入审计。立即生效。"
     }
   },
   "security": {
