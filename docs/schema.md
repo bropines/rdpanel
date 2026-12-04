@@ -23,6 +23,7 @@ automatically on start (`rdpanel serve`, `rdpanel user ...`).
 | `00020_strategy_no_seeded_default.sql` | data only: the untouched seeded "Standard Office" strategy is no longer the default (no strategy is pushed until an admin assigns one) |
 | `00022_server_share_links.sql` | server_share_links, user_groups.can_share_links ([share-links.md](share-links.md)) |
 | `00027_personal_book_shares.sql` | address_book_shares.tag_id (personal books shared by tag, [api.md](api.md#sharing-a-personal-address-book)) |
+| `00028_longer_windows.sql` | approvals.window_seconds up to 86400 (access windows up to a day) |
 
 Later streams add new numbered files; never edit an applied migration.
 

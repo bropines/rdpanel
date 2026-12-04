@@ -170,7 +170,8 @@ by a tag, read-only ([api.md](api.md#sharing-a-personal-address-book)). The agen
 share a personal book with its own token; with **Settings → Personal book sharing by API
 token** on, an agent given the owner's write token can tag the entries and share them itself.
 With [access windows](acl-policy.md#access-windows) it may connect only to devices an
-approval covers, for 15 minutes by default.
+approval covers, for 15 minutes by default (Settings → General sets the default and the
+longest window, up to a day).
 
 ## Tips for agents and humans
 

@@ -268,8 +268,11 @@ window mode connects to a device only while an approval a person gave covers it.
 - **In window mode every connection of the agent needs an approval, reading included**:
   hbbs sees a connection, not what the agent will do with it.
 - A window opens when the agent consumes an approval (`POST /approvals/{id}/consume`) and
-  covers that approval's `targets`, any of them, for `window_seconds`: **15 minutes by
-  default** (60-3600 s, set in `POST /approvals`). For reading without an action to approve,
+  covers that approval's `targets`, any of them, for `window_seconds` (set in
+  `POST /approvals`). Without it the window lasts **15 minutes by default**, and the agent
+  may ask for up to 60 minutes; both are panel settings (Settings → General → **Default
+  access window** and **Longest access window**, `agents.access_window_default_minutes` and
+  `agents.access_window_max_minutes`, 1-1440 minutes). For reading without an action to approve,
   the agent asks for an approval with level `read` for the devices it wants to read.
 - Windows only narrow: the rules and the control role decide first, and a window never
   allows what they deny.

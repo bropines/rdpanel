@@ -469,4 +469,28 @@ func TestAccessWindowsAPI(t *testing.T) {
 	if d := access(); d["window_until"] != nil {
 		t.Fatalf("access after close: %v", d)
 	}
+	// The panel settings choose the default window and the longest one.
+	body = map[string]any{"summary": "long window", "level": "read", "targets": []string{"111222333"},
+		"targets_sha256": TargetsSHA256([]string{"111222333"}), "args_sha256": hexSum(`{"window":"long"}`), "window_seconds": 7200}
+	if code, m := a.e.bearer(http.MethodPost, "/approvals", a.agent, body); code != http.StatusBadRequest {
+		t.Fatalf("2 h window over the default cap: %d %v", code, m)
+	}
+	if code, m, _ := a.admin.do(http.MethodPatch, "/settings", map[string]any{"agents": map[string]any{"access_window_default_minutes": 90}}); code != http.StatusBadRequest {
+		t.Fatalf("default over max: %d %v", code, m)
+	}
+	if code, m, _ := a.admin.do(http.MethodPatch, "/settings", map[string]any{"agents": map[string]any{"access_window_max_minutes": 1441}}); code != http.StatusBadRequest {
+		t.Fatalf("max over a day: %d %v", code, m)
+	}
+	code, m, _ = a.admin.do(http.MethodPatch, "/settings", map[string]any{"agents": map[string]any{"access_window_default_minutes": 120, "access_window_max_minutes": 480}})
+	if ag, _ := m["agents"].(map[string]any); code != 200 || ag["access_window_default_minutes"] != float64(120) || ag["access_window_max_minutes"] != float64(480) {
+		t.Fatalf("window settings: %d %v", code, m)
+	}
+	if code, m := a.e.bearer(http.MethodPost, "/approvals", a.agent, body); code != http.StatusCreated || m["window_seconds"] != float64(7200) {
+		t.Fatalf("2 h window: %d %v", code, m)
+	}
+	delete(body, "window_seconds")
+	body["args_sha256"] = hexSum(`{"window":"default"}`)
+	if code, m := a.e.bearer(http.MethodPost, "/approvals", a.agent, body); code != http.StatusCreated || m["window_seconds"] != float64(7200) {
+		t.Fatalf("default window: %d %v", code, m)
+	}
 }

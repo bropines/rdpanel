@@ -23,24 +23,29 @@ export function ApiTokenList({
   return (
     <ul className="divide-y rounded-md border text-sm">
       {tokens.map((tok) => (
-        <li key={tok.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+        <li key={tok.id} className="flex items-center gap-3 px-3 py-2.5">
           <KeyRound className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="min-w-0 truncate font-medium">{tok.name}</span>
-          <Mono className="text-xs text-muted-foreground">{tok.prefix}…</Mono>
-          <Badge variant={tok.scope === "write" ? "default" : "secondary"}>{t(`apiTokens.scope_${tok.scope}`)}</Badge>
-          {tok.expired && <Badge variant="destructive">{t("apiTokens.expired")}</Badge>}
-          <span className="flex-1" />
-          <span className="text-xs text-muted-foreground">
-            {t("apiTokens.created")} <RelativeTime iso={tok.created_at} />
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {t("apiTokens.lastUsed")} {tok.last_used_at ? <RelativeTime iso={tok.last_used_at} /> : t("apiTokens.never")}
-            {tok.last_used_ip ? ` (${tok.last_used_ip})` : ""}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {t("apiTokens.expires")} {tok.expires_at ? <RelativeTime iso={tok.expires_at} /> : t("apiTokens.noExpiry")}
-          </span>
-          {actions?.(tok)}
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="min-w-0 truncate font-medium">{tok.name}</span>
+              <Mono className="text-xs text-muted-foreground">{tok.prefix}…</Mono>
+              <Badge variant={tok.scope === "write" ? "default" : "secondary"}>{t(`apiTokens.scope_${tok.scope}`)}</Badge>
+              {tok.expired && <Badge variant="destructive">{t("apiTokens.expired")}</Badge>}
+            </div>
+            <div className="flex flex-col gap-0.5 text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:gap-x-1.5 sm:[&>span+span]:before:mr-1.5 sm:[&>span+span]:before:content-['·']">
+              <span>
+                {t("apiTokens.created")} <RelativeTime iso={tok.created_at} />
+              </span>
+              <span>
+                {t("apiTokens.lastUsed")} {tok.last_used_at ? <RelativeTime iso={tok.last_used_at} /> : t("apiTokens.never")}
+                {tok.last_used_ip ? ` (${tok.last_used_ip})` : ""}
+              </span>
+              <span>
+                {t("apiTokens.expires")} {tok.expires_at ? <RelativeTime iso={tok.expires_at} /> : t("apiTokens.noExpiry")}
+              </span>
+            </div>
+          </div>
+          {actions && <div className="flex shrink-0 items-center gap-1">{actions(tok)}</div>}
         </li>
       ))}
     </ul>

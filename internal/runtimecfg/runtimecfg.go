@@ -36,6 +36,11 @@ const (
 	// KeyPersonalShareAPITokens lets the owner's write API token share the
 	// owner's personal address book without a step-up (default off, no env).
 	KeyPersonalShareAPITokens = "agents.personal_share_api_tokens"
+	// KeyAgentWindowDefault / KeyAgentWindowMax: the access window length an
+	// approval gets when it asks for none, and the longest it may ask for
+	// (minutes, 1-1440; default 15 and 60, no env).
+	KeyAgentWindowDefault = "agents.access_window_default_minutes"
+	KeyAgentWindowMax     = "agents.access_window_max_minutes"
 )
 
 // Webhook is the stored webhook setting. SecretEnc is sealed with
@@ -147,6 +152,25 @@ func (r *Runtime) AgentWindowsEnforced(ctx context.Context) bool {
 // share the owner's personal address book without a step-up confirmation.
 func (r *Runtime) PersonalShareAPITokens(ctx context.Context) bool {
 	return get(ctx, r, KeyPersonalShareAPITokens, false, nil)
+}
+
+// Access window lengths in minutes (agents.access_window_*_minutes).
+const (
+	WindowMinutesMin     = 1
+	WindowMinutesMax     = 1440
+	WindowDefaultMinutes = 15
+	WindowMaxMinutes     = 60
+)
+
+// ValidWindowMinutes reports whether m is an allowed window length.
+func ValidWindowMinutes(m int) bool { return m >= WindowMinutesMin && m <= WindowMinutesMax }
+
+// AgentWindowMinutes returns the default and the longest access window, in
+// minutes; the default never exceeds the longest.
+func (r *Runtime) AgentWindowMinutes(ctx context.Context) (def, max int) {
+	def = get(ctx, r, KeyAgentWindowDefault, WindowDefaultMinutes, ValidWindowMinutes)
+	max = get(ctx, r, KeyAgentWindowMax, WindowMaxMinutes, ValidWindowMinutes)
+	return min(def, max), max
 }
 
 // MetricsPerDevice reports whether /metrics exports one series per device.

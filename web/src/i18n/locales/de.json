@@ -1201,7 +1201,12 @@
       "accessWindows": "Zugriffsfenster für Agenten",
       "accessWindowsHint": "Dienstkonten mit Zugriffsfenstern verbinden sich nur innerhalb eines Fensters, das eine verwendete Freigabe geöffnet hat (standardmäßig 15 Minuten). Jede Verbindung braucht eines, auch Lesezugriffe. Gilt sofort.",
       "personalShareTokens": "Persönliches Adressbuch per API-Token freigeben",
-      "personalShareTokensHint": "Ein API-Token mit Schreibrecht des Besitzers darf dessen persönliches Adressbuch (nur lesen) ohne Bestätigung per Passwort, 2FA oder Passkey freigeben, sodass ein Agent mit diesem Token es tun kann. Jede Freigabe wird protokolliert. Gilt sofort."
+      "personalShareTokensHint": "Ein API-Token mit Schreibrecht des Besitzers darf dessen persönliches Adressbuch (nur lesen) ohne Bestätigung per Passwort, 2FA oder Passkey freigeben, sodass ein Agent mit diesem Token es tun kann. Jede Freigabe wird protokolliert. Gilt sofort.",
+      "windowDefault": "Standard-Zugriffsfenster, Min.",
+      "windowDefaultHint": "Wie lange eine verwendete Freigabe Verbindungen erlaubt, wenn der Agent keine Länge angibt. 1–1440.",
+      "windowMax": "Längstes Zugriffsfenster, Min.",
+      "windowMaxHint": "Das längste Fenster, das ein Agent anfordern darf. Bis 1440 (ein Tag).",
+      "windowDefaultTooLong": "Darf nicht länger als das längste Fenster sein"
     }
   },
   "security": {

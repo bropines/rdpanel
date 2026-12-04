@@ -223,6 +223,8 @@ describe("panel settings form", () => {
     sysinfo_presets: false,
     access_windows_enforce: false,
     personal_share_api_tokens: false,
+    access_window_default_minutes: "15",
+    access_window_max_minutes: "60",
     metrics_per_device: true,
     log_level: "debug",
     webhook_url: " https://hooks.example.com/x?token=1 ",
@@ -284,6 +286,8 @@ describe("panel settings form", () => {
     expect(toPatch({ ...values, webhook_secret: " s3 " }).webhook).toEqual({ url: "https://hooks.example.com/x?token=1", secret: "s3" });
     expect(toPatch({ ...values, webhook_secret_clear: true }).webhook).toEqual({ url: "https://hooks.example.com/x?token=1", secret: null });
     expect(settingsSchema.safeParse({ ...values, client_downloads_version: "latest" }).success).toBe(false);
+    expect(settingsSchema.safeParse({ ...values, access_window_default_minutes: "90" }).success).toBe(false);
+    expect(settingsSchema.safeParse({ ...values, access_window_max_minutes: "1441" }).success).toBe(false);
     expect(p.share_links).toEqual({ enabled: true, page_title: "Connect to Acme", description: "Call IT" });
     expect(p.auth?.client_token_lifetime_hours).toBe(4380);
     expect(p.retention?.admin_audit_days).toBe(0);

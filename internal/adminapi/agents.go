@@ -248,11 +248,12 @@ func (a *agentsCore) handleCreateApproval(w http.ResponseWriter, r *http.Request
 			f["ttl_seconds"] = "must be between 60 and 3600"
 		}
 	}
-	window := store.DefaultWindowSeconds
+	defMin, maxMin := a.d.rt().AgentWindowMinutes(r.Context())
+	window := defMin * 60
 	if req.WindowSeconds != nil {
 		window = *req.WindowSeconds
-		if window < store.MinWindowSeconds || window > store.MaxWindowSeconds {
-			f["window_seconds"] = "must be between 60 and 3600"
+		if window < store.MinWindowSeconds || window > maxMin*60 {
+			f["window_seconds"] = "must be between 60 and " + strconv.Itoa(maxMin*60)
 		}
 	}
 	if len(f) > 0 {

@@ -90,6 +90,8 @@ export const settingsSchema = z.object({
   sysinfo_presets: z.boolean(),
   access_windows_enforce: z.boolean(),
   personal_share_api_tokens: z.boolean(),
+  access_window_default_minutes: int(1, 1440),
+  access_window_max_minutes: int(1, 1440),
   metrics_per_device: z.boolean(),
   log_level: z.enum(["debug", "info", "warn", "error"]),
   webhook_url: webhookUrl,
@@ -113,6 +115,12 @@ export const settingsSchema = z.object({
   admin_audit_days: int(0),
   punch_requests_days: int(0),
   agent_audit_days: int(0),
+}).superRefine((v, ctx) => {
+  const def = Number(v.access_window_default_minutes);
+  const max = Number(v.access_window_max_minutes);
+  if (def > 0 && max > 0 && def > max) {
+    ctx.addIssue({ code: "custom", path: ["access_window_default_minutes"], message: "settings.rt.windowDefaultTooLong" });
+  }
 });
 export type SettingsValues = z.infer<typeof settingsSchema>;
 
@@ -148,6 +156,8 @@ function toValues(s: PanelSettings): SettingsValues {
     sysinfo_presets: s.clients.sysinfo_presets,
     access_windows_enforce: s.agents.access_windows_enforce,
     personal_share_api_tokens: s.agents.personal_share_api_tokens,
+    access_window_default_minutes: String(s.agents.access_window_default_minutes),
+    access_window_max_minutes: String(s.agents.access_window_max_minutes),
     metrics_per_device: s.monitoring.metrics_per_device,
     log_level: s.logging.level,
     webhook_url: s.webhook.url,
@@ -188,7 +198,12 @@ export function toPatch(v: SettingsValues): PanelSettingsPatch {
     web_client: { enabled: v.web_client_enabled, admin_only: v.web_client_admin_only },
     client_downloads: { enabled: v.client_downloads_enabled, version: v.client_downloads_version.trim() },
     clients: { sysinfo_presets: v.sysinfo_presets },
-    agents: { access_windows_enforce: v.access_windows_enforce, personal_share_api_tokens: v.personal_share_api_tokens },
+    agents: {
+      access_windows_enforce: v.access_windows_enforce,
+      personal_share_api_tokens: v.personal_share_api_tokens,
+      access_window_default_minutes: Number(v.access_window_default_minutes),
+      access_window_max_minutes: Number(v.access_window_max_minutes),
+    },
     monitoring: { metrics_per_device: v.metrics_per_device },
     logging: { level: v.log_level },
     // The secret is write-only: sent only when typed in or removed.
@@ -630,6 +645,10 @@ export function SettingsPage() {
                 />
               }
             />
+            <div className="grid gap-4 sm:grid-cols-2">
+              {num("access_window_default_minutes", t("settings.rt.windowDefault"), t("settings.rt.windowDefaultHint"))}
+              {num("access_window_max_minutes", t("settings.rt.windowMax"), t("settings.rt.windowMaxHint"))}
+            </div>
             <SwitchRow
               id="s-personal_share_api_tokens"
               label={t("settings.rt.personalShareTokens")}

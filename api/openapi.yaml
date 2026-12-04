@@ -6443,7 +6443,7 @@ components:
         args_sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: The agent's hash of the exact call. }
         why: { type: array, maxItems: 20, items: { type: string, maxLength: 500 }, description: Which rules asked for the approval. }
         ttl_seconds: { type: integer, minimum: 60, maximum: 3600, default: 600 }
-        window_seconds: { type: integer, minimum: 60, maximum: 3600, default: 900, description: "Length of the access window that consuming opens for targets (docs/acl-policy.md#access-windows)." }
+        window_seconds: { type: integer, minimum: 60, maximum: 86400, description: "Length of the access window that consuming opens for targets (docs/acl-policy.md#access-windows). Default and upper bound are the panel settings agents.access_window_default_minutes (15) and agents.access_window_max_minutes (60); above the bound is 400." }
     ApprovalDecision:
       type: object
       required: [decision]
@@ -7240,10 +7240,12 @@ components:
             sysinfo_presets: { type: boolean, description: "Apply preset-* keys (owner, group, strategy, address book) from client sysinfo. Default RDPANEL_CLIENTS_SYSINFO_PRESETS." }
         agents:
           type: object
-          required: [access_windows_enforce, personal_share_api_tokens]
+          required: [access_windows_enforce, personal_share_api_tokens, access_window_default_minutes, access_window_max_minutes]
           properties:
             access_windows_enforce: { type: boolean, description: "Enforce access windows for the service accounts that have access_windows on (default off). Applies immediately, without a restart." }
             personal_share_api_tokens: { type: boolean, description: "Let a write API token of a personal address book's owner share that book (read-only) without the password, 2FA or passkey confirmation, so an agent with the owner's token can do it (default off). Audited as confirmed_with api_token." }
+            access_window_default_minutes: { type: integer, minimum: 1, maximum: 1440, description: "Access window length for an approval that asks for none (default 15). Not above access_window_max_minutes." }
+            access_window_max_minutes: { type: integer, minimum: 1, maximum: 1440, description: "Longest access window an approval may ask for with window_seconds (default 60)." }
         logging:
           type: object
           required: [level]
@@ -7363,6 +7365,8 @@ components:
           properties:
             access_windows_enforce: { type: boolean }
             personal_share_api_tokens: { type: boolean }
+            access_window_default_minutes: { type: integer, minimum: 1, maximum: 1440 }
+            access_window_max_minutes: { type: integer, minimum: 1, maximum: 1440 }
         logging:
           type: object
           additionalProperties: false

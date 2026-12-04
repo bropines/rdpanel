@@ -68,11 +68,13 @@ func (a *Approval) Effective(now time.Time) ApprovalStatus {
 }
 
 // Approvals is the approvals repository.
-// Access window lengths (approvals.window_seconds).
+// Access window lengths (approvals.window_seconds). The panel settings
+// agents.access_window_default_minutes / _max_minutes choose the default and
+// the cap within these bounds.
 const (
 	DefaultWindowSeconds = 900
 	MinWindowSeconds     = 60
-	MaxWindowSeconds     = 3600
+	MaxWindowSeconds     = 86400
 )
 
 type Approvals struct {

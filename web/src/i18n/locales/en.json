@@ -1201,7 +1201,12 @@
       "accessWindows": "Agent access windows",
       "accessWindowsHint": "Service accounts with access windows on may connect to a device only within a window that a consumed approval opened (15 minutes by default). Every connection needs one, reading too. Applies at once.",
       "personalShareTokens": "Personal book sharing by API token",
-      "personalShareTokensHint": "The owner's write API token may share the owner's personal address book (read-only) without confirming with the password, 2FA or a passkey, so an agent holding that token can do it. Each share is audited. Applies at once."
+      "personalShareTokensHint": "The owner's write API token may share the owner's personal address book (read-only) without confirming with the password, 2FA or a passkey, so an agent holding that token can do it. Each share is audited. Applies at once.",
+      "windowDefault": "Default access window, min",
+      "windowDefaultHint": "How long a consumed approval lets the agent connect when it asks for no length. 1–1440.",
+      "windowMax": "Longest access window, min",
+      "windowMaxHint": "The longest window an agent may ask for. Up to 1440 (a day).",
+      "windowDefaultTooLong": "Must not be longer than the longest window"
     }
   },
   "security": {

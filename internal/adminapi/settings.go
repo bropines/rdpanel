@@ -174,6 +174,8 @@ type monitoringSettings struct {
 type agentsSettings struct {
 	AccessWindowsEnforce   bool `json:"access_windows_enforce"`
 	PersonalShareAPITokens bool `json:"personal_share_api_tokens"`
+	WindowDefaultMinutes   int  `json:"access_window_default_minutes"`
+	WindowMaxMinutes       int  `json:"access_window_max_minutes"`
 }
 
 type clientsSettings struct {
@@ -338,6 +340,7 @@ func (a *resources) loadSettings(ctx context.Context) (panelSettingsDTO, error) 
 	s.Clients.SysinfoPresets = rt.SysinfoPresets(ctx)
 	s.Agents.AccessWindowsEnforce = rt.AgentWindowsEnforced(ctx)
 	s.Agents.PersonalShareAPITokens = rt.PersonalShareAPITokens(ctx)
+	s.Agents.WindowDefaultMinutes, s.Agents.WindowMaxMinutes = rt.AgentWindowMinutes(ctx)
 	s.Logging.Level = rt.LogLevel(ctx)
 	s.Install.PublicScript, e = store.GetOr(ctx, st, SettingInstallPublicScript, false)
 	errs(e)
@@ -422,6 +425,8 @@ type panelSettingsPatch struct {
 	Agents *struct {
 		AccessWindowsEnforce   *bool `json:"access_windows_enforce"`
 		PersonalShareAPITokens *bool `json:"personal_share_api_tokens"`
+		WindowDefaultMinutes   *int  `json:"access_window_default_minutes"`
+		WindowMaxMinutes       *int  `json:"access_window_max_minutes"`
 	} `json:"agents"`
 	Logging *struct {
 		Level *string `json:"level"`
@@ -644,6 +649,25 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 	}
 	if p := in.Agents; p != nil && p.PersonalShareAPITokens != nil {
 		set[runtimecfg.KeyPersonalShareAPITokens] = *p.PersonalShareAPITokens
+	}
+	if p := in.Agents; p != nil && (p.WindowDefaultMinutes != nil || p.WindowMaxMinutes != nil) {
+		def, mx := a.d.rt().AgentWindowMinutes(ctx)
+		bad := "must be between " + strconv.Itoa(runtimecfg.WindowMinutesMin) + " and " + strconv.Itoa(runtimecfg.WindowMinutesMax)
+		if v := p.WindowDefaultMinutes; v != nil {
+			if def = *v; !runtimecfg.ValidWindowMinutes(def) {
+				f["agents.access_window_default_minutes"] = bad
+			}
+			set[runtimecfg.KeyAgentWindowDefault] = def
+		}
+		if v := p.WindowMaxMinutes; v != nil {
+			if mx = *v; !runtimecfg.ValidWindowMinutes(mx) {
+				f["agents.access_window_max_minutes"] = bad
+			}
+			set[runtimecfg.KeyAgentWindowMax] = mx
+		}
+		if def > mx && f["agents.access_window_default_minutes"] == "" {
+			f["agents.access_window_default_minutes"] = "must not exceed the longest window"
+		}
 	}
 	if p := in.Logging; p != nil && p.Level != nil {
 		l := strings.ToLower(strings.TrimSpace(*p.Level))

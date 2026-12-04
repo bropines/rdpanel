@@ -4905,11 +4905,8 @@ export interface components {
             why?: string[];
             /** @default 600 */
             ttl_seconds: number;
-            /**
-             * @description Length of the access window that consuming opens for targets (docs/acl-policy.md#access-windows).
-             * @default 900
-             */
-            window_seconds: number;
+            /** @description Length of the access window that consuming opens for targets (docs/acl-policy.md#access-windows). Default and upper bound are the panel settings agents.access_window_default_minutes (15) and agents.access_window_max_minutes (60); above the bound is 400. */
+            window_seconds?: number;
         };
         ApprovalDecision: {
             /** @enum {string} */
@@ -5650,6 +5647,10 @@ export interface components {
                 access_windows_enforce: boolean;
                 /** @description Let a write API token of a personal address book's owner share that book (read-only) without the password, 2FA or passkey confirmation, so an agent with the owner's token can do it (default off). Audited as confirmed_with api_token. */
                 personal_share_api_tokens: boolean;
+                /** @description Access window length for an approval that asks for none (default 15). Not above access_window_max_minutes. */
+                access_window_default_minutes: number;
+                /** @description Longest access window an approval may ask for with window_seconds (default 60). */
+                access_window_max_minutes: number;
             };
             logging: {
                 /**
@@ -5752,6 +5753,8 @@ export interface components {
             agents?: {
                 access_windows_enforce?: boolean;
                 personal_share_api_tokens?: boolean;
+                access_window_default_minutes?: number;
+                access_window_max_minutes?: number;
             };
             logging?: {
                 /** @enum {string} */
