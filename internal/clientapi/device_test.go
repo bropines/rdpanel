@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bropines/rdpanel/internal/runtimecfg"
 	"github.com/bropines/rdpanel/internal/store"
 )
 
@@ -330,5 +331,32 @@ func TestLoginAdoptsNewUUIDForOwnerOrAdmin(t *testing.T) {
 	e.login("adm", "pw-adm-12345", "135790", "ZGVm")
 	if d, _ := e.st.Devices.GetByRustdeskID(ctx, "135790"); d.UUID != "ZGVm" {
 		t.Fatalf("admin login did not adopt the uuid: %+v", d)
+	}
+}
+
+// The panel setting overrides RDPANEL_CLIENTS_SYSINFO_PRESETS.
+func TestSysinfoPresetsPanelSetting(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	g := &store.DeviceGroup{Name: "Kiosks"}
+	if err := e.st.DeviceGroups.Create(ctx, g); err != nil {
+		t.Fatal(err)
+	}
+	e.deps.Config.Clients.SysinfoPresets = false
+	if err := e.st.Settings.Set(ctx, runtimecfg.KeySysinfoPresets, true, nil); err != nil {
+		t.Fatal(err)
+	}
+	e.mustDo("POST", "/api/sysinfo", `{"id":"464646","uuid":"Yw==","preset-device-group-name":"Kiosks"}`, "", 200)
+	if d, _ := e.st.Devices.GetByRustdeskID(ctx, "464646"); d == nil || d.DeviceGroupID == nil || *d.DeviceGroupID != g.ID {
+		t.Fatalf("preset ignored while the setting is on: %+v", d)
+	}
+
+	e.deps.Config.Clients.SysinfoPresets = true
+	if err := e.st.Settings.Set(ctx, runtimecfg.KeySysinfoPresets, false, nil); err != nil {
+		t.Fatal(err)
+	}
+	e.mustDo("POST", "/api/sysinfo", `{"id":"474747","uuid":"ZA==","preset-device-group-name":"Kiosks"}`, "", 200)
+	if d, _ := e.st.Devices.GetByRustdeskID(ctx, "474747"); d == nil || d.DeviceGroupID != nil {
+		t.Fatalf("preset applied while the setting is off: %+v", d)
 	}
 }

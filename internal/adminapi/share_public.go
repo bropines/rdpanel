@@ -248,8 +248,8 @@ func (h *sharePublic) info(w http.ResponseWriter, r *http.Request) {
 		internalError(w)
 		return
 	}
-	if h.d.Clients != nil {
-		res := h.d.Clients.Release(ctx)
+	if svc := clientDownloads(ctx, h.d); svc != nil {
+		res := svc.Release(ctx)
 		if rel := res.Release; rel != nil {
 			out.Version, out.ReleaseURL = rel.Version, rel.URL
 			for _, a := range rel.Assets {
@@ -279,7 +279,8 @@ func (h *sharePublic) info(w http.ResponseWriter, r *http.Request) {
 func (h *sharePublic) windows(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id, ok := windowsInstallers[chi.URLParam(r, "arch")]
-	if !ok || h.d.Clients == nil {
+	svc := clientDownloads(ctx, h.d)
+	if !ok || svc == nil {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "no such client download")
 		return
 	}
@@ -304,7 +305,7 @@ func (h *sharePublic) windows(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusConflict, "no_server_key", "the installer cannot be set up for this server yet")
 		return
 	}
-	f, _, err := h.d.Clients.Open(ctx, id)
+	f, _, err := svc.Open(ctx, id)
 	if err != nil {
 		h.log.WarnContext(ctx, "share client download failed", "asset", id, "err", err)
 		httpx.WriteError(w, http.StatusBadGateway, "client_unavailable", "the RustDesk installer could not be fetched; try again later")

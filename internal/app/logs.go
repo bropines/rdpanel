@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"io"
 	"log/slog"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +12,7 @@ import (
 	"github.com/bropines/rdpanel/internal/adminapi"
 	"github.com/bropines/rdpanel/internal/config"
 	"github.com/bropines/rdpanel/internal/logs"
+	"github.com/bropines/rdpanel/internal/webhook"
 )
 
 // Option customises New.
@@ -49,7 +49,12 @@ func (a *App) initLogs() {
 		cfg.Webhook.Secret.Reveal(), cfg.Federation.Token.Reveal(),
 	}
 	// Webhook URLs (Slack, Teams, ...) carry their token in the path or query.
-	secrets = append(secrets, webhookURLSecrets(cfg.Webhook.URL)...)
+	secrets = append(secrets, webhook.URLSecrets(cfg.Webhook.URL)...)
+	// ... and the webhook saved in the panel settings (adminapi adds a new
+	// one when it is saved).
+	if u, sec := a.Runtime.Webhook(context.Background()); u != "" || sec != "" {
+		secrets = append(append(secrets, webhook.URLSecrets(u)...), sec)
+	}
 	secrets = append(secrets, a.keySecrets...)
 	// The hbbs key pair (the s6 image keeps both halves next to each other).
 	if pk := cfg.HBBS.PublicKeyFile; pk != "" {
@@ -63,20 +68,6 @@ func (a *App) initLogs() {
 	if cfg.Logs.Dir != "" {
 		a.Log.Info("server logs: following s6-log directories", slog.String("dir", cfg.Logs.Dir), slog.Int("lines_per_source", a.Logs.Capacity()))
 	}
-}
-
-// webhookURLSecrets are the forms of a webhook URL that may show up in log
-// lines: the whole URL and its query. The webhook service itself only logs
-// scheme://host.
-func webhookURLSecrets(raw string) []string {
-	if raw == "" {
-		return nil
-	}
-	out := []string{raw}
-	if u, err := url.Parse(raw); err == nil && u.RawQuery != "" {
-		out = append(out, u.RawQuery)
-	}
-	return out
 }
 
 // keyLogSecrets are the encodings of loaded key material the redactor hides.

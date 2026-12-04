@@ -123,7 +123,7 @@ func (c *b2bCore) registerAbout(r chi.Router) {
 // updateStatus runs the (cached) release check and compares it with version.
 // Errors are only spelled out for admins.
 func (c *b2bCore) updateStatus(r *http.Request, version string, admin bool) aboutUpdateDTO {
-	if c.d.Updates == nil {
+	if c.d.Updates == nil || !c.d.rt().UpdateCheck(r.Context()) {
 		return aboutUpdateDTO{Status: "disabled"}
 	}
 	res := c.d.Updates.Latest(r.Context())

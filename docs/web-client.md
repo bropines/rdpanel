@@ -23,9 +23,9 @@ hbbs/hbbr over WebSocket and decodes video with WebCodecs.
 
 ## Who can use it
 
-Every signed-in panel user, or only admins with
-`RDPANEL_WEBCLIENT_ADMIN_ONLY=true`; `RDPANEL_WEBCLIENT_ENABLED=false` turns it
-off. Access to a device is still decided by the device itself (its password,
+Every signed-in panel user, or only admins. Admins switch both in **Settings → General →
+Clients** (or on `/connect` while it is off); `RDPANEL_WEBCLIENT_ENABLED` and
+`RDPANEL_WEBCLIENT_ADMIN_ONLY` are the defaults until then. Access to a device is still decided by the device itself (its password,
 or the remote user accepting the request), exactly as for desktop clients.
 
 Each browser session announces a panel-issued id (`web-…`) as its own id. The

@@ -7,8 +7,10 @@ import { useTranslation } from "react-i18next";
 import { clientsApi, type ClientDownloads } from "@/api/system";
 import { CopyButton, ErrorState, Mono, PageHeader } from "@/components";
 import { OneLineInstall } from "@/components/OneLineInstall";
+import { QuickSwitch, useQuickSettings } from "@/components/QuickSetting";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Segmented, Skeleton } from "@/components/ui/misc";
 import { useIsAdmin } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -42,6 +44,8 @@ export function InstallClientPage() {
     <div className="max-w-4xl space-y-4">
       <PageHeader title={t("install.title")} description={t("install.description", { host: d.id_server })} />
 
+      <DownloadsAdmin />
+
       {!d.public_key && <Warning>{t("install.noKey")}</Warning>}
       {d.enabled && d.error && d.assets.length === 0 && <Warning>{t("install.lookupFailed")}</Warning>}
 
@@ -74,6 +78,56 @@ export function InstallClientPage() {
         </p>
       )}
     </div>
+  );
+}
+
+const VERSION_RE = /^(\d{1,3}\.\d{1,3}\.\d{1,3})?$/;
+
+/** Admins turn installer downloads on or off and pin the client version here
+ * (the same settings as Settings → General → Clients). */
+function DownloadsAdmin() {
+  const { t } = useTranslation();
+  const { settings, update } = useQuickSettings([["clients"]]);
+  const cd = settings?.client_downloads;
+  const [draft, setDraft] = useState<string | null>(null);
+  if (!cd) return null;
+  const version = draft ?? cd.version;
+  const valid = VERSION_RE.test(version.trim());
+  const saveVersion = () => {
+    const v = version.trim();
+    if (!valid || v === cd.version) return;
+    update.mutate({ client_downloads: { version: v } }, { onSuccess: () => setDraft(null) });
+  };
+  return (
+    <Card data-testid="downloads-admin">
+      <CardContent className="flex flex-wrap items-end gap-4 pt-4">
+        <QuickSwitch
+          className="min-w-64 flex-1"
+          label={t("settings.rt.downloads")}
+          hint={t("settings.rt.downloadsHint")}
+          checked={cd.enabled}
+          disabled={update.isPending}
+          onChange={(v) => update.mutate({ client_downloads: { enabled: v } })}
+        />
+        <label className="space-y-1 text-sm">
+          <span className="block text-xs font-medium text-muted-foreground">{t("settings.rt.downloadsVersion")}</span>
+          <span className="flex gap-2">
+            <Input
+              className="h-8 w-32"
+              placeholder="latest"
+              value={version}
+              aria-invalid={!valid}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && saveVersion()}
+            />
+            <Button size="sm" variant="outline" disabled={!valid || version.trim() === cd.version || update.isPending} onClick={saveVersion}>
+              {t("common.save")}
+            </Button>
+          </span>
+          <span className="block text-xs text-muted-foreground">{valid ? t("settings.rt.downloadsVersionHint") : t("settings.rt.versionInvalid")}</span>
+        </label>
+      </CardContent>
+    </Card>
   );
 }
 

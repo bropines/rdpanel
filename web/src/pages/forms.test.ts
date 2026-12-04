@@ -214,6 +214,18 @@ describe("panel settings form", () => {
     share_links_enabled: true,
     install_public_script: false,
     mcp_mode: "write",
+    api_docs_mode: "public",
+    update_check: false,
+    web_client_enabled: true,
+    web_client_admin_only: true,
+    client_downloads_enabled: true,
+    client_downloads_version: " 1.4.6 ",
+    sysinfo_presets: false,
+    metrics_per_device: true,
+    log_level: "debug",
+    webhook_url: " https://hooks.example.com/x?token=1 ",
+    webhook_secret: "",
+    webhook_secret_clear: false,
     share_page_title: " Connect to Acme ",
     share_description: "Call IT\n",
     password_login_enabled: true,
@@ -258,6 +270,14 @@ describe("panel settings form", () => {
     });
     expect(p.install).toEqual({ public_script: false });
     expect(p.mcp).toEqual({ mode: "write" });
+    expect(p.api_docs).toEqual({ mode: "public" });
+    expect(p.client_downloads).toEqual({ enabled: true, version: "1.4.6" });
+    expect(p.logging).toEqual({ level: "debug" });
+    // the webhook secret is write-only: not sent unless typed or removed
+    expect(p.webhook).toEqual({ url: "https://hooks.example.com/x?token=1" });
+    expect(toPatch({ ...values, webhook_secret: " s3 " }).webhook).toEqual({ url: "https://hooks.example.com/x?token=1", secret: "s3" });
+    expect(toPatch({ ...values, webhook_secret_clear: true }).webhook).toEqual({ url: "https://hooks.example.com/x?token=1", secret: null });
+    expect(settingsSchema.safeParse({ ...values, client_downloads_version: "latest" }).success).toBe(false);
     expect(p.share_links).toEqual({ enabled: true, page_title: "Connect to Acme", description: "Call IT" });
     expect(p.auth?.client_token_lifetime_hours).toBe(4380);
     expect(p.retention?.admin_audit_days).toBe(0);

@@ -76,6 +76,8 @@ func (a *App) Handler() http.Handler {
 			Federation:    a.Federation,
 			Logs:          a.Logs, LogSources: a.logSources(), LogCapture: a.logCapture(),
 		}
+		adminDeps.Runtime = a.Runtime
+		adminDeps.ApplyLogLevel = SetLogLevel
 		if a.Updates != nil {
 			adminDeps.Updates = a.Updates
 		}
@@ -120,7 +122,7 @@ func (a *App) Handler() http.Handler {
 		// token. Mounted always; off answers 404.
 		api.Handle(mcpPath, a.mcpHandler(adminDeps, func() http.Handler { return r }))
 		// Admin API contract and its interactive docs (RDPANEL_API_DOCS).
-		newAPIDocs(cfg, panelSessionAuth(adminDeps), a.WebFS).register(api)
+		newAPIDocs(cfg, a.Runtime.APIDocs, panelSessionAuth(adminDeps), a.WebFS).register(api)
 		// Client OIDC endpoints (/api/login-options, /api/oidc/*) are owned by
 		// internal/oidc; clientapi must not register these paths.
 		oidc.Register(api, oidc.RouteDeps{Service: oidcSvc, Log: a.Log.With("component", "oidc")})

@@ -510,15 +510,21 @@ var deviceOnlineDesc = prometheus.NewDesc("rdpanel_presence_device_online",
 
 // DeviceCollector returns a collector exporting one rdpanel_presence_device_online
 // series per tracked device, labelled only with the RustDesk id. Its
-// cardinality equals the fleet size, so the app registers it only when
-// RDPANEL_METRICS_PER_DEVICE is set.
-func (p *Poller) DeviceCollector() prometheus.Collector { return deviceCollector{p} }
+// cardinality equals the fleet size, so it exports nothing while on()
+// returns false (nil = always on).
+func (p *Poller) DeviceCollector(on func() bool) prometheus.Collector { return deviceCollector{p, on} }
 
-type deviceCollector struct{ p *Poller }
+type deviceCollector struct {
+	p  *Poller
+	on func() bool
+}
 
 func (c deviceCollector) Describe(ch chan<- *prometheus.Desc) { ch <- deviceOnlineDesc }
 
 func (c deviceCollector) Collect(ch chan<- prometheus.Metric) {
+	if c.on != nil && !c.on() {
+		return
+	}
 	for _, s := range c.p.Snapshot() {
 		v := 0.0
 		if s.Online {

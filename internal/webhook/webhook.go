@@ -30,10 +30,14 @@ const (
 type Config struct {
 	URL    string
 	Secret string
-	Bus    *events.Bus
-	Log    *slog.Logger
-	Client *http.Client
-	Now    func() time.Time
+	// Resolve, when set, returns the URL ("" = off) and secret for each
+	// event instead of URL and Secret: the panel setting can change them at
+	// runtime.
+	Resolve func(context.Context) (url, secret string)
+	Bus     *events.Bus
+	Log     *slog.Logger
+	Client  *http.Client
+	Now     func() time.Time
 }
 
 // Service subscribes to critical events and sends HTTP POST notifications.
@@ -77,6 +81,20 @@ func SafeURL(raw string) string {
 	return u.Scheme + "://" + u.Host
 }
 
+// URLSecrets are the forms of a webhook URL that may show up in log lines:
+// the whole URL and its query (Slack, Teams, ... carry their token in the
+// path or query). The service itself only logs scheme://host.
+func URLSecrets(raw string) []string {
+	if raw == "" {
+		return nil
+	}
+	out := []string{raw}
+	if u, err := url.Parse(raw); err == nil && u.RawQuery != "" {
+		out = append(out, u.RawQuery)
+	}
+	return out
+}
+
 // safeErr strips the request URL that *url.Error repeats.
 func safeErr(err error) string {
 	var ue *url.Error
@@ -95,7 +113,7 @@ type Payload struct {
 
 // Run listens for critical events on the event bus until ctx is cancelled.
 func (s *Service) Run(ctx context.Context) {
-	if s.cfg.URL == "" || s.cfg.Bus == nil {
+	if (s.cfg.URL == "" && s.cfg.Resolve == nil) || s.cfg.Bus == nil {
 		return
 	}
 	sub := s.cfg.Bus.Subscribe(func(e events.Event) bool {
@@ -125,6 +143,13 @@ func (s *Service) Run(ctx context.Context) {
 }
 
 func (s *Service) dispatch(ctx context.Context, ev events.Event) {
+	target, secret := s.cfg.URL, s.cfg.Secret
+	if s.cfg.Resolve != nil {
+		target, secret = s.cfg.Resolve(ctx)
+	}
+	if target == "" {
+		return
+	}
 	body, err := json.Marshal(Payload{
 		Event:     string(ev.Type),
 		Timestamp: ev.Time.UTC(),
@@ -134,25 +159,25 @@ func (s *Service) dispatch(ctx context.Context, ev events.Event) {
 		s.log.Warn("webhook: marshal error", slog.Any("err", err))
 		return
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.cfg.URL, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(body))
 	if err != nil {
-		s.log.Warn("webhook: request error", slog.String("url", SafeURL(s.cfg.URL)), slog.String("err", safeErr(err)))
+		s.log.Warn("webhook: request error", slog.String("url", SafeURL(target)), slog.String("err", safeErr(err)))
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "rdpanel-webhook/1.0")
 	ts := s.cfg.Now().Unix()
 	req.Header.Set(HeaderTimestamp, strconv.FormatInt(ts, 10))
-	if s.cfg.Secret != "" {
-		req.Header.Set(HeaderSignature, Sign(s.cfg.Secret, ts, body))
+	if secret != "" {
+		req.Header.Set(HeaderSignature, Sign(secret, ts, body))
 	}
 	resp, err := s.client.Do(req)
 	if err != nil {
-		s.log.Warn("webhook: send error", slog.String("url", SafeURL(s.cfg.URL)), slog.String("err", safeErr(err)))
+		s.log.Warn("webhook: send error", slog.String("url", SafeURL(target)), slog.String("err", safeErr(err)))
 		return
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 400 {
-		s.log.Warn("webhook: non-2xx status", slog.String("url", SafeURL(s.cfg.URL)), slog.Int("status", resp.StatusCode))
+		s.log.Warn("webhook: non-2xx status", slog.String("url", SafeURL(target)), slog.Int("status", resp.StatusCode))
 	}
 }

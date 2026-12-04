@@ -7,6 +7,7 @@ import { decodeBase64, encodeBase64, isWebCodecsAvailable, RDWEB_VERSION, type S
 import { ConnectionSettingsDialog, RemoteDesktop, RDPANEL_STORAGE_KEY, loadRecent, migrateStorage, type RemoteDesktopCredentials, type ShellStore } from "rdweb/react";
 
 import { webClientApi, type WebClientConfig, type WebClientCredentials } from "@/api/system";
+import { QuickSwitch, useQuickSettings } from "@/components/QuickSetting";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,6 +31,33 @@ function safeDecode(b64: string | null | undefined): Uint8Array | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** Admins switch the web client on right where it is missing (the same
+ * settings as Settings → General → Clients). */
+function WebClientAdmin() {
+  const { t } = useTranslation();
+  const { settings, update } = useQuickSettings([["webclient"]]);
+  const wc = settings?.web_client;
+  if (!wc) return null;
+  return (
+    <div className="space-y-3 rounded-md border p-3 text-left" data-testid="webclient-admin">
+      <QuickSwitch
+        label={t("settings.rt.webClient")}
+        hint={t("settings.rt.webClientHint")}
+        checked={wc.enabled}
+        disabled={update.isPending}
+        onChange={(v) => update.mutate({ web_client: { enabled: v } })}
+      />
+      <QuickSwitch
+        label={t("settings.rt.webClientAdminOnly")}
+        hint={t("settings.rt.webClientAdminOnlyHint")}
+        checked={wc.admin_only}
+        disabled={update.isPending}
+        onChange={(v) => update.mutate({ web_client: { admin_only: v } })}
+      />
+    </div>
+  );
 }
 
 export function WebClientPage() {
@@ -90,6 +118,7 @@ export function WebClientPage() {
         <ShieldAlert className="mx-auto h-10 w-10 text-muted-foreground" />
         <h1 className="text-lg font-semibold">{t("webclient.title")}</h1>
         <p className="text-sm text-muted-foreground">{!cfg?.enabled ? t("webclient.disabled") : t("webclient.noKey")}</p>
+        {!cfg?.enabled && <WebClientAdmin />}
         <Button variant="outline" onClick={() => void navigate({ to: "/" })}>
           {t("common.back")}
         </Button>

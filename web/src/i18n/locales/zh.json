@@ -280,7 +280,7 @@
     "platform": "平台",
     "updates": {
       "title": "更新",
-      "disabled": "更新检查已关闭 (RDPANEL_UPDATE_CHECK=false)。",
+      "disabled": "更新检查已关闭。",
       "unknown": "无法将此版本与最新版本进行比较。",
       "error": "无法联系 GitHub 检查更新。",
       "up_to_date": "您正在运行最新版本。",
@@ -1093,7 +1093,41 @@
       "showNow": "立即查看引导"
     },
     "mcp": "AI代理（MCP端点）",
-    "mcpHint": "面板内供持有 API 令牌的 AI 代理使用的端点 /api/v1/mcp：关闭，或允许的最高级别。保存后立即生效；RDPANEL_MCP 仅为默认值。"
+    "mcpHint": "面板内供持有 API 令牌的 AI 代理使用的端点 /api/v1/mcp：关闭，或允许的最高级别。保存后立即生效；RDPANEL_MCP 仅为默认值。",
+    "rt": {
+      "note": "默认值来自服务器的 RDPANEL_* 变量；在此保存的值优先并立即生效。",
+      "apiTitle": "API 文档",
+      "apiDocs": "交互式 API 文档（/api/v1/docs）",
+      "apiDocsModes": {
+        "auth": "已登录用户",
+        "public": "所有人",
+        "off": "关闭"
+      },
+      "clientsTitle": "客户端",
+      "webClient": "Web 客户端",
+      "webClientHint": "在面板中通过浏览器使用 RustDesk。",
+      "webClientAdminOnly": "仅管理员",
+      "webClientAdminOnlyHint": "其他用户看不到 Web 客户端。",
+      "downloads": "“安装客户端”页面上的安装包",
+      "downloadsHint": "来自 GitHub 的官方 RustDesk 安装包，缓存在服务器上，并以本服务器的设置命名。",
+      "downloadsVersion": "客户端版本",
+      "downloadsVersionHint": "留空 = 最新版本，或填写如 1.4.6 的标签。",
+      "versionInvalid": "留空或填写如 1.4.6 的版本",
+      "sysinfoPresets": "应用客户端的 preset-* 键",
+      "sysinfoPresetsHint": "带有 preset-user-name、preset-device-group-name、preset-strategy-name 等的客户端在首次连接时自动分配。",
+      "monitoringTitle": "监控与告警",
+      "updateCheck": "检查 RD Panel 更新",
+      "updateCheckHint": "向 GitHub 查询最新版本（“关于”页面）。",
+      "metricsPerDevice": "按设备的指标",
+      "metricsPerDeviceHint": "/metrics 为每台设备输出一条 rdpanel_presence_device_online。适合小规模设备群。",
+      "logLevel": "日志级别",
+      "webhookUrl": "告警 Webhook",
+      "webhookUrlHint": "中继离线或降级、hbbs 宕机时以 JSON POST 发送。留空 = 关闭。",
+      "webhookSecret": "签名密钥",
+      "webhookSecretHint": "为请求签名（X-Signature-256）。留空则保留当前密钥。",
+      "webhookSecretSet": "已设置，已隐藏",
+      "webhookSecretClear": "移除"
+    }
   },
   "security": {
     "description": "您的个人资料、密码、双因素身份验证和关联账户。",

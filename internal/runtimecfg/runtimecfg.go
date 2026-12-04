@@ -1,0 +1,181 @@
+// Package runtimecfg resolves the settings an admin can change in the panel
+// while it runs. Each one has an RDPANEL_* variable (config.Config) that is
+// only the default: once an admin saves the setting in the panel, the stored
+// value wins. Values are read on every use, so a change takes effect without
+// a restart. A store that cannot be read, or a stored value that is no longer
+// valid, leaves the configured value in charge (never opening a feature the
+// configuration keeps closed because of a database error).
+package runtimecfg
+
+import (
+	"context"
+	"errors"
+	"regexp"
+
+	"github.com/bropines/rdpanel/internal/config"
+	"github.com/bropines/rdpanel/internal/crypto"
+	"github.com/bropines/rdpanel/internal/store"
+)
+
+// Panel setting keys.
+const (
+	KeyAPIDocs               = "api_docs.mode"
+	KeyUpdateCheck           = "update_check.enabled"
+	KeyWebClientEnabled      = "web_client.enabled"
+	KeyWebClientAdminOnly    = "web_client.admin_only"
+	KeyClientDownloads       = "client_downloads.enabled"
+	KeyClientDownloadVersion = "client_downloads.version"
+	KeyWebhook               = "webhook"
+	KeyMetricsPerDevice      = "metrics.per_device"
+	KeySysinfoPresets        = "clients.sysinfo_presets"
+	KeyLogLevel              = "log.level"
+)
+
+// Webhook is the stored webhook setting. SecretEnc is sealed with
+// crypto.WebhookSecretAD.
+type Webhook struct {
+	URL       string `json:"url"`
+	SecretEnc []byte `json:"secret_enc,omitempty"`
+}
+
+// Runtime reads the runtime settings. A nil *Runtime, or one without a
+// store, returns the configured values.
+type Runtime struct {
+	st   *store.Settings
+	cfg  *config.Config
+	aead *crypto.AEAD
+}
+
+// New returns a Runtime over the panel settings st with defaults from cfg;
+// aead opens the stored webhook secret.
+func New(st *store.Settings, cfg *config.Config, aead *crypto.AEAD) *Runtime {
+	if cfg == nil {
+		cfg = &config.Config{}
+	}
+	return &Runtime{st: st, cfg: cfg, aead: aead}
+}
+
+// Config is the process configuration (the defaults).
+func (r *Runtime) Config() *config.Config {
+	if r == nil || r.cfg == nil {
+		return &config.Config{}
+	}
+	return r.cfg
+}
+
+func get[T any](ctx context.Context, r *Runtime, key string, def T, valid func(T) bool) T {
+	if r == nil || r.st == nil {
+		return def
+	}
+	v, err := store.GetOr(ctx, r.st, key, def)
+	if err != nil || (valid != nil && !valid(v)) {
+		return def
+	}
+	return v
+}
+
+// ValidAPIDocs reports whether m is an API docs mode.
+func ValidAPIDocs(m string) bool {
+	return m == config.APIDocsAuth || m == config.APIDocsPublic || m == config.APIDocsOff
+}
+
+// APIDocs is the interactive API docs mode: auth, public or off.
+func (r *Runtime) APIDocs(ctx context.Context) string {
+	def := r.Config().APIDocs
+	if !ValidAPIDocs(def) {
+		def = config.APIDocsAuth
+	}
+	return get(ctx, r, KeyAPIDocs, def, ValidAPIDocs)
+}
+
+// UpdateCheck reports whether the panel looks up new releases on GitHub.
+func (r *Runtime) UpdateCheck(ctx context.Context) bool {
+	return get(ctx, r, KeyUpdateCheck, r.Config().UpdateCheck, nil)
+}
+
+// WebClient reports whether the browser client is on and whether it is
+// limited to admins.
+func (r *Runtime) WebClient(ctx context.Context) (enabled, adminOnly bool) {
+	c := r.Config().WebClient
+	return get(ctx, r, KeyWebClientEnabled, c.Enabled, nil), get(ctx, r, KeyWebClientAdminOnly, c.AdminOnly, nil)
+}
+
+// WebClientAllowed reports whether a user (admin or not) may use the browser
+// client.
+func (r *Runtime) WebClientAllowed(ctx context.Context, admin bool) bool {
+	on, adminOnly := r.WebClient(ctx)
+	return on && (!adminOnly || admin)
+}
+
+// clientVersionRe matches RustDesk release tags (as config.clientVersionRe).
+var clientVersionRe = regexp.MustCompile(`^\d{1,3}\.\d{1,3}\.\d{1,3}$`)
+
+// ValidClientVersion reports whether v is "" (latest) or a RustDesk release tag.
+func ValidClientVersion(v string) bool { return v == "" || clientVersionRe.MatchString(v) }
+
+// ClientDownloads reports whether the panel serves RustDesk installers and
+// which release it pins ("" = the latest).
+func (r *Runtime) ClientDownloads(ctx context.Context) (enabled bool, version string) {
+	c := r.Config().ClientDownloads
+	def := c.Version
+	if !ValidClientVersion(def) {
+		def = ""
+	}
+	return get(ctx, r, KeyClientDownloads, c.Enabled, nil), get(ctx, r, KeyClientDownloadVersion, def, ValidClientVersion)
+}
+
+// MetricsPerDevice reports whether /metrics exports one series per device.
+func (r *Runtime) MetricsPerDevice(ctx context.Context) bool {
+	return get(ctx, r, KeyMetricsPerDevice, r.Config().HTTP.MetricsPerDevice, nil)
+}
+
+// SysinfoPresets reports whether preset-* keys in client sysinfo assign
+// devices.
+func (r *Runtime) SysinfoPresets(ctx context.Context) bool {
+	return get(ctx, r, KeySysinfoPresets, r.Config().Clients.SysinfoPresets, nil)
+}
+
+// ValidLogLevel reports whether l is a log level.
+func ValidLogLevel(l string) bool { return l == "debug" || l == "info" || l == "warn" || l == "error" }
+
+// LogLevel is the process log level: debug, info, warn or error.
+func (r *Runtime) LogLevel(ctx context.Context) string {
+	def := r.Config().Log.Level
+	if !ValidLogLevel(def) {
+		def = "info"
+	}
+	return get(ctx, r, KeyLogLevel, def, ValidLogLevel)
+}
+
+// WebhookFromConfig reports whether the webhook comes from RDPANEL_WEBHOOK_*
+// (no panel setting saved yet).
+func (r *Runtime) WebhookFromConfig(ctx context.Context) bool {
+	if r == nil || r.st == nil {
+		return true
+	}
+	_, err := r.st.GetRaw(ctx, KeyWebhook)
+	return errors.Is(err, store.ErrNotFound)
+}
+
+// Webhook is the webhook URL ("" = off) and signing secret.
+func (r *Runtime) Webhook(ctx context.Context) (url, secret string) {
+	c := r.Config().Webhook
+	if r.WebhookFromConfig(ctx) {
+		return c.URL, c.Secret.Reveal()
+	}
+	w := get(ctx, r, KeyWebhook, Webhook{URL: c.URL}, nil)
+	if len(w.SecretEnc) > 0 && r.aead != nil {
+		if s, err := r.aead.OpenString(w.SecretEnc, crypto.WebhookSecretAD()); err == nil {
+			secret = s
+		}
+	}
+	return w.URL, secret
+}
+
+// SealWebhookSecret seals secret for Webhook.SecretEnc.
+func (r *Runtime) SealWebhookSecret(secret string) ([]byte, error) {
+	if r == nil || r.aead == nil {
+		return nil, errors.New("runtimecfg: no AEAD key for the webhook secret")
+	}
+	return r.aead.SealString(secret, crypto.WebhookSecretAD())
+}

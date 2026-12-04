@@ -22,7 +22,8 @@ The panel serves Swagger UI for this contract at **`/api/v1/docs`** on the admin
 - `RDPANEL_API_DOCS` (YAML `api_docs`): `auth` (default) requires a signed-in session or
   an API token (browsers are redirected to the login and back, other clients get 401);
   `public` makes the page and spec readable without login (API calls still need auth);
-  `off` answers 404.
+  `off` answers 404. This is the default; admins change it at runtime in **Settings → General
+  → API docs**.
 - The routes live under `/api/v1/`, so your reverse proxy decides where they are
   reachable: with [split hosts](deploy.md#split-hosts-public-client-api--internal-admin-panel)
   the public vhost 404s `/api/v1/*` and the docs stay internal.

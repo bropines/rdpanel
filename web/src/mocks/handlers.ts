@@ -719,8 +719,8 @@ export const handlers = [
   }),
   http.get(`${B}/clients`, () =>
     HttpResponse.json({
-      enabled: true,
-      version: "1.5.0",
+      enabled: db.panelSettings.client_downloads.enabled,
+      version: db.panelSettings.client_downloads.version || "1.5.0",
       release_url: "https://github.com/rustdesk/rustdesk/releases/tag/1.5.0",
       published_at: "2026-09-30T16:11:03Z",
       id_server: "desk.example.com",
@@ -753,7 +753,7 @@ export const handlers = [
   ),
   http.get(`${B}/webclient/config`, () =>
     HttpResponse.json({
-      enabled: true,
+      enabled: db.panelSettings.web_client.enabled,
       rendezvous_url: import.meta.env.VITE_MOCK_WEBCLIENT_ID_URL ?? "",
       relay_url: import.meta.env.VITE_MOCK_WEBCLIENT_RELAY_URL ?? "",
       public_key: import.meta.env.VITE_MOCK_WEBCLIENT_KEY ?? "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
@@ -777,7 +777,9 @@ export const handlers = [
       name: "RD Panel",
       version: { panel: "v0.1.0", commit: "6045ece0b1a2", build_date: "2026-10-15T09:30:00Z", go: "go1.27.1" },
       hbb: { repo: "https://github.com/bropines/rustdesk-server", ref: "8b6f4907c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6" },
-      update: {
+      update: !db.panelSettings.update_check.enabled
+        ? { status: "disabled", latest: null, latest_url: null, published_at: null, checked_at: null, error: null }
+        : {
         status: "update_available",
         latest: "v0.2.0",
         latest_url: "https://github.com/bropines/rdpanel/releases/tag/v0.2.0",
@@ -1738,6 +1740,17 @@ export const handlers = [
     if (b.share_links) Object.assign(s.share_links, b.share_links);
     if (b.install) Object.assign(s.install, b.install);
     if (b.mcp) Object.assign(s.mcp, b.mcp);
+    if (b.api_docs) Object.assign(s.api_docs, b.api_docs);
+    if (b.update_check) Object.assign(s.update_check, b.update_check);
+    if (b.web_client) Object.assign(s.web_client, b.web_client);
+    if (b.client_downloads) Object.assign(s.client_downloads, b.client_downloads);
+    if (b.monitoring) Object.assign(s.monitoring, b.monitoring);
+    if (b.clients) Object.assign(s.clients, b.clients);
+    if (b.logging) Object.assign(s.logging, b.logging);
+    if (b.webhook) {
+      if (b.webhook.url !== undefined) s.webhook.url = b.webhook.url;
+      if (b.webhook.secret !== undefined) s.webhook.has_secret = !!b.webhook.secret;
+    }
     if (b.auth) Object.assign(s.auth, b.auth);
     if (b.retention) Object.assign(s.retention, b.retention);
     audit(u, "settings.update", "settings", Object.keys(b).join(","));

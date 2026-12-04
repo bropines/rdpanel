@@ -102,8 +102,8 @@ hbbr's numbers are coarse:
 ### Cardinality
 
 Without the per-device gauge a panel exports a few hundred series, mostly
-`http_*` (method x route x code). `RDPANEL_METRICS_PER_DEVICE=true` adds one
-series per device; leave it off for large fleets and use the panel's device list
+`http_*` (method x route x code). Turning on per-device metrics (**Settings → General → Monitoring and
+alerts**, default `RDPANEL_METRICS_PER_DEVICE`) adds one series per device; leave it off for large fleets and use the panel's device list
 instead.
 
 ## Alerts

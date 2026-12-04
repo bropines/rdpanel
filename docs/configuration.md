@@ -22,6 +22,12 @@ Defaults are the binary's; the container image changes a few (for example
 
 ## Settings
 
+What an admin may want to change while the panel runs (features, modes, the log level, the
+alert webhook) is also a panel setting. For those the variable is only the default: once an
+admin saves the setting in **Settings → General** (or with the switch next to the feature),
+the stored value wins and applies without a restart. The rows below say "Default only" for
+them. Everything else is read once at start.
+
 ### Core
 
 | variable (yaml key) | default | description |
@@ -65,7 +71,7 @@ See [deploy.md → Passkeys](deploy.md#passkeys) for how the RP id and origins a
 | `RDPANEL_TRUSTED_PROXIES` (`http.trusted_proxies`) | `127.0.0.0/8,::1/128` | IPs/CIDRs whose forwarding headers are trusted |
 | `RDPANEL_REAL_IP_HEADER` (`http.real_ip_header`) | `X-Forwarded-For` | or `X-Real-IP`, `CF-Connecting-IP` |
 | `RDPANEL_METRICS_ALLOW` (`http.metrics_allow`) | `127.0.0.0/8,::1/128` | client IPs allowed to read `/metrics` |
-| `RDPANEL_METRICS_PER_DEVICE` (`http.metrics_per_device`) | `false` | also export `rdpanel_presence_device_online{id}`, one series per device (cardinality = fleet size) |
+| `RDPANEL_METRICS_PER_DEVICE` (`http.metrics_per_device`) | `false` | also export `rdpanel_presence_device_online{id}`, one series per device (cardinality = fleet size). Default only: Settings → General → Monitoring and alerts overrides it at runtime |
 
 ### hbbs/hbbr
 
@@ -92,25 +98,25 @@ See [deploy.md → Passkeys](deploy.md#passkeys) for how the RP id and origins a
 
 | variable (yaml key) | default | description |
 |---|---|---|
-| `RDPANEL_LOG_LEVEL` (`log.level`) | `info` | `debug`, `info`, `warn`, `error` |
+| `RDPANEL_LOG_LEVEL` (`log.level`) | `info` | `debug`, `info`, `warn`, `error`. Default only: Settings → General → Monitoring and alerts or the level picker in Server → Logs changes it at runtime |
 | `RDPANEL_LOG_FORMAT` (`log.format`) | `json` | `json` or `text` |
 | `RDPANEL_LOGS_BUFFER` (`logs.buffer`) | `2000` | Server → Logs: recent lines kept in memory per source (hbbs, hbbr, panel), 0–100000; `0` turns the page off |
 | `RDPANEL_LOGS_DIR` (`logs.dir`) | — (image: `/run/rdpanel/logs`) | s6-log directories (`<dir>/<source>/current`) the panel tails for hbbs/hbbr/panel lines; empty = only the panel's own lines ([deploy.md → Server logs](deploy.md#server-logs)) |
-| `RDPANEL_UPDATE_CHECK` (`update_check`) | `true` | About page "update available" check: the server asks the GitHub releases API at most every 6 h (failures tolerated); `false` = no outbound request |
-| `RDPANEL_API_DOCS` (`api_docs`) | `auth` | interactive admin API docs at `/api/v1/docs` and the spec at `/api/v1/openapi.yaml` / `.json`: `auth` = signed-in panel users or API tokens (browsers are sent to the login), `public` = readable without login (calls still need auth), `off` = 404 ([api.md](api.md#interactive-docs)) |
+| `RDPANEL_UPDATE_CHECK` (`update_check`) | `true` | About page "update available" check: the server asks the GitHub releases API at most every 6 h (failures tolerated); `false` = no outbound request. Default only: Settings → General or the switch on the About page overrides it at runtime |
+| `RDPANEL_API_DOCS` (`api_docs`) | `auth` | interactive admin API docs at `/api/v1/docs` and the spec at `/api/v1/openapi.yaml` / `.json`: `auth` = signed-in panel users or API tokens (browsers are sent to the login), `public` = readable without login (calls still need auth), `off` = 404 ([api.md](api.md#interactive-docs)). Default only: Settings → General → API docs overrides it at runtime |
 | `RDPANEL_MCP` (`mcp`) | `off` | MCP endpoint for AI agents at `/api/v1/mcp` (personal API tokens only): `off` = 404, `read`, `write` or `dangerous` = the highest tool tier offered; each token still gets only what its scope and role allow ([mcp.md](mcp.md#streamable-http-apiv1mcp)). Only the default: admins switch it at runtime in **Settings → General** or in **Profile → Connect an AI agent**, and once saved there the panel setting wins. The stdio `rdpanel mcp` needs no server setting |
-| `RDPANEL_WEBCLIENT_ENABLED` (`webclient.enabled`) | `true` | browser remote desktop client at `/connect` for signed-in users ([web-client.md](web-client.md)) |
-| `RDPANEL_WEBCLIENT_ADMIN_ONLY` (`webclient.admin_only`) | `false` | offer the web client to panel admins only |
+| `RDPANEL_WEBCLIENT_ENABLED` (`webclient.enabled`) | `true` | browser remote desktop client at `/connect` for signed-in users ([web-client.md](web-client.md)). Default only: Settings → General → Clients (or the switches on `/connect` while it is off) overrides it at runtime |
+| `RDPANEL_WEBCLIENT_ADMIN_ONLY` (`webclient.admin_only`) | `false` | offer the web client to panel admins only. Default only, like `RDPANEL_WEBCLIENT_ENABLED` |
 | `RDPANEL_WEBCLIENT_ID_URL` (`webclient.id_url`) | same origin `/ws/id` | WebSocket URL of hbbs (port 21118) as browsers reach it, e.g. `wss://rd.example.com/ws/id` |
 | `RDPANEL_WEBCLIENT_RELAY_URL` (`webclient.relay_url`) | same origin `/ws/relay` | WebSocket URL of hbbr (port 21119) as browsers reach it |
 | `RDPANEL_WEBCLIENT_SERVERS` (`webclient.servers`) | none | other servers offered in the web client: JSON array (env) / YAML list of `{name, id_url, relay_url, key}`; `id_url`/`relay_url` must be `wss://` (relay defaults to `id_url` with `/ws/relay`), `key` is that server's `id_ed25519.pub`. Their origins are added to the CSP ([web-client.md → Other servers](web-client.md#other-servers)) |
 | `RDPANEL_WEBCLIENT_CUSTOM_SERVERS` (`webclient.custom_servers`) | `false` | let users enter any server (host + key, or a RustDesk config string); the CSP then allows WebSocket connections to every `wss:` origin |
-| `RDPANEL_CLIENT_DOWNLOADS_ENABLED` (`client_downloads.enabled`) | `true` | "Install client" page: the server looks up RustDesk releases on GitHub (at most every 6 h) and serves the official Windows installer under a file name carrying this server's settings (cached in `<data_dir>/clients`, SHA-256 checked); `false` = the page shows only the settings and QR code, no outbound request ([install-client.md](install-client.md)) |
-| `RDPANEL_CLIENT_DOWNLOADS_VERSION` (`client_downloads.version`) | latest | pin the offered RustDesk release, e.g. `1.4.2` |
+| `RDPANEL_CLIENT_DOWNLOADS_ENABLED` (`client_downloads.enabled`) | `true` | "Install client" page: the server looks up RustDesk releases on GitHub (at most every 6 h) and serves the official Windows installer under a file name carrying this server's settings (cached in `<data_dir>/clients`, SHA-256 checked); `false` = the page shows only the settings and QR code, no outbound request ([install-client.md](install-client.md)). Default only: Settings → General → Clients or the admin card on the Install client page overrides it at runtime |
+| `RDPANEL_CLIENT_DOWNLOADS_VERSION` (`client_downloads.version`) | latest | pin the offered RustDesk release, e.g. `1.4.2`. Default only, like `RDPANEL_CLIENT_DOWNLOADS_ENABLED` |
 | `RDPANEL_SHARE_LINKS_ENABLED` (`share_links.enabled`) | `false` | public share links: admins (and user groups an admin allows) create links `<public_url>/s/<token>` that give anyone the client set up for this server and its connection settings; the public host must forward `/s/` ([share-links.md](share-links.md)). Off: `/s/*` is 404 and the panel hides the feature. Only the starting value: the switch in Settings decides once it has been used |
-| `RDPANEL_CLIENTS_SYSINFO_PRESETS` (`clients.sysinfo_presets`) | `true` | apply the `preset-*` fields (owner, device group, note, address book entry) a custom RustDesk client sends with a new device's first sysinfo. Clients send them without signing in, so anyone who can reach the client API can set them for a new device; they never make an admin the owner and never change an entry already in an address book. Turn off when you do not deploy clients with presets |
-| `RDPANEL_WEBHOOK_URL` (`webhook.url`) | empty | HTTP/HTTPS endpoint for critical alerts (relay degraded/offline, hbbs down); empty = disabled. Logs show only its scheme and host ([webhooks](#webhooks)) |
-| `RDPANEL_WEBHOOK_SECRET` (`webhook.secret`) | empty | optional HMAC-SHA256 secret: requests are signed over timestamp and body (`X-RDPanel-Timestamp`, `X-Signature-256`; [verifying](#webhooks)) |
+| `RDPANEL_CLIENTS_SYSINFO_PRESETS` (`clients.sysinfo_presets`) | `true` | apply the `preset-*` fields (owner, device group, note, address book entry) a custom RustDesk client sends with a new device's first sysinfo. Clients send them without signing in, so anyone who can reach the client API can set them for a new device; they never make an admin the owner and never change an entry already in an address book. Turn off when you do not deploy clients with presets. Default only: Settings → General → Clients overrides it at runtime |
+| `RDPANEL_WEBHOOK_URL` (`webhook.url`) | empty | HTTP/HTTPS endpoint for critical alerts (relay degraded/offline, hbbs down); empty = disabled. Logs show only its scheme and host ([webhooks](#webhooks)). Default only: Settings → General → Monitoring and alerts overrides URL and secret once saved |
+| `RDPANEL_WEBHOOK_SECRET` (`webhook.secret`) | empty | optional HMAC-SHA256 secret: requests are signed over timestamp and body (`X-RDPanel-Timestamp`, `X-Signature-256`; [verifying](#webhooks)). Default only, like `RDPANEL_WEBHOOK_URL`; a secret saved in the panel is stored encrypted and never shown again |
 
 ### Federation
 
@@ -137,7 +143,8 @@ not at all). Feature overview: [deploy.md → E-mail](deploy.md#e-mail-verificat
 
 ## Webhooks
 
-With `RDPANEL_WEBHOOK_URL` set, critical events (relay degraded/offline, hbbs down) are
+With a webhook URL set (in **Settings → General → Monitoring and alerts**, or
+`RDPANEL_WEBHOOK_URL` as the default), critical events (relay degraded/offline, hbbs down) are
 POSTed as JSON `{"event", "timestamp", "data"}`. Every request carries
 `X-RDPanel-Timestamp` (Unix seconds). With `RDPANEL_WEBHOOK_SECRET` set it also carries
 

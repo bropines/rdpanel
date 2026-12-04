@@ -76,6 +76,8 @@ type b2opts struct {
 	// federation enables the federation service (Store is filled in with
 	// the env's database and AEAD).
 	federation *federation.Config
+	// applyLogLevel receives the log level after a settings change.
+	applyLogLevel func(level string)
 }
 
 const testPassword = "correct horse battery"
@@ -96,7 +98,7 @@ func newB2Env(t *testing.T, o b2opts) *b2env {
 		Limiter:      auth.NewBackoff(auth.BackoffConfig{Free: 50, Base: time.Second, Max: time.Minute, Forget: time.Hour}, clk.now),
 		ConsoleLimit: o.consoleLimit, Schema: d, Updates: o.updates, Clients: o.clients, StartedAt: clk.t.Add(-90 * time.Minute),
 		Logs: o.logs, LogCapture: o.logCapture, LogSources: []string{"hbbs", "hbbr", "panel"},
-		LDAP: ldap.NewService(st, aead, log)}
+		LDAP: ldap.NewService(st, aead, log), ApplyLogLevel: o.applyLogLevel}
 	if o.federation != nil {
 		fc := *o.federation
 		fc.Store = &federation.Store{DB: d, AEAD: aead}

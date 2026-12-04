@@ -43,6 +43,19 @@ const httpUrl = z
     }
   }, "settings.urlInvalid");
 
+const webhookUrl = z
+  .string()
+  .trim()
+  .refine((v) => {
+    if (!v) return true;
+    try {
+      const u = new URL(v);
+      return u.protocol === "https:" || u.protocol === "http:";
+    } catch {
+      return false;
+    }
+  }, "settings.urlInvalid");
+
 const hexColor = z
   .string()
   .trim()
@@ -60,6 +73,21 @@ export const settingsSchema = z.object({
   share_links_enabled: z.boolean(),
   install_public_script: z.boolean(),
   mcp_mode: z.enum(["off", "read", "write", "dangerous"]),
+  api_docs_mode: z.enum(["auth", "public", "off"]),
+  update_check: z.boolean(),
+  web_client_enabled: z.boolean(),
+  web_client_admin_only: z.boolean(),
+  client_downloads_enabled: z.boolean(),
+  client_downloads_version: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v), "settings.rt.versionInvalid"),
+  sysinfo_presets: z.boolean(),
+  metrics_per_device: z.boolean(),
+  log_level: z.enum(["debug", "info", "warn", "error"]),
+  webhook_url: webhookUrl,
+  webhook_secret: z.string().max(256, "validation.tooLong"),
+  webhook_secret_clear: z.boolean(),
   share_page_title: z.string().trim().max(80, "validation.tooLong"),
   share_description: z.string().max(500, "validation.tooLong"),
   password_login_enabled: z.boolean(),
@@ -99,6 +127,18 @@ function toValues(s: PanelSettings): SettingsValues {
     share_links_enabled: s.share_links.enabled,
     install_public_script: s.install.public_script,
     mcp_mode: s.mcp.mode,
+    api_docs_mode: s.api_docs.mode,
+    update_check: s.update_check.enabled,
+    web_client_enabled: s.web_client.enabled,
+    web_client_admin_only: s.web_client.admin_only,
+    client_downloads_enabled: s.client_downloads.enabled,
+    client_downloads_version: s.client_downloads.version,
+    sysinfo_presets: s.clients.sysinfo_presets,
+    metrics_per_device: s.monitoring.metrics_per_device,
+    log_level: s.logging.level,
+    webhook_url: s.webhook.url,
+    webhook_secret: "",
+    webhook_secret_clear: false,
     share_page_title: s.share_links.page_title,
     share_description: s.share_links.description,
     password_login_enabled: s.auth.password_login_enabled,
@@ -126,6 +166,18 @@ export function toPatch(v: SettingsValues): PanelSettingsPatch {
     },
     install: { public_script: v.install_public_script },
     mcp: { mode: v.mcp_mode },
+    api_docs: { mode: v.api_docs_mode },
+    update_check: { enabled: v.update_check },
+    web_client: { enabled: v.web_client_enabled, admin_only: v.web_client_admin_only },
+    client_downloads: { enabled: v.client_downloads_enabled, version: v.client_downloads_version.trim() },
+    clients: { sysinfo_presets: v.sysinfo_presets },
+    monitoring: { metrics_per_device: v.metrics_per_device },
+    logging: { level: v.log_level },
+    // The secret is write-only: sent only when typed in or removed.
+    webhook: {
+      url: v.webhook_url.trim(),
+      ...(v.webhook_secret_clear ? { secret: null } : v.webhook_secret.trim() ? { secret: v.webhook_secret.trim() } : {}),
+    },
     share_links: { enabled: v.share_links_enabled, page_title: v.share_page_title.trim(), description: v.share_description.trim() },
     auth: {
       password_login_enabled: v.password_login_enabled,
@@ -335,6 +387,9 @@ export function SettingsPage() {
       qc.setQueryData(["settings"], s);
       void qc.invalidateQueries({ queryKey: ["branding"] });
       void qc.invalidateQueries({ queryKey: aboutQuery.queryKey });
+      // The web client and installer downloads follow these settings.
+      void qc.invalidateQueries({ queryKey: ["webclient"] });
+      void qc.invalidateQueries({ queryKey: ["clients"] });
       form.reset(toValues(s));
       toast.success(t("common.saved"));
     },
@@ -404,6 +459,158 @@ export function SettingsPage() {
             <Field label={t("settings.webClientUrl")} htmlFor="s-web_client_url" error={err("web_client_url")} hint={t("settings.webClientUrlHint")}>
               <Input id="s-web_client_url" placeholder="https://web.example.com" {...form.register("web_client_url")} />
             </Field>
+          </Section>
+          <Section title={t("settings.rt.apiTitle")} description={t("settings.rt.note")}>
+            <Field label={t("settings.rt.apiDocs")}>
+              <Controller
+                control={form.control}
+                name="api_docs_mode"
+                render={({ field }) => (
+                  <Segmented
+                    aria-label={t("settings.rt.apiDocs")}
+                    size="sm"
+                    className="flex-wrap"
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={(["auth", "public", "off"] as const).map((m) => ({ value: m, label: t(`settings.rt.apiDocsModes.${m}`) }))}
+                  />
+                )}
+              />
+            </Field>
+          </Section>
+          <Section title={t("settings.rt.clientsTitle")} description={t("settings.rt.note")}>
+            <SwitchRow
+              id="s-web_client_enabled"
+              label={t("settings.rt.webClient")}
+              hint={t("settings.rt.webClientHint")}
+              control={
+                <Controller
+                  control={form.control}
+                  name="web_client_enabled"
+                  render={({ field }) => <Switch id="s-web_client_enabled" checked={field.value} onCheckedChange={field.onChange} />}
+                />
+              }
+            />
+            {form.watch("web_client_enabled") && (
+              <SwitchRow
+                id="s-web_client_admin_only"
+                label={t("settings.rt.webClientAdminOnly")}
+                hint={t("settings.rt.webClientAdminOnlyHint")}
+                control={
+                  <Controller
+                    control={form.control}
+                    name="web_client_admin_only"
+                    render={({ field }) => <Switch id="s-web_client_admin_only" checked={field.value} onCheckedChange={field.onChange} />}
+                  />
+                }
+              />
+            )}
+            <SwitchRow
+              id="s-client_downloads_enabled"
+              label={t("settings.rt.downloads")}
+              hint={t("settings.rt.downloadsHint")}
+              control={
+                <Controller
+                  control={form.control}
+                  name="client_downloads_enabled"
+                  render={({ field }) => <Switch id="s-client_downloads_enabled" checked={field.value} onCheckedChange={field.onChange} />}
+                />
+              }
+            />
+            {form.watch("client_downloads_enabled") && (
+              <Field
+                label={t("settings.rt.downloadsVersion")}
+                htmlFor="s-client_downloads_version"
+                error={err("client_downloads_version")}
+                hint={t("settings.rt.downloadsVersionHint")}
+              >
+                <Input id="s-client_downloads_version" className="max-w-40" placeholder="1.4.6" {...form.register("client_downloads_version")} />
+              </Field>
+            )}
+            <SwitchRow
+              id="s-sysinfo_presets"
+              label={t("settings.rt.sysinfoPresets")}
+              hint={t("settings.rt.sysinfoPresetsHint")}
+              control={
+                <Controller
+                  control={form.control}
+                  name="sysinfo_presets"
+                  render={({ field }) => <Switch id="s-sysinfo_presets" checked={field.value} onCheckedChange={field.onChange} />}
+                />
+              }
+            />
+          </Section>
+          <Section title={t("settings.rt.monitoringTitle")} description={t("settings.rt.note")}>
+            <SwitchRow
+              id="s-update_check"
+              label={t("settings.rt.updateCheck")}
+              hint={t("settings.rt.updateCheckHint")}
+              control={
+                <Controller
+                  control={form.control}
+                  name="update_check"
+                  render={({ field }) => <Switch id="s-update_check" checked={field.value} onCheckedChange={field.onChange} />}
+                />
+              }
+            />
+            <SwitchRow
+              id="s-metrics_per_device"
+              label={t("settings.rt.metricsPerDevice")}
+              hint={t("settings.rt.metricsPerDeviceHint")}
+              control={
+                <Controller
+                  control={form.control}
+                  name="metrics_per_device"
+                  render={({ field }) => <Switch id="s-metrics_per_device" checked={field.value} onCheckedChange={field.onChange} />}
+                />
+              }
+            />
+            <Field label={t("settings.rt.logLevel")}>
+              <Controller
+                control={form.control}
+                name="log_level"
+                render={({ field }) => (
+                  <Segmented
+                    aria-label={t("settings.rt.logLevel")}
+                    size="sm"
+                    className="flex-wrap"
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={(["debug", "info", "warn", "error"] as const).map((m) => ({ value: m, label: m }))}
+                  />
+                )}
+              />
+            </Field>
+            <Field label={t("settings.rt.webhookUrl")} htmlFor="s-webhook_url" error={err("webhook_url")} hint={t("settings.rt.webhookUrlHint")}>
+              <Input id="s-webhook_url" placeholder="https://hooks.example.com/rdpanel" {...form.register("webhook_url")} />
+            </Field>
+            {!!form.watch("webhook_url")?.trim() && (
+              <Field label={t("settings.rt.webhookSecret")} htmlFor="s-webhook_secret" error={err("webhook_secret")} hint={t("settings.rt.webhookSecretHint")}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input
+                    id="s-webhook_secret"
+                    type="password"
+                    autoComplete="new-password"
+                    className="max-w-72"
+                    placeholder={q.data.webhook.has_secret && !form.watch("webhook_secret_clear") ? t("settings.rt.webhookSecretSet") : ""}
+                    disabled={form.watch("webhook_secret_clear")}
+                    {...form.register("webhook_secret")}
+                  />
+                  {q.data.webhook.has_secret && (
+                    <Controller
+                      control={form.control}
+                      name="webhook_secret_clear"
+                      render={({ field }) => (
+                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <Switch checked={field.value} onCheckedChange={field.onChange} />
+                          {t("settings.rt.webhookSecretClear")}
+                        </label>
+                      )}
+                    />
+                  )}
+                </div>
+              </Field>
+            )}
           </Section>
         </TabsContent>
 

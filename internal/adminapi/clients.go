@@ -66,7 +66,8 @@ func (c *b2bCore) handleClients(w http.ResponseWriter, r *http.Request) {
 	if installScriptEnabled(r.Context(), c.d) {
 		out.InstallScriptBase = strings.TrimRight(cs.API, "/")
 	}
-	if c.d.Clients == nil {
+	svc := clientDownloads(r.Context(), c.d)
+	if svc == nil {
 		httpx.WriteJSON(w, http.StatusOK, out)
 		return
 	}
@@ -74,7 +75,7 @@ func (c *b2bCore) handleClients(w http.ResponseWriter, r *http.Request) {
 	if name, err := clientdl.WindowsFileName(cs); err == nil && cs.Key != "" {
 		out.WindowsFileName = name
 	}
-	res := c.d.Clients.Release(r.Context())
+	res := svc.Release(r.Context())
 	out.Error = res.Err
 	if rel := res.Release; rel != nil {
 		out.Version, out.ReleaseURL, out.Assets = rel.Version, rel.URL, rel.Assets
@@ -90,7 +91,8 @@ func (c *b2bCore) handleClients(w http.ResponseWriter, r *http.Request) {
 // name carrying this server's settings, which the client applies on start.
 func (c *b2bCore) handleClientWindows(w http.ResponseWriter, r *http.Request) {
 	id, ok := windowsInstallers[chi.URLParam(r, "arch")]
-	if !ok || c.d.Clients == nil {
+	svc := clientDownloads(r.Context(), c.d)
+	if !ok || svc == nil {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "no such client download")
 		return
 	}
@@ -104,7 +106,7 @@ func (c *b2bCore) handleClientWindows(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusConflict, "file_name", err.Error())
 		return
 	}
-	f, _, err := c.d.Clients.Open(r.Context(), id)
+	f, _, err := svc.Open(r.Context(), id)
 	if err != nil {
 		c.log.Warn("client download failed", "asset", id, "err", err)
 		httpx.WriteError(w, http.StatusBadGateway, "client_unavailable", "the RustDesk installer could not be fetched from GitHub; try again later")

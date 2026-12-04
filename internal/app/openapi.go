@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -59,7 +60,9 @@ func (d *specDoc) load(src []byte) ([]byte, []byte, error) {
 // apiDocs serves the embedded contract and the Swagger UI page built into the
 // SPA bundle (web/api-docs.html).
 type apiDocs struct {
-	mode  string
+	// mode returns auth, public or off for a request (panel setting
+	// api_docs.mode, RDPANEL_API_DOCS as the default).
+	mode  func(context.Context) string
 	auth  events.Authenticator
 	webFS fs.FS
 	// adminOrigin/adminHost come from RDPANEL_ADMIN_URL. Requests addressed to
@@ -69,30 +72,41 @@ type apiDocs struct {
 	relative, absolute     specDoc
 }
 
-func newAPIDocs(cfg *config.Config, auth events.Authenticator, webFS fs.FS) *apiDocs {
-	d := &apiDocs{mode: cfg.APIDocs, auth: auth, webFS: webFS}
+func newAPIDocs(cfg *config.Config, mode func(context.Context) string, auth events.Authenticator, webFS fs.FS) *apiDocs {
+	d := &apiDocs{mode: mode, auth: auth, webFS: webFS}
 	if u, err := url.Parse(cfg.AdminURL); err == nil && u.Scheme != "" && u.Host != "" {
 		d.adminOrigin, d.adminHost = u.Scheme+"://"+u.Host, u.Host
 	}
 	return d
 }
 
-// register mounts the routes on the /api router; mode "off" mounts nothing (404).
+// register mounts the routes on the /api router; while the mode is "off"
+// they answer 404.
 func (d *apiDocs) register(r chi.Router) {
-	if d.mode == config.APIDocsOff {
-		return
-	}
-	r.Get("/v1/openapi.yaml", d.spec(false))
-	r.Get("/v1/openapi.json", d.spec(true))
-	r.Get("/v1/docs", d.page)
-	r.Get("/v1/docs/", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, apiDocsPath, http.StatusMovedPermanently)
+	r.Group(func(r chi.Router) {
+		r.Use(d.onlyWhenOn)
+		r.Get("/v1/openapi.yaml", d.spec(false))
+		r.Get("/v1/openapi.json", d.spec(true))
+		r.Get("/v1/docs", d.page)
+		r.Get("/v1/docs/", func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, apiDocsPath, http.StatusMovedPermanently)
+		})
+		r.Get("/v1/docs/assets/*", d.asset)
 	})
-	r.Get("/v1/docs/assets/*", d.asset)
+}
+
+func (d *apiDocs) onlyWhenOn(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if d.mode(r.Context()) == config.APIDocsOff {
+			httpx.NotFound(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (d *apiDocs) signedIn(r *http.Request) bool {
-	if d.mode == config.APIDocsPublic {
+	if d.mode(r.Context()) == config.APIDocsPublic {
 		return true
 	}
 	_, err := d.auth.Authenticate(r)

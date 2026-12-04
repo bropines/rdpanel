@@ -12,6 +12,7 @@ import (
 
 	"github.com/bropines/rdpanel/api"
 	"github.com/bropines/rdpanel/internal/auth"
+	"github.com/bropines/rdpanel/internal/runtimecfg"
 	"github.com/bropines/rdpanel/internal/store"
 )
 
@@ -128,4 +129,30 @@ func hostHandler(h http.Handler, host string) http.Handler {
 		r.Host = host
 		h.ServeHTTP(w, r)
 	})
+}
+
+// TestAPIDocsPanelSetting: the panel setting overrides RDPANEL_API_DOCS and
+// applies without a restart.
+func TestAPIDocsPanelSetting(t *testing.T) {
+	a := newTestApp(t, map[string]string{"RDPANEL_HBBS_ENABLED": "false", "RDPANEL_API_DOCS": "public"})
+	a.WebFS = docsFS
+	h := a.Handler()
+	ctx := context.Background()
+	if rec := do(t, h, http.MethodGet, "/api/v1/openapi.yaml", "127.0.0.1:1", nil); rec.Code != http.StatusOK {
+		t.Fatalf("env public: %d", rec.Code)
+	}
+	if err := a.Store.Settings.Set(ctx, runtimecfg.KeyAPIDocs, "off", nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{"/api/v1/openapi.yaml", "/api/v1/docs"} {
+		if rec := do(t, h, http.MethodGet, p, "127.0.0.1:1", nil); rec.Code != http.StatusNotFound {
+			t.Fatalf("setting off %s: %d", p, rec.Code)
+		}
+	}
+	if err := a.Store.Settings.Set(ctx, runtimecfg.KeyAPIDocs, "public", nil); err != nil {
+		t.Fatal(err)
+	}
+	if rec := do(t, h, http.MethodGet, "/api/v1/docs", "127.0.0.1:1", nil); rec.Code != http.StatusOK {
+		t.Fatalf("setting public: %d", rec.Code)
+	}
 }

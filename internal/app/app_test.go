@@ -400,7 +400,10 @@ func TestUpdateCheckWiring(t *testing.T) {
 	if a := newTestApp(t, nil); a.Updates == nil || a.StartedAt.IsZero() {
 		t.Fatalf("default: updates=%v started=%v", a.Updates, a.StartedAt)
 	}
-	if a := newTestApp(t, map[string]string{"RDPANEL_UPDATE_CHECK": "false"}); a.Updates != nil {
-		t.Fatal("RDPANEL_UPDATE_CHECK=false must disable the update check")
+	// The checker is lazy and always there: the panel setting (default
+	// RDPANEL_UPDATE_CHECK) decides at request time whether it is asked.
+	a := newTestApp(t, map[string]string{"RDPANEL_UPDATE_CHECK": "false"})
+	if a.Runtime.UpdateCheck(context.Background()) {
+		t.Fatal("RDPANEL_UPDATE_CHECK=false must be the default of the update check setting")
 	}
 }

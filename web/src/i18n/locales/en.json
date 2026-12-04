@@ -287,7 +287,7 @@
     "platform": "Platform",
     "updates": {
       "title": "Updates",
-      "disabled": "The update check is turned off (RDPANEL_UPDATE_CHECK=false).",
+      "disabled": "The update check is turned off.",
       "unknown": "Could not compare this build with the latest release.",
       "error": "Could not reach GitHub to check for updates.",
       "up_to_date": "You are running the latest release.",
@@ -1120,7 +1120,41 @@
       "showNow": "Show the tour now"
     },
     "mcp": "AI agents (MCP endpoint)",
-    "mcpHint": "The panel-hosted endpoint /api/v1/mcp for AI agents with an API token: off, or the most it may do. Takes effect on save; RDPANEL_MCP is only the default until then."
+    "mcpHint": "The panel-hosted endpoint /api/v1/mcp for AI agents with an API token: off, or the most it may do. Takes effect on save; RDPANEL_MCP is only the default until then.",
+    "rt": {
+      "note": "Defaults come from the server's RDPANEL_* variables; what you save here wins and applies at once.",
+      "apiTitle": "API docs",
+      "apiDocs": "Interactive API docs (/api/v1/docs)",
+      "apiDocsModes": {
+        "auth": "signed-in users",
+        "public": "anyone",
+        "off": "off"
+      },
+      "clientsTitle": "Clients",
+      "webClient": "Web client",
+      "webClientHint": "RustDesk in the browser, inside the panel.",
+      "webClientAdminOnly": "Admins only",
+      "webClientAdminOnlyHint": "Other users do not see the web client.",
+      "downloads": "Installers on the Install client page",
+      "downloadsHint": "Official RustDesk installers from GitHub, cached on the server and named with this server's settings.",
+      "downloadsVersion": "Client version",
+      "downloadsVersionHint": "Empty = the latest release, or a tag such as 1.4.6.",
+      "versionInvalid": "Empty or a version such as 1.4.6",
+      "sysinfoPresets": "Apply preset-* keys from clients",
+      "sysinfoPresetsHint": "Clients built with preset-user-name, preset-device-group-name, preset-strategy-name and similar assign themselves on first contact.",
+      "monitoringTitle": "Monitoring and alerts",
+      "updateCheck": "Check for RD Panel updates",
+      "updateCheckHint": "Asks GitHub for the latest release (About page).",
+      "metricsPerDevice": "Per-device metrics",
+      "metricsPerDeviceHint": "/metrics gets one rdpanel_presence_device_online series per device. Fine for small fleets.",
+      "logLevel": "Log level",
+      "webhookUrl": "Alert webhook",
+      "webhookUrlHint": "Relay offline or degraded, hbbs down: sent as a JSON POST. Empty = off.",
+      "webhookSecret": "Signing secret",
+      "webhookSecretHint": "Signs requests (X-Signature-256). Leave empty to keep the current one.",
+      "webhookSecretSet": "set, hidden",
+      "webhookSecretClear": "Remove"
+    }
   },
   "security": {
     "description": "Your profile, password, two-factor authentication and linked accounts.",

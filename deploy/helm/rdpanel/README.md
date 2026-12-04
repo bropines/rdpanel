@@ -276,7 +276,7 @@ panel's `RDPANEL_*` settings that have no dedicated key go into `panel.env`
 | `panel.trustedProxies` | loopback | `RDPANEL_TRUSTED_PROXIES` |
 | `panel.realIPHeader` | `X-Forwarded-For` | `RDPANEL_REAL_IP_HEADER` |
 | `panel.metricsAllow` | loopback | `RDPANEL_METRICS_ALLOW` |
-| `panel.metricsPerDevice` | `false` | `RDPANEL_METRICS_PER_DEVICE` |
+| `panel.metricsPerDevice` | `false` | `RDPANEL_METRICS_PER_DEVICE` (default only; Settings → General overrides it) |
 | `panel.tokenLifetime`, `jwtLifetime`, `sessionIdle`, `sessionAbsolute` | `""` (binary default) | Go durations |
 | `panel.log.level` / `format` | `info` / `json` | |
 | `panel.env` | `{}` | any extra `RDPANEL_*` |

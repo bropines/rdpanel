@@ -5216,6 +5216,51 @@ export interface components {
                  */
                 mode: "off" | "read" | "write" | "dangerous";
             };
+            /** @description Interactive API docs at /api/v1/docs. Default RDPANEL_API_DOCS. */
+            api_docs: {
+                /**
+                 * @description auth = signed-in users, public = anyone, off = 404.
+                 * @enum {string}
+                 */
+                mode: "auth" | "public" | "off";
+            };
+            /** @description Look up new RD Panel releases on GitHub (About page). Default RDPANEL_UPDATE_CHECK. */
+            update_check: {
+                enabled: boolean;
+            };
+            /** @description The browser client. Defaults RDPANEL_WEBCLIENT_ENABLED and RDPANEL_WEBCLIENT_ADMIN_ONLY. */
+            web_client: {
+                enabled: boolean;
+                admin_only: boolean;
+            };
+            /** @description Official RustDesk installers on the Install client page. Defaults RDPANEL_CLIENT_DOWNLOADS_ENABLED and RDPANEL_CLIENT_DOWNLOADS_VERSION. */
+            client_downloads: {
+                enabled: boolean;
+                /** @description Pinned release tag such as 1.4.6; empty = the latest release. */
+                version: string;
+            };
+            /** @description Critical alerts (relay offline/degraded, hbbs down) as HTTP POST. Defaults RDPANEL_WEBHOOK_URL and RDPANEL_WEBHOOK_SECRET. The secret is never returned. */
+            webhook: {
+                /** @description Empty = off. */
+                url: string;
+                /** @description Requests are signed (X-Signature-256). */
+                has_secret: boolean;
+            };
+            monitoring: {
+                /** @description Export rdpanel_presence_device_online, one series per device. Default RDPANEL_METRICS_PER_DEVICE. */
+                metrics_per_device: boolean;
+            };
+            clients: {
+                /** @description Apply preset-* keys (owner, group, strategy, address book) from client sysinfo. Default RDPANEL_CLIENTS_SYSINFO_PRESETS. */
+                sysinfo_presets: boolean;
+            };
+            logging: {
+                /**
+                 * @description Process log level; takes effect at once. Default RDPANEL_LOG_LEVEL.
+                 * @enum {string}
+                 */
+                level: "debug" | "info" | "warn" | "error";
+            };
             /** @description Enforced at runtime (lifetimes apply to new sessions/tokens). */
             auth: {
                 /** @description False refuses password sign-in for the user role (panel and client); admins keep it. */
@@ -5270,6 +5315,38 @@ export interface components {
             mcp?: {
                 /** @enum {string} */
                 mode?: "off" | "read" | "write" | "dangerous";
+            };
+            api_docs?: {
+                /** @enum {string} */
+                mode?: "auth" | "public" | "off";
+            };
+            update_check?: {
+                enabled?: boolean;
+            };
+            web_client?: {
+                enabled?: boolean;
+                admin_only?: boolean;
+            };
+            client_downloads?: {
+                enabled?: boolean;
+                /** @description Empty = latest. */
+                version?: string;
+            };
+            webhook?: {
+                /** @description Empty = off. */
+                url?: string;
+                /** @description Absent = keep; null or empty = no signature. */
+                secret?: string | null;
+            };
+            monitoring?: {
+                metrics_per_device?: boolean;
+            };
+            clients?: {
+                sysinfo_presets?: boolean;
+            };
+            logging?: {
+                /** @enum {string} */
+                level?: "debug" | "info" | "warn" | "error";
             };
             share_links?: {
                 /** @description While off, everything under /s answers 404 and no link can be created. */

@@ -52,7 +52,7 @@ for the chosen platform. Off by default; details in [share-links.md](share-links
 
 ## How downloads work
 
-- The panel looks up the latest RustDesk release (or `RDPANEL_CLIENT_DOWNLOADS_VERSION`)
+- The panel looks up the latest RustDesk release (or the pinned version)
   through the GitHub API, at most every 6 h; failures keep the last good answer.
 - Only assets under `https://github.com/rustdesk/rustdesk/releases/download/` are listed.
 - The Windows installer is downloaded once per version into `<data_dir>/clients`,
@@ -66,8 +66,10 @@ for the chosen platform. Off by default; details in [share-links.md](share-links
   host as ID server, `RDPANEL_HBBS_RELAY_PUBLIC_HOST` (or the same host) as relay,
   the public URL as API server, and hbbs' public key.
 
-Set `RDPANEL_CLIENT_DOWNLOADS_ENABLED=false` on hosts without internet access: the page
-then offers only the settings and the QR code, and the panel makes no request to GitHub.
+Admins turn the downloads off, or pin a version, in the card at the top of this page or in
+**Settings → General → Clients**; `RDPANEL_CLIENT_DOWNLOADS_ENABLED` and
+`RDPANEL_CLIENT_DOWNLOADS_VERSION` are the defaults until then. Turn them off on hosts without
+internet access: the page then offers only the settings and the QR code, and the panel makes no request to GitHub.
 
 To give the same downloads and settings to people without a panel account, create a
 **share link** on this page (when `RDPANEL_SHARE_LINKS_ENABLED` is on and you may share):

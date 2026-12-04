@@ -21,6 +21,7 @@ import "strconv"
 //	totp_secrets.secret_enc                  "totp:<user id>"
 //	settings["mail.smtp"].password_enc       "settings.smtp_password:0"
 //	settings["client.options"].ice_servers_enc "settings.ice_servers:0"
+//	settings["webhook"].secret_enc          "settings.webhook_secret:0"
 //	settings["federation.peer.<id>.token"].token_enc "settings.federation_peer_token:<peer id>"
 //
 // Because the AD contains the row id, a row must be inserted first (to learn
@@ -83,6 +84,13 @@ const ScopeICEServers = "settings.ice_servers"
 
 // ICEServersAD is the AD of the stored client ICE server list.
 func ICEServersAD() string { return AD(ScopeICEServers, 0) }
+
+// ScopeWebhookSecret seals the webhook signing secret stored in the panel
+// settings (settings key "webhook"; a single value, id 0).
+const ScopeWebhookSecret = "settings.webhook_secret"
+
+// WebhookSecretAD is the AD of the stored webhook signing secret.
+func WebhookSecretAD() string { return AD(ScopeWebhookSecret, 0) }
 
 // ScopeLDAPBindPassword seals the LDAP bind password stored in ldap_settings
 // (a single value, id 0).

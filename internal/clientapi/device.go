@@ -11,6 +11,7 @@ import (
 
 	"github.com/bropines/rdpanel/internal/buildinfo"
 	"github.com/bropines/rdpanel/internal/httpx"
+	"github.com/bropines/rdpanel/internal/runtimecfg"
 	"github.com/bropines/rdpanel/internal/store"
 )
 
@@ -243,7 +244,7 @@ func (h *handler) applyPresets(ctx context.Context, tx *store.Store, d *store.De
 	}
 	// The preset-* fields come without a sign-in: anyone who reaches the
 	// client API can send them for a new device.
-	if !h.sysinfoPresets() {
+	if !h.sysinfoPresets(ctx, tx) {
 		return nil
 	}
 	if d.OwnerUserID == nil && strings.TrimSpace(req.PresetUserName) != "" {
@@ -287,7 +288,7 @@ func (h *handler) applyPresets(ctx context.Context, tx *store.Store, d *store.De
 // only adds an entry: one already in the book (alias, password, tags) is left
 // as it is, since the request carries no sign-in.
 func (h *handler) applyABPresetFromSysinfo(ctx context.Context, tx *store.Store, d *store.Device, req *sysinfoRequest) error {
-	if !h.sysinfoPresets() {
+	if !h.sysinfoPresets(ctx, tx) {
 		return nil
 	}
 	p := abPreset{Name: req.PresetABName, Tag: req.PresetABTag, AddOnly: true}
@@ -316,10 +317,14 @@ func (h *handler) sysinfoVer(w http.ResponseWriter, _ *http.Request) {
 	writeText(w, http.StatusOK, fmt.Sprintf("%s\n%d", buildinfo.Version, h.startedAt.Unix()))
 }
 
-// sysinfoPresets reports whether preset-* fields of a sysinfo apply
-// (clients.sysinfo_presets, on by default).
-func (h *handler) sysinfoPresets() bool {
-	return h.Config == nil || h.Config.Clients.SysinfoPresets
+// sysinfoPresets reports whether preset-* fields of a sysinfo apply: the
+// panel setting clients.sysinfo_presets, RDPANEL_CLIENTS_SYSINFO_PRESETS as
+// the default (on). Read through tx, inside the sysinfo transaction.
+func (h *handler) sysinfoPresets(ctx context.Context, tx *store.Store) bool {
+	if h.Config == nil {
+		return true
+	}
+	return runtimecfg.New(tx.Settings, h.Config, nil).SysinfoPresets(ctx)
 }
 
 // mayChangeUUID reports whether the sysinfo caller, authenticated as bearer

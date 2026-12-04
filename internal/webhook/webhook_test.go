@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -150,5 +151,56 @@ func TestSign(t *testing.T) {
 	a := Sign("k", 100, []byte("{}"))
 	if a == Sign("k", 101, []byte("{}")) || a == Sign("k", 100, []byte("{} ")) || !strings.HasPrefix(a, "sha256=") {
 		t.Fatalf("signature does not bind timestamp and body: %s", a)
+	}
+}
+
+// TestWebhookResolve: the target is looked up per event, so a URL saved in the
+// panel applies without a restart and an empty one stops delivery.
+func TestWebhookResolve(t *testing.T) {
+	var (
+		mu   sync.Mutex
+		hits []string
+	)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		hits = append(hits, r.URL.Path+" "+r.Header.Get("X-Signature-256"))
+		mu.Unlock()
+	}))
+	defer srv.Close()
+
+	var target atomic.Value
+	target.Store("")
+	bus := events.NewBus(nil)
+	svc := New(Config{
+		Bus:     bus,
+		Resolve: func(context.Context) (string, string) { return target.Load().(string), "k" },
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go svc.Run(ctx)
+	for bus.Subscribers() == 0 {
+		time.Sleep(10 * time.Millisecond)
+	}
+	down := events.Health{Component: "hbbs", Up: false, Error: "timeout"}
+	bus.Publish(events.HBBSHealth, down, events.Admins) // no URL yet: dropped
+	time.Sleep(100 * time.Millisecond)
+	target.Store(srv.URL + "/a")
+	bus.Publish(events.HBBSHealth, down, events.Admins)
+
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		mu.Lock()
+		n := len(hits)
+		mu.Unlock()
+		if n >= 1 || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	time.Sleep(100 * time.Millisecond)
+	mu.Lock()
+	defer mu.Unlock()
+	if len(hits) != 1 || !strings.HasPrefix(hits[0], "/a sha256=") {
+		t.Fatalf("hits: %v", hits)
 	}
 }

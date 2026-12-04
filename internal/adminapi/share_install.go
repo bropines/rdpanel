@@ -265,8 +265,8 @@ func writeInstallScript(w http.ResponseWriter, r *http.Request, d Deps, kind, ba
 		body = installPS1(base, dl, cfg, ice)
 	} else {
 		var assets []clientdl.Asset
-		if d.Clients != nil {
-			if rel := d.Clients.Release(ctx).Release; rel != nil {
+		if svc := clientDownloads(ctx, d); svc != nil {
+			if rel := svc.Release(ctx).Release; rel != nil {
 				assets = rel.Assets
 			}
 		}

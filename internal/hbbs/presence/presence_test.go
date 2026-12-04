@@ -490,7 +490,7 @@ func TestDeviceCollector(t *testing.T) {
 	hb.set("111111111", true)
 	p.PollOnce(context.Background())
 	reg := prometheus.NewRegistry()
-	reg.MustRegister(p.DeviceCollector())
+	reg.MustRegister(p.DeviceCollector(nil))
 	want := `
 # HELP rdpanel_presence_device_online 1 if the device is online, 0 if offline (one series per tracked device; opt-in).
 # TYPE rdpanel_presence_device_online gauge
@@ -499,5 +499,12 @@ rdpanel_presence_device_online{id="222222222"} 0
 `
 	if err := testutil.GatherAndCompare(reg, strings.NewReader(want)); err != nil {
 		t.Fatal(err)
+	}
+
+	// Switched off at runtime (the panel setting): no series at all.
+	off := prometheus.NewRegistry()
+	off.MustRegister(p.DeviceCollector(func() bool { return false }))
+	if n, err := testutil.GatherAndCount(off); err != nil || n != 0 {
+		t.Fatalf("collector off: %d series, %v", n, err)
 	}
 }

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"os"
@@ -53,11 +54,12 @@ func (a *App) initHBBS() error {
 		return err
 	}
 	a.HBBS.Presence = p
-	if a.Config.HTTP.MetricsPerDevice {
-		if err := a.Registry.Register(p.DeviceCollector()); err != nil {
-			return err
-		}
-		log.Info("per-device presence metrics enabled (RDPANEL_METRICS_PER_DEVICE)")
+	// Registered always; it exports nothing unless metrics.per_device (panel
+	// setting, RDPANEL_METRICS_PER_DEVICE as the default) is on.
+	if err := a.Registry.Register(p.DeviceCollector(func() bool {
+		return a.Runtime.MetricsPerDevice(context.Background())
+	})); err != nil {
+		return err
 	}
 
 	ctl, err := control.New(control.Config{

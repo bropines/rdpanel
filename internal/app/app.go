@@ -32,6 +32,7 @@ import (
 	"github.com/bropines/rdpanel/internal/mailauth"
 	"github.com/bropines/rdpanel/internal/metrics"
 	"github.com/bropines/rdpanel/internal/relays"
+	"github.com/bropines/rdpanel/internal/runtimecfg"
 	"github.com/bropines/rdpanel/internal/store"
 	"github.com/bropines/rdpanel/internal/updatecheck"
 	"github.com/bropines/rdpanel/internal/web"
@@ -91,8 +92,9 @@ type App struct {
 	Webhook *webhook.Service
 	// StartedAt is when New ran (About page uptime).
 	StartedAt time.Time
-	// Updates is the cached GitHub release check (nil when
-	// RDPANEL_UPDATE_CHECK=false).
+	// Updates is the cached GitHub release check. It asks GitHub only when
+	// called, and the About handler calls it only while the update check
+	// setting (Runtime.UpdateCheck) is on.
 	Updates *updatecheck.Checker
 	// Clients looks up RustDesk releases for the "Install client" page (nil
 	// when client downloads are disabled).
@@ -109,6 +111,8 @@ type App struct {
 	// hbbsAuthz serves /internal/hbbs/authorize (nil when
 	// RDPANEL_HBBS_AUTHZ=false).
 	hbbsAuthz http.Handler
+	// Runtime resolves the settings admins change in the panel (env = default).
+	Runtime *runtimecfg.Runtime
 }
 
 // New opens the database (applying migrations), loads keys and builds the App.
@@ -118,13 +122,11 @@ func New(ctx context.Context, cfg *config.Config, log *slog.Logger, opts ...Opti
 	for _, o := range opts {
 		o(a)
 	}
-	if cfg.UpdateCheck {
-		a.Updates = updatecheck.New("rdpanel/" + buildinfo.Version + " (+https://github.com/bropines/rdpanel)")
-	}
-	if cfg.ClientDownloads.Enabled {
-		a.Clients = clientdl.New(filepath.Join(cfg.DataDir, "clients"), cfg.ClientDownloads.Version,
-			"rdpanel/"+buildinfo.Version+" (+https://github.com/bropines/rdpanel)")
-	}
+	// Built always: the panel settings update_check.enabled and
+	// client_downloads.enabled switch them on and off at runtime.
+	a.Updates = updatecheck.New("rdpanel/" + buildinfo.Version + " (+https://github.com/bropines/rdpanel)")
+	a.Clients = clientdl.New(filepath.Join(cfg.DataDir, "clients"), cfg.ClientDownloads.Version,
+		"rdpanel/"+buildinfo.Version+" (+https://github.com/bropines/rdpanel)")
 	var err error
 	if a.DB, err = openDB(ctx, cfg, log); err != nil {
 		return nil, err
@@ -134,6 +136,8 @@ func New(ctx context.Context, cfg *config.Config, log *slog.Logger, opts ...Opti
 		return nil, err
 	}
 	a.Store = store.New(a.DB, store.WithSecrets(a.AEAD))
+	a.Runtime = runtimecfg.New(a.Store.Settings, cfg, a.AEAD)
+	SetLogLevel(a.Runtime.LogLevel(ctx))
 	a.Limiter = auth.NewBackoff(auth.DefaultBackoffConfig, nil)
 	a.Kicks = clientapi.NewMemKickQueue(0, nil)
 	a.WebSessions = websessions.New(nil)
@@ -165,14 +169,13 @@ func New(ctx context.Context, cfg *config.Config, log *slog.Logger, opts ...Opti
 		return nil, err
 	}
 	a.initFederation()
-	if cfg.Webhook.Enabled() {
-		a.Webhook = webhook.New(webhook.Config{
-			URL:    cfg.Webhook.URL,
-			Secret: cfg.Webhook.Secret.Reveal(),
-			Bus:    a.Events,
-			Log:    log.With("component", "webhook"),
-		})
-	}
+	// The webhook URL and secret are read per event (panel setting webhook,
+	// RDPANEL_WEBHOOK_* as the default), so it runs even while unset.
+	a.Webhook = webhook.New(webhook.Config{
+		Resolve: a.Runtime.Webhook,
+		Bus:     a.Events,
+		Log:     log.With("component", "webhook"),
+	})
 	a.WebFS = webdist.Dist()
 	a.SPA = web.NewSPA(a.WebFS)
 	if !a.SPA.Built() {

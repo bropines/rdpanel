@@ -312,24 +312,24 @@ Summary:
 | `RDPANEL_WEBAUTHN_RP_ID`, `RDPANEL_WEBAUTHN_ORIGINS` | panel | admin URL host / origin | passkey relying party (see [Passkeys](#passkeys)) |
 | `RDPANEL_TRUSTED_PROXIES`, `RDPANEL_REAL_IP_HEADER` | panel | loopback, `X-Forwarded-For` | client-IP resolution |
 | `RDPANEL_METRICS_ALLOW` | panel | loopback | who may read `/metrics` |
-| `RDPANEL_METRICS_PER_DEVICE` | panel | `false` | per-device presence series (see [monitoring](monitoring.md)) |
+| `RDPANEL_METRICS_PER_DEVICE` | panel | `false` | per-device presence series (see [monitoring](monitoring.md)). Default only: Settings → General → Monitoring and alerts overrides it at runtime |
 | `RDPANEL_HBB_REF` | panel | image `HBB_REF` build arg | hbbs/hbbr source ref shown in `rdpanel_build_info` |
 | `RDPANEL_HBBS_ID_SERVER`, `RDPANEL_HBBS_RELAY_SERVER`, `RDPANEL_HBBS_PUBLIC_KEY_FILE` | panel | `127.0.0.1:21116`, `127.0.0.1:21117`, `/data/id_ed25519.pub` | where hbbs/hbbr are |
 | `RDPANEL_HBBS_WEB_PROXY`, `RDPANEL_HBBS_WS_ID_SERVER`, `RDPANEL_HBBS_WS_RELAY_SERVER` | panel | `true`, `127.0.0.1:21118`, `127.0.0.1:21119` | web client WebSocket proxy at `/ws/id` and `/ws/relay` (targets default to the id/relay server port + 2) |
 | `RDPANEL_HBBS_AUTHZ`, `RDPANEL_HBBS_AUTHZ_SECRET_FILE` | panel, hbbs, key-secret | `true`, `/data/panel/hbbs-authz.key` | connection authorization for hbbs (`/internal/hbbs/authorize`); `key-secret` creates the secret before hbbs starts. `false` = connection rules only disconnect after the fact and control roles are not applied (see [configuration.md](configuration.md#hbbshbbr)) |
 | `RDPANEL_HBBS_AUTHZ_FAIL_CLOSED` | hbbs | `false` | `true` = hbbs refuses connections while the panel does not answer (`AUTHZ_FAIL_CLOSED=Y`) instead of letting them through without its decision; turn it on when AI agents connect through this server |
 | `RDPANEL_HBBS_RELAY_PUBLIC_HOST`, `RDPANEL_MODE`, `RDPANEL_AGENT_*` | panel, agent | first `RELAY` entry, `panel` | local relay host; `RDPANEL_MODE=agent` turns the image into a relay agent, see [relay-agents.md](relay-agents.md) |
-| `RDPANEL_LOG_LEVEL`, `RDPANEL_LOG_FORMAT`, `RDPANEL_CONFIG` | panel | `info`, `json`, — | logging, optional YAML file |
+| `RDPANEL_LOG_LEVEL`, `RDPANEL_LOG_FORMAT`, `RDPANEL_CONFIG` | panel | `info`, `json`, — | logging, optional YAML file. Default only for the level: Settings → General or Server → Logs changes it at runtime |
 | `RDPANEL_LOGS_BUFFER`, `RDPANEL_LOGS_DIR` | panel, log pipelines | `2000`, `/run/rdpanel/logs` | Server → Logs: lines kept per source (`0` = off) and the s6-log capture dir (see [Server logs](#server-logs)) |
-| `RDPANEL_UPDATE_CHECK` | panel | `true` | About page release check against the GitHub API (see [below](#about-page-and-update-check)); `false` = no outbound request |
-| `RDPANEL_API_DOCS` | panel | `auth` | Swagger UI at `/api/v1/docs` + spec: `auth`, `public` or `off` (see [api.md](api.md#interactive-docs)); being under `/api/v1/`, a public vhost that 404s `/api/v1/*` keeps it internal |
+| `RDPANEL_UPDATE_CHECK` | panel | `true` | About page release check against the GitHub API (see [below](#about-page-and-update-check)); `false` = no outbound request. Default only: Settings → General or the switch on the About page overrides it at runtime |
+| `RDPANEL_API_DOCS` | panel | `auth` | Swagger UI at `/api/v1/docs` + spec: `auth`, `public` or `off` (see [api.md](api.md#interactive-docs)); being under `/api/v1/`, a public vhost that 404s `/api/v1/*` keeps it internal. Default only: Settings → General → API docs overrides it at runtime |
 | `RDPANEL_MCP` | panel | `off` | MCP for AI agents at `/api/v1/mcp`: `off`, `read`, `write` or `dangerous` (highest tool tier; API tokens only, see [mcp.md](mcp.md)); under `/api/v1/`, so a public vhost that 404s `/api/v1/*` keeps it internal. Default only: the panel setting (Settings → General) overrides it at runtime |
-| `RDPANEL_CLIENT_DOWNLOADS_ENABLED`, `_VERSION` | panel | `true`, latest | "Install client" page with official RustDesk downloads set up for this server (see [install-client.md](install-client.md)); `false` = no request to GitHub |
+| `RDPANEL_CLIENT_DOWNLOADS_ENABLED`, `_VERSION` | panel | `true`, latest | "Install client" page with official RustDesk downloads set up for this server (see [install-client.md](install-client.md)); `false` = no request to GitHub. Default only: Settings → General → Clients or the admin card on the Install client page overrides it at runtime |
 | `RDPANEL_SHARE_LINKS_ENABLED` | panel | `false` | public share links `<public_url>/s/<token>`: the client set up for this server and its settings for anyone with the link; on a split setup the public host must forward `/s/` (see [share-links.md](share-links.md)). Only the starting value — the switch in Settings decides once it has been used |
-| `RDPANEL_CLIENTS_SYSINFO_PRESETS` | panel | `true` | apply the `preset-*` fields of a custom client's first sysinfo (owner, device group, address book entry); they come without a sign-in, never name an admin owner and never change an existing address book entry. `false` when you do not deploy clients with presets |
-| `RDPANEL_WEBCLIENT_ENABLED`, `_ADMIN_ONLY`, `_ID_URL`, `_RELAY_URL`, `_SERVERS`, `_CUSTOM_SERVERS` | panel | on, off, same origin `/ws/id`, `/ws/relay`, none, off | browser web client (see [web-client.md](web-client.md)); the reverse proxy must forward `/ws/id` → 21118 and `/ws/relay` → 21119 with WebSocket upgrade |
+| `RDPANEL_CLIENTS_SYSINFO_PRESETS` | panel | `true` | apply the `preset-*` fields of a custom client's first sysinfo (owner, device group, address book entry); they come without a sign-in, never name an admin owner and never change an existing address book entry. `false` when you do not deploy clients with presets. Default only: Settings → General → Clients overrides it at runtime |
+| `RDPANEL_WEBCLIENT_ENABLED`, `_ADMIN_ONLY`, `_ID_URL`, `_RELAY_URL`, `_SERVERS`, `_CUSTOM_SERVERS` | panel | on, off, same origin `/ws/id`, `/ws/relay`, none, off | browser web client (see [web-client.md](web-client.md)); the reverse proxy must forward `/ws/id` → 21118 and `/ws/relay` → 21119 with WebSocket upgrade. `_ENABLED` and `_ADMIN_ONLY` are defaults only: Settings → General → Clients overrides them at runtime |
 | `RDPANEL_FEDERATION_ENABLED`, `RDPANEL_FEDERATION_TOKEN` | panel | off, — | opt-in panel federation; the token (≥ 16 characters) is what peers present to this panel (see [Panel federation](#panel-federation)) |
-| `RDPANEL_WEBHOOK_URL`, `_SECRET` | panel | off | alerts for critical events (relay degraded/offline, hbbs down) sent via HTTP POST with optional HMAC-SHA256 signature over timestamp and body ([configuration.md → Webhooks](configuration.md#webhooks)) |
+| `RDPANEL_WEBHOOK_URL`, `_SECRET` | panel | off | alerts for critical events (relay degraded/offline, hbbs down) sent via HTTP POST with optional HMAC-SHA256 signature over timestamp and body ([configuration.md → Webhooks](configuration.md#webhooks)). Default only: Settings → General → Monitoring and alerts overrides URL and secret once saved |
 | `RDPANEL_SMTP_HOST`, `_PORT`, `_ENCRYPTION`, `_USERNAME`, `_PASSWORD`, `_PASSWORD_FILE`, `_FROM`, `_INSECURE_SKIP_VERIFY` | panel | off | outgoing e-mail (see [E-mail](#e-mail-verification-codes-and-password-reset)); otherwise configurable in Settings → E-mail |
 | `HEALTHCHECK_PORTS` | healthcheck | `21115 21116 21117 21118 21119` | ports that must listen |
 
@@ -561,7 +561,8 @@ To say whether a newer release exists, `rdpanel` asks
   the last good answer is kept;
 - nothing else depends on it — without internet access the page just says the check
   failed;
-- set `RDPANEL_UPDATE_CHECK=false` (YAML `update_check: false`) on air-gapped hosts or if
+- turn the check off (the switch on the About page or in Settings → General, or
+  `RDPANEL_UPDATE_CHECK=false` / YAML `update_check: false` as the default) on air-gapped hosts or if
   the panel must not make outbound requests.
 
 ## Server logs

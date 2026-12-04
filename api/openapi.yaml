@@ -6678,7 +6678,7 @@ components:
 
     PanelSettings:
       type: object
-      required: [public_url, admin_url, branding, share_links, install, mcp, auth, retention, rate_limits, trusted_proxies]
+      required: [public_url, admin_url, branding, share_links, install, mcp, api_docs, update_check, web_client, client_downloads, webhook, monitoring, clients, logging, auth, retention, rate_limits, trusted_proxies]
       properties:
         public_url:
           type: string
@@ -6719,6 +6719,54 @@ components:
               description: |
                 The panel-hosted MCP endpoint (`/api/v1/mcp`) for AI agents: off, or the highest tool tier it
                 offers. Until saved here, RDPANEL_MCP decides (default off). Takes effect at once.
+        api_docs:
+          type: object
+          description: "Interactive API docs at /api/v1/docs. Default RDPANEL_API_DOCS."
+          required: [mode]
+          properties:
+            mode: { type: string, enum: [auth, public, "off"], description: "auth = signed-in users, public = anyone, off = 404." }
+        update_check:
+          type: object
+          description: "Look up new RD Panel releases on GitHub (About page). Default RDPANEL_UPDATE_CHECK."
+          required: [enabled]
+          properties:
+            enabled: { type: boolean }
+        web_client:
+          type: object
+          description: "The browser client. Defaults RDPANEL_WEBCLIENT_ENABLED and RDPANEL_WEBCLIENT_ADMIN_ONLY."
+          required: [enabled, admin_only]
+          properties:
+            enabled: { type: boolean }
+            admin_only: { type: boolean }
+        client_downloads:
+          type: object
+          description: "Official RustDesk installers on the Install client page. Defaults RDPANEL_CLIENT_DOWNLOADS_ENABLED and RDPANEL_CLIENT_DOWNLOADS_VERSION."
+          required: [enabled, version]
+          properties:
+            enabled: { type: boolean }
+            version: { type: string, description: "Pinned release tag such as 1.4.6; empty = the latest release." }
+        webhook:
+          type: object
+          description: "Critical alerts (relay offline/degraded, hbbs down) as HTTP POST. Defaults RDPANEL_WEBHOOK_URL and RDPANEL_WEBHOOK_SECRET. The secret is never returned."
+          required: [url, has_secret]
+          properties:
+            url: { type: string, description: "Empty = off." }
+            has_secret: { type: boolean, description: "Requests are signed (X-Signature-256)." }
+        monitoring:
+          type: object
+          required: [metrics_per_device]
+          properties:
+            metrics_per_device: { type: boolean, description: "Export rdpanel_presence_device_online, one series per device. Default RDPANEL_METRICS_PER_DEVICE." }
+        clients:
+          type: object
+          required: [sysinfo_presets]
+          properties:
+            sysinfo_presets: { type: boolean, description: "Apply preset-* keys (owner, group, strategy, address book) from client sysinfo. Default RDPANEL_CLIENTS_SYSINFO_PRESETS." }
+        logging:
+          type: object
+          required: [level]
+          properties:
+            level: { type: string, enum: [debug, info, warn, error], description: "Process log level; takes effect at once. Default RDPANEL_LOG_LEVEL." }
         auth:
           type: object
           description: Enforced at runtime (lifetimes apply to new sessions/tokens).
@@ -6782,6 +6830,49 @@ components:
           additionalProperties: false
           properties:
             mode: { type: string, enum: ["off", read, write, dangerous] }
+        api_docs:
+          type: object
+          additionalProperties: false
+          properties:
+            mode: { type: string, enum: [auth, public, "off"] }
+        update_check:
+          type: object
+          additionalProperties: false
+          properties:
+            enabled: { type: boolean }
+        web_client:
+          type: object
+          additionalProperties: false
+          properties:
+            enabled: { type: boolean }
+            admin_only: { type: boolean }
+        client_downloads:
+          type: object
+          additionalProperties: false
+          properties:
+            enabled: { type: boolean }
+            version: { type: string, description: "Empty = latest." }
+        webhook:
+          type: object
+          additionalProperties: false
+          properties:
+            url: { type: string, description: "Empty = off." }
+            secret: { type: [string, "null"], maxLength: 256, description: "Absent = keep; null or empty = no signature." }
+        monitoring:
+          type: object
+          additionalProperties: false
+          properties:
+            metrics_per_device: { type: boolean }
+        clients:
+          type: object
+          additionalProperties: false
+          properties:
+            sysinfo_presets: { type: boolean }
+        logging:
+          type: object
+          additionalProperties: false
+          properties:
+            level: { type: string, enum: [debug, info, warn, error] }
         share_links:
           type: object
           additionalProperties: false

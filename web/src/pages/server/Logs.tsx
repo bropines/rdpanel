@@ -7,6 +7,7 @@ import { saveBlob, type Schemas } from "@/api/client";
 import { backoffDelay, type StreamStatus } from "@/api/events";
 import { logStreamUrl, serverApi } from "@/api/system";
 import { CopyButton, EmptyState, ErrorState, useToastError } from "@/components";
+import { useQuickSettings } from "@/components/QuickSetting";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -175,6 +176,35 @@ function LogRow({ e }: { e: LogEntry }) {
   );
 }
 
+/** The process log level, switched right next to the logs (the same setting
+ * as Settings → General → Monitoring). Admins only. */
+function LogLevelSelect() {
+  const { t } = useTranslation();
+  const { settings, update } = useQuickSettings();
+  const level = settings?.logging.level;
+  if (!level) return null;
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      {t("settings.rt.logLevel")}
+      <Select
+        value={update.isPending ? (update.variables.logging?.level ?? level) : level}
+        onValueChange={(v) => v !== level && update.mutate({ logging: { level: v as LogLevel } })}
+      >
+        <SelectTrigger className="h-8 w-auto min-w-[6.5rem]" aria-label={t("settings.rt.logLevel")} data-testid="log-level-setting">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {LEVELS.map((l) => (
+            <SelectItem key={l} value={l}>
+              <span className={levelClass(l)}>{t(`server.logs.levels.${l}`)}</span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </label>
+  );
+}
+
 export function LogsTab() {
   const { t } = useTranslation();
   const toastError = useToastError();
@@ -265,7 +295,8 @@ export function LogsTab() {
             </CardTitle>
             <CardDescription>{t("server.logs.description", { n: data?.capacity ?? 0 })}</CardDescription>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <LogLevelSelect />
             <label className="flex items-center gap-2 text-sm">
               <span className={cn("h-2 w-2 rounded-full", live ? statusTone : "bg-zinc-400")} title={t(`server.logs.status.${live ? stream.status : "closed"}`)} />
               {t("server.logs.live")}

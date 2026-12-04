@@ -287,7 +287,7 @@
     "platform": "Plattform",
     "updates": {
       "title": "Updates",
-      "disabled": "Die Update-Prüfung ist deaktiviert (RDPANEL_UPDATE_CHECK=false).",
+      "disabled": "Die Update-Prüfung ist deaktiviert.",
       "unknown": "Dieser Build konnte nicht mit dem neuesten Release verglichen werden.",
       "error": "GitHub war für die Update-Prüfung nicht erreichbar.",
       "up_to_date": "Sie verwenden das neueste Release.",
@@ -1120,7 +1120,41 @@
       "showNow": "Tour jetzt zeigen"
     },
     "mcp": "KI-Agenten (MCP-Endpunkt)",
-    "mcpHint": "Der Endpunkt /api/v1/mcp im Panel für KI-Agenten mit API-Token: aus oder die höchste erlaubte Stufe. Gilt nach dem Speichern; RDPANEL_MCP ist nur der Standardwert."
+    "mcpHint": "Der Endpunkt /api/v1/mcp im Panel für KI-Agenten mit API-Token: aus oder die höchste erlaubte Stufe. Gilt nach dem Speichern; RDPANEL_MCP ist nur der Standardwert.",
+    "rt": {
+      "note": "Standardwerte kommen aus den RDPANEL_*-Variablen des Servers; was Sie hier speichern, hat Vorrang und gilt sofort.",
+      "apiTitle": "API-Dokumentation",
+      "apiDocs": "Interaktive API-Dokumentation (/api/v1/docs)",
+      "apiDocsModes": {
+        "auth": "angemeldete Benutzer",
+        "public": "alle",
+        "off": "aus"
+      },
+      "clientsTitle": "Clients",
+      "webClient": "Web-Client",
+      "webClientHint": "RustDesk im Browser, direkt im Panel.",
+      "webClientAdminOnly": "Nur Administratoren",
+      "webClientAdminOnlyHint": "Andere Benutzer sehen den Web-Client nicht.",
+      "downloads": "Installer auf der Seite „Client installieren“",
+      "downloadsHint": "Offizielle RustDesk-Installer von GitHub, auf dem Server zwischengespeichert und mit den Einstellungen dieses Servers benannt.",
+      "downloadsVersion": "Client-Version",
+      "downloadsVersionHint": "Leer = neueste Version, oder ein Tag wie 1.4.6.",
+      "versionInvalid": "Leer oder eine Version wie 1.4.6",
+      "sysinfoPresets": "preset-*-Schlüssel der Clients anwenden",
+      "sysinfoPresetsHint": "Clients mit preset-user-name, preset-device-group-name, preset-strategy-name usw. ordnen sich beim ersten Kontakt selbst zu.",
+      "monitoringTitle": "Überwachung und Benachrichtigungen",
+      "updateCheck": "Nach RD-Panel-Updates suchen",
+      "updateCheckHint": "Fragt GitHub nach der neuesten Version (Seite „Über“).",
+      "metricsPerDevice": "Metriken pro Gerät",
+      "metricsPerDeviceHint": "/metrics erhält eine Reihe rdpanel_presence_device_online pro Gerät. Für kleine Flotten.",
+      "logLevel": "Log-Level",
+      "webhookUrl": "Webhook für Benachrichtigungen",
+      "webhookUrlHint": "Relay offline oder beeinträchtigt, hbbs ausgefallen: als JSON-POST. Leer = aus.",
+      "webhookSecret": "Signaturgeheimnis",
+      "webhookSecretHint": "Signiert Anfragen (X-Signature-256). Leer lassen, um das aktuelle zu behalten.",
+      "webhookSecretSet": "gesetzt, verborgen",
+      "webhookSecretClear": "Entfernen"
+    }
   },
   "security": {
     "description": "Ihr Profil, Ihr Passwort, die Zwei-Faktor-Authentifizierung und verknüpfte Konten.",

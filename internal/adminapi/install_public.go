@@ -84,7 +84,8 @@ func (h *installPublic) script(w http.ResponseWriter, r *http.Request) {
 func (h *installPublic) windows(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id, ok := windowsInstallers[chi.URLParam(r, "arch")]
-	if !ok || h.d.Clients == nil {
+	svc := clientDownloads(ctx, h.d)
+	if !ok || svc == nil {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "no such client download")
 		return
 	}
@@ -94,7 +95,7 @@ func (h *installPublic) windows(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusConflict, "no_server_key", "the installer cannot be set up for this server yet")
 		return
 	}
-	f, _, err := h.d.Clients.Open(ctx, id)
+	f, _, err := svc.Open(ctx, id)
 	if err != nil {
 		h.log.WarnContext(ctx, "public client download failed", "asset", id, "err", err)
 		httpx.WriteError(w, http.StatusBadGateway, "client_unavailable", "the RustDesk installer could not be fetched; try again later")

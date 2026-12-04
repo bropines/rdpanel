@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 
 import { aboutQuery, type About } from "@/api/system";
 import { ErrorState, KeyValue, Mono, PageHeader, RelativeTime } from "@/components";
+import { QuickSwitch, useQuickSettings } from "@/components/QuickSetting";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/misc";
@@ -64,6 +65,8 @@ function CardIconTitle({ icon: Icon, children, aside }: { icon: LucideIcon; chil
 
 function UpdateCard({ update }: { update: About["update"] }) {
   const { t } = useTranslation();
+  const quick = useQuickSettings([aboutQuery.queryKey]);
+  const uc = quick.settings?.update_check;
   const available = update.status === "update_available";
   return (
     <Card className={available ? "border-primary/50" : undefined}>
@@ -99,6 +102,16 @@ function UpdateCard({ update }: { update: About["update"] }) {
         )}
         {available && update.latest_url && (
           <Ext href={update.latest_url}>{t("about.updates.releaseNotes")}</Ext>
+        )}
+        {uc && (
+          <QuickSwitch
+            className="border-t pt-3"
+            label={t("settings.rt.updateCheck")}
+            hint={t("settings.rt.updateCheckHint")}
+            checked={uc.enabled}
+            disabled={quick.update.isPending}
+            onChange={(v) => quick.update.mutate({ update_check: { enabled: v } })}
+          />
         )}
       </CardContent>
     </Card>

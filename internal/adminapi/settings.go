@@ -21,7 +21,9 @@ import (
 	"github.com/bropines/rdpanel/internal/config"
 	"github.com/bropines/rdpanel/internal/httpx"
 	"github.com/bropines/rdpanel/internal/mailauth"
+	"github.com/bropines/rdpanel/internal/runtimecfg"
 	"github.com/bropines/rdpanel/internal/store"
+	"github.com/bropines/rdpanel/internal/webhook"
 )
 
 // DefaultBrandingTitle is the panel title when none is configured.
@@ -132,6 +134,45 @@ type mcpSettings struct {
 	Mode string `json:"mode"`
 }
 
+// The settings below have an RDPANEL_* variable as their default
+// (runtimecfg): saving them here overrides it at runtime.
+
+type apiDocsSettings struct {
+	Mode string `json:"mode"`
+}
+
+type updateCheckSettings struct {
+	Enabled bool `json:"enabled"`
+}
+
+type webClientSettings struct {
+	Enabled   bool `json:"enabled"`
+	AdminOnly bool `json:"admin_only"`
+}
+
+type clientDownloadsSettings struct {
+	Enabled bool   `json:"enabled"`
+	Version string `json:"version"`
+}
+
+// webhookSettings never carries the secret, only whether one is set.
+type webhookSettings struct {
+	URL       string `json:"url"`
+	HasSecret bool   `json:"has_secret"`
+}
+
+type monitoringSettings struct {
+	MetricsPerDevice bool `json:"metrics_per_device"`
+}
+
+type clientsSettings struct {
+	SysinfoPresets bool `json:"sysinfo_presets"`
+}
+
+type loggingSettings struct {
+	Level string `json:"level"`
+}
+
 // installSettings is PanelSettings.install.
 type installSettings struct {
 	PublicScript bool `json:"public_script"`
@@ -170,16 +211,24 @@ type rateLimitInfo struct {
 // admin_url, trusted_proxies and rate_limits are read-only effective values
 // of the process configuration (environment / config file).
 type panelSettingsDTO struct {
-	PublicURL      string             `json:"public_url"`
-	AdminURL       string             `json:"admin_url"`
-	Branding       brandingSettings   `json:"branding"`
-	ShareLinks     shareLinksSettings `json:"share_links"`
-	Install        installSettings    `json:"install"`
-	MCP            mcpSettings        `json:"mcp"`
-	Auth           authSettings       `json:"auth"`
-	Retention      retentionSettings  `json:"retention"`
-	RateLimits     rateLimitInfo      `json:"rate_limits"`
-	TrustedProxies []string           `json:"trusted_proxies"`
+	PublicURL      string                  `json:"public_url"`
+	AdminURL       string                  `json:"admin_url"`
+	Branding       brandingSettings        `json:"branding"`
+	ShareLinks     shareLinksSettings      `json:"share_links"`
+	Install        installSettings         `json:"install"`
+	MCP            mcpSettings             `json:"mcp"`
+	APIDocs        apiDocsSettings         `json:"api_docs"`
+	UpdateCheck    updateCheckSettings     `json:"update_check"`
+	WebClient      webClientSettings       `json:"web_client"`
+	ClientDownload clientDownloadsSettings `json:"client_downloads"`
+	Webhook        webhookSettings         `json:"webhook"`
+	Monitoring     monitoringSettings      `json:"monitoring"`
+	Clients        clientsSettings         `json:"clients"`
+	Logging        loggingSettings         `json:"logging"`
+	Auth           authSettings            `json:"auth"`
+	Retention      retentionSettings       `json:"retention"`
+	RateLimits     rateLimitInfo           `json:"rate_limits"`
+	TrustedProxies []string                `json:"trusted_proxies"`
 }
 
 // intSetting describes one integer setting: key, JSON path, bounds and the
@@ -261,6 +310,16 @@ func (a *resources) loadSettings(ctx context.Context) (panelSettingsDTO, error) 
 	errs(e)
 	s.ShareLinks.Enabled = shareLinksEnabled(ctx, a.d)
 	s.MCP.Mode = MCPMode(ctx, a.d)
+	rt := a.d.rt()
+	s.APIDocs.Mode = rt.APIDocs(ctx)
+	s.UpdateCheck.Enabled = rt.UpdateCheck(ctx)
+	s.WebClient.Enabled, s.WebClient.AdminOnly = rt.WebClient(ctx)
+	s.ClientDownload.Enabled, s.ClientDownload.Version = rt.ClientDownloads(ctx)
+	whURL, whSecret := rt.Webhook(ctx)
+	s.Webhook = webhookSettings{URL: whURL, HasSecret: whSecret != ""}
+	s.Monitoring.MetricsPerDevice = rt.MetricsPerDevice(ctx)
+	s.Clients.SysinfoPresets = rt.SysinfoPresets(ctx)
+	s.Logging.Level = rt.LogLevel(ctx)
 	s.Install.PublicScript, e = store.GetOr(ctx, st, SettingInstallPublicScript, false)
 	errs(e)
 	s.ShareLinks.PageTitle, e = store.GetOr(ctx, st, SettingSharePageTitle, "")
@@ -313,6 +372,33 @@ type panelSettingsPatch struct {
 	MCP *struct {
 		Mode *string `json:"mode"`
 	} `json:"mcp"`
+	APIDocs *struct {
+		Mode *string `json:"mode"`
+	} `json:"api_docs"`
+	UpdateCheck *struct {
+		Enabled *bool `json:"enabled"`
+	} `json:"update_check"`
+	WebClient *struct {
+		Enabled   *bool `json:"enabled"`
+		AdminOnly *bool `json:"admin_only"`
+	} `json:"web_client"`
+	ClientDownload *struct {
+		Enabled *bool   `json:"enabled"`
+		Version *string `json:"version"`
+	} `json:"client_downloads"`
+	Webhook *struct {
+		URL    *string     `json:"url"`
+		Secret opt[string] `json:"secret"`
+	} `json:"webhook"`
+	Monitoring *struct {
+		MetricsPerDevice *bool `json:"metrics_per_device"`
+	} `json:"monitoring"`
+	Clients *struct {
+		SysinfoPresets *bool `json:"sysinfo_presets"`
+	} `json:"clients"`
+	Logging *struct {
+		Level *string `json:"level"`
+	} `json:"logging"`
 	ShareLinks *struct {
 		Enabled     *bool   `json:"enabled"`
 		PageTitle   *string `json:"page_title"`
@@ -425,6 +511,80 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 		}
 		set[SettingMCPMode] = m
 	}
+	if p := in.APIDocs; p != nil && p.Mode != nil {
+		m := strings.ToLower(strings.TrimSpace(*p.Mode))
+		if !runtimecfg.ValidAPIDocs(m) {
+			f["api_docs.mode"] = "must be auth, public or off"
+		}
+		set[runtimecfg.KeyAPIDocs] = m
+	}
+	if p := in.UpdateCheck; p != nil && p.Enabled != nil {
+		set[runtimecfg.KeyUpdateCheck] = *p.Enabled
+	}
+	if p := in.WebClient; p != nil {
+		if p.Enabled != nil {
+			set[runtimecfg.KeyWebClientEnabled] = *p.Enabled
+		}
+		if p.AdminOnly != nil {
+			set[runtimecfg.KeyWebClientAdminOnly] = *p.AdminOnly
+		}
+	}
+	if p := in.ClientDownload; p != nil {
+		if p.Enabled != nil {
+			set[runtimecfg.KeyClientDownloads] = *p.Enabled
+		}
+		if p.Version != nil {
+			v := strings.TrimSpace(*p.Version)
+			if !runtimecfg.ValidClientVersion(v) {
+				f["client_downloads.version"] = "must be empty (latest) or a release tag such as 1.4.6"
+			}
+			set[runtimecfg.KeyClientDownloadVersion] = v
+		}
+	}
+	var webhookSecrets []string // to hide in the logs once saved
+	if p := in.Webhook; p != nil && (p.URL != nil || p.Secret.Set) {
+		curURL, curSecret := a.d.rt().Webhook(ctx)
+		wh := runtimecfg.Webhook{URL: curURL}
+		if p.URL != nil {
+			wh.URL = strings.TrimSpace(*p.URL)
+			if wh.URL != "" && !validHTTPURL(wh.URL, false) {
+				f["webhook.url"] = "must be empty (off) or an absolute http(s) URL"
+			}
+		}
+		secret := curSecret
+		if p.Secret.Set {
+			secret = ""
+			if !p.Secret.Null {
+				secret = strings.TrimSpace(p.Secret.V)
+			}
+			if len(secret) > 256 {
+				f["webhook.secret"] = "must be at most 256 characters"
+			}
+		}
+		if secret != "" && len(f) == 0 {
+			enc, err := a.d.rt().SealWebhookSecret(secret)
+			if err != nil {
+				a.fail500(w, r, "update settings", err)
+				return
+			}
+			wh.SecretEnc = enc
+		}
+		set[runtimecfg.KeyWebhook] = wh
+		webhookSecrets = append(webhook.URLSecrets(wh.URL), secret)
+	}
+	if p := in.Monitoring; p != nil && p.MetricsPerDevice != nil {
+		set[runtimecfg.KeyMetricsPerDevice] = *p.MetricsPerDevice
+	}
+	if p := in.Clients; p != nil && p.SysinfoPresets != nil {
+		set[runtimecfg.KeySysinfoPresets] = *p.SysinfoPresets
+	}
+	if p := in.Logging; p != nil && p.Level != nil {
+		l := strings.ToLower(strings.TrimSpace(*p.Level))
+		if !runtimecfg.ValidLogLevel(l) {
+			f["logging.level"] = "must be debug, info, warn or error"
+		}
+		set[runtimecfg.KeyLogLevel] = l
+	}
 	if sl := in.ShareLinks; sl != nil {
 		if sl.Enabled != nil {
 			set[SettingShareLinksEnabled] = *sl.Enabled
@@ -499,7 +659,7 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 			if err := tx.Settings.Set(ctx, k, v, &actor); err != nil {
 				return err
 			}
-			if k == store.SettingBrandingWelcome {
+			if k == store.SettingBrandingWelcome || k == runtimecfg.KeyWebhook {
 				changes[k] = "changed"
 			} else {
 				changes[k] = []any{rawOrNil(old), v}
@@ -519,6 +679,12 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 	}
 	if len(changes) > 0 {
 		a.audit(ctx, r, "settings.update", "settings", "", map[string]any{"changes": changes})
+	}
+	if a.d.Logs != nil && len(webhookSecrets) > 0 {
+		a.d.Logs.AddSecrets(webhookSecrets...)
+	}
+	if _, ok := set[runtimecfg.KeyLogLevel]; ok && a.d.ApplyLogLevel != nil {
+		a.d.ApplyLogLevel(a.d.rt().LogLevel(ctx))
 	}
 	a.handleGetSettings(w, r)
 }

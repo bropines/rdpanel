@@ -63,7 +63,7 @@ type webClientRememberDTO struct {
 
 func (c *b2bCore) webClientAllowed(w http.ResponseWriter, r *http.Request) (string, bool) {
 	user := CurrentUser(r.Context())
-	if cfg := c.d.Config; cfg != nil && (!cfg.WebClient.Enabled || (cfg.WebClient.AdminOnly && !user.IsAdmin())) {
+	if !webClientAllowed(r.Context(), c.d, user) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "web client is not available")
 		return "", false
 	}
@@ -142,7 +142,7 @@ type webClientCredentialsDTO struct {
 func (c *b2bCore) handleWebClientCredentials(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	user := CurrentUser(ctx)
-	if cfg := c.d.Config; cfg != nil && (!cfg.WebClient.Enabled || (cfg.WebClient.AdminOnly && !user.IsAdmin())) {
+	if !webClientAllowed(r.Context(), c.d, user) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "web client is not available")
 		return
 	}
@@ -208,8 +208,7 @@ func (c *b2bCore) handleWebClientConfig(w http.ResponseWriter, r *http.Request) 
 	ctx := r.Context()
 	user := CurrentUser(ctx)
 	cfg := c.d.Config
-	enabled := cfg == nil || (cfg.WebClient.Enabled && (!cfg.WebClient.AdminOnly || user.IsAdmin()))
-	if !enabled {
+	if !webClientAllowed(ctx, c.d, user) {
 		httpx.WriteJSON(w, http.StatusOK, webClientConfigDTO{Enabled: false})
 		return
 	}

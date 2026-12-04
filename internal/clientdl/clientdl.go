@@ -139,6 +139,17 @@ func New(dir, version, userAgent string) *Service {
 	}
 }
 
+// SetVersion pins release version ("" = the latest); a change drops the
+// cached lookup so the next Release fetches the new one. The panel setting
+// client_downloads.version calls it before every use.
+func (s *Service) SetVersion(version string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.Version != version {
+		s.Version, s.res, s.next = version, Result{}, time.Time{}
+	}
+}
+
 // Release returns the cached lookup, refreshing it first when it is stale.
 // Concurrent callers wait for one in-flight request; a cancelled caller
 // does not abort the shared refresh.

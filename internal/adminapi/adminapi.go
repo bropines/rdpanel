@@ -25,6 +25,7 @@ import (
 	"github.com/bropines/rdpanel/internal/mailauth"
 	"github.com/bropines/rdpanel/internal/metrics"
 	"github.com/bropines/rdpanel/internal/oidc"
+	"github.com/bropines/rdpanel/internal/runtimecfg"
 	"github.com/bropines/rdpanel/internal/store"
 	"github.com/bropines/rdpanel/internal/updatecheck"
 	"github.com/bropines/rdpanel/internal/websessions"
@@ -113,11 +114,20 @@ type Deps struct {
 	StartedAt time.Time
 	// Schema reports the applied and the newest embedded migration (nil: unknown).
 	Schema SchemaInfo
-	// Updates looks up the latest release (nil: the update check is disabled).
+	// Updates looks up the latest release (nil: no update check). It is asked
+	// only while the update_check.enabled setting is on.
 	Updates UpdateChecker
 
-	// Clients backs the "Install client" page (nil: client downloads are
-	// disabled; the page then offers only the settings).
+	// ApplyLogLevel sets the process log level after the panel setting
+	// log.level changes (nil: not applied until restart).
+	ApplyLogLevel func(level string)
+	// Runtime resolves the settings admins change in the panel (nil: built
+	// from Store, Config and AEAD).
+	Runtime *runtimecfg.Runtime
+
+	// Clients backs the "Install client" page (nil: no client downloads; the
+	// page then offers only the settings). It is used only while the
+	// client_downloads.enabled setting is on.
 	Clients ClientDownloads
 }
 
