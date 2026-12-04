@@ -602,6 +602,7 @@ export const panelSettings: S["PanelSettings"] = {
   },
   share_links: { enabled: true, page_title: "", description: "" },
   install: { public_script: true },
+  mcp: { mode: "read" },
   auth: {
     password_login_enabled: true,
     require_admin_2fa: true,

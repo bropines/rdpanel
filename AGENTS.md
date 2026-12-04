@@ -69,6 +69,11 @@ scripts/e2e-server.sh && (cd web && npm run e2e:real)   # Playwright against a r
 - **Config:** new settings get an `RDPANEL_*` env var plus YAML key, a row in
   `docs/configuration.md` and in `docs/deploy.md`, and an entry in `deploy/rdpanel.env.example`
   when operators are likely to set it.
+- **Env is a default, not the only switch:** anything an admin may want to turn on or change
+  (features, modes, limits) is also a panel setting in the admin UI, next to the feature it
+  controls, with the env var as the default until saved (pattern: `share_links.enabled`,
+  `mcp.mode`). Env-only is for what the process needs before the database (listen address,
+  URLs, keys, paths, trusted proxies); the UI shows those read-only with the variable name.
 - **Naming:** the product is **RD Panel** (slug `rdpanel`). Use "RustDesk" only
   descriptively ("for RustDesk", "RustDesk clients"), never as our product name.
   Some identifiers keep the former name `rustdesk-panel` on purpose and must not be

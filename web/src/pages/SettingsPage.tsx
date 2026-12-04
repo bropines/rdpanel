@@ -59,6 +59,7 @@ export const settingsSchema = z.object({
   welcome_markdown: z.string().max(20000, "validation.tooLong"),
   share_links_enabled: z.boolean(),
   install_public_script: z.boolean(),
+  mcp_mode: z.enum(["off", "read", "write", "dangerous"]),
   share_page_title: z.string().trim().max(80, "validation.tooLong"),
   share_description: z.string().max(500, "validation.tooLong"),
   password_login_enabled: z.boolean(),
@@ -97,6 +98,7 @@ function toValues(s: PanelSettings): SettingsValues {
     welcome_markdown: s.branding.welcome_markdown,
     share_links_enabled: s.share_links.enabled,
     install_public_script: s.install.public_script,
+    mcp_mode: s.mcp.mode,
     share_page_title: s.share_links.page_title,
     share_description: s.share_links.description,
     password_login_enabled: s.auth.password_login_enabled,
@@ -123,6 +125,7 @@ export function toPatch(v: SettingsValues): PanelSettingsPatch {
       onboarding_enabled: v.onboarding_enabled,
     },
     install: { public_script: v.install_public_script },
+    mcp: { mode: v.mcp_mode },
     share_links: { enabled: v.share_links_enabled, page_title: v.share_page_title.trim(), description: v.share_description.trim() },
     auth: {
       password_login_enabled: v.password_login_enabled,
@@ -331,6 +334,7 @@ export function SettingsPage() {
     onSuccess: (s) => {
       qc.setQueryData(["settings"], s);
       void qc.invalidateQueries({ queryKey: ["branding"] });
+      void qc.invalidateQueries({ queryKey: aboutQuery.queryKey });
       form.reset(toValues(s));
       toast.success(t("common.saved"));
     },
@@ -380,16 +384,23 @@ export function SettingsPage() {
             <ConfigValue label={t("settings.trustedProxies")} env="RDPANEL_TRUSTED_PROXIES">
               {q.data.trusted_proxies.length ? q.data.trusted_proxies.join(", ") : <span className="text-muted-foreground">{t("settings.notSet")}</span>}
             </ConfigValue>
-            <ConfigValue label={t("settings.mcp")} env="RDPANEL_MCP">
-              {about.data ? (
-                <>
-                  {t(`mcpConnect.modes.${about.data.mcp.mode}`)}
-                  {about.data.mcp.url && <span className="text-muted-foreground"> · {about.data.mcp.url}</span>}
-                </>
-              ) : (
-                "…"
-              )}
-            </ConfigValue>
+            <Field label={t("settings.mcp")} hint={t("settings.mcpHint")}>
+              <Controller
+                control={form.control}
+                name="mcp_mode"
+                render={({ field }) => (
+                  <Segmented
+                    aria-label={t("settings.mcp")}
+                    size="sm"
+                    className="flex-wrap"
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={(["off", "read", "write", "dangerous"] as const).map((m) => ({ value: m, label: t(`mcpConnect.modes.${m}`) }))}
+                  />
+                )}
+              />
+              {about.data?.mcp.url && <p className="break-all text-xs text-muted-foreground">{about.data.mcp.url}</p>}
+            </Field>
             <Field label={t("settings.webClientUrl")} htmlFor="s-web_client_url" error={err("web_client_url")} hint={t("settings.webClientUrlHint")}>
               <Input id="s-web_client_url" placeholder="https://web.example.com" {...form.register("web_client_url")} />
             </Field>

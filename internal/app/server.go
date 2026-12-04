@@ -115,11 +115,10 @@ func (a *App) Handler() http.Handler {
 				a.Federation.RegisterPublic(r, a.Limiter)
 			})
 		}
-		// MCP for AI agents (RDPANEL_MCP, off by default): tools call the
-		// admin API in-process with the caller's API token.
-		if h := a.mcpHandler(adminDeps, func() http.Handler { return r }); h != nil {
-			api.Handle(mcpPath, h)
-		}
+		// MCP for AI agents (panel setting mcp.mode / RDPANEL_MCP, off by
+		// default): tools call the admin API in-process with the caller's API
+		// token. Mounted always; off answers 404.
+		api.Handle(mcpPath, a.mcpHandler(adminDeps, func() http.Handler { return r }))
 		// Admin API contract and its interactive docs (RDPANEL_API_DOCS).
 		newAPIDocs(cfg, panelSessionAuth(adminDeps), a.WebFS).register(api)
 		// Client OIDC endpoints (/api/login-options, /api/oidc/*) are owned by

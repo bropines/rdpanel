@@ -1,6 +1,7 @@
 package adminapi
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"runtime"
@@ -12,6 +13,7 @@ import (
 	"github.com/bropines/rdpanel/internal/buildinfo"
 	"github.com/bropines/rdpanel/internal/config"
 	"github.com/bropines/rdpanel/internal/httpx"
+	"github.com/bropines/rdpanel/internal/store"
 	"github.com/bropines/rdpanel/internal/updatecheck"
 )
 
@@ -65,17 +67,44 @@ type aboutMCPDTO struct {
 // MCPPath is where internal/app mounts the MCP endpoint.
 const MCPPath = "/api/v1/mcp"
 
-func (c *b2bCore) aboutMCP() aboutMCPDTO {
-	out := aboutMCPDTO{Mode: config.MCPOff}
-	cfg := c.d.Config
-	if cfg == nil || cfg.MCP == "" {
-		return out
+// SettingMCPMode is the panel setting of the MCP endpoint mode (off, read,
+// write, dangerous). Unset, RDPANEL_MCP decides, so an existing deployment
+// keeps what it had until an admin changes it in Settings.
+const SettingMCPMode = "mcp.mode"
+
+// validMCPMode reports whether m is one of the MCP endpoint modes.
+func validMCPMode(m string) bool {
+	switch m {
+	case config.MCPOff, config.MCPRead, config.MCPWrite, config.MCPDangerous:
+		return true
 	}
-	out.Mode = cfg.MCP
-	if cfg.MCP != config.MCPOff {
-		base := cfg.AdminURL
+	return false
+}
+
+// MCPMode is the effective MCP endpoint mode: the panel setting when saved,
+// otherwise RDPANEL_MCP. A store that cannot be read leaves the configured
+// value in charge rather than opening the endpoint on its own.
+func MCPMode(ctx context.Context, d Deps) string {
+	cfg := config.MCPOff
+	if d.Config != nil && validMCPMode(d.Config.MCP) {
+		cfg = d.Config.MCP
+	}
+	if d.Store == nil || d.Store.Settings == nil {
+		return cfg
+	}
+	m, err := store.GetOr(ctx, d.Store.Settings, SettingMCPMode, cfg)
+	if err != nil || !validMCPMode(m) {
+		return cfg
+	}
+	return m
+}
+
+func (c *b2bCore) aboutMCP(ctx context.Context) aboutMCPDTO {
+	out := aboutMCPDTO{Mode: MCPMode(ctx, c.d)}
+	if out.Mode != config.MCPOff && c.d.Config != nil {
+		base := c.d.Config.AdminURL
 		if base == "" {
-			base = cfg.PublicURL
+			base = c.d.Config.PublicURL
 		}
 		u := strings.TrimRight(base, "/") + MCPPath
 		out.URL = &u
@@ -125,7 +154,7 @@ func (c *b2bCore) handleAbout(w http.ResponseWriter, r *http.Request, started ti
 		// AGPL-3.0 §13: every user can see where the hbbs/hbbr sources are.
 		HBB:    aboutHBBDTO{Repo: strPtr(bi.HBBRepo), Ref: strPtr(bi.HBBRef)},
 		Update: c.updateStatus(r, bi.Version, admin),
-		MCP:    c.aboutMCP(),
+		MCP:    c.aboutMCP(r.Context()),
 	}
 	if admin {
 		now := c.d.Store.Now()

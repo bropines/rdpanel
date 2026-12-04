@@ -127,6 +127,11 @@ type shareLinksSettings struct {
 	Description string `json:"description"`
 }
 
+// mcpSettings is PanelSettings.mcp: the panel-hosted MCP endpoint.
+type mcpSettings struct {
+	Mode string `json:"mode"`
+}
+
 // installSettings is PanelSettings.install.
 type installSettings struct {
 	PublicScript bool `json:"public_script"`
@@ -170,6 +175,7 @@ type panelSettingsDTO struct {
 	Branding       brandingSettings   `json:"branding"`
 	ShareLinks     shareLinksSettings `json:"share_links"`
 	Install        installSettings    `json:"install"`
+	MCP            mcpSettings        `json:"mcp"`
 	Auth           authSettings       `json:"auth"`
 	Retention      retentionSettings  `json:"retention"`
 	RateLimits     rateLimitInfo      `json:"rate_limits"`
@@ -254,6 +260,7 @@ func (a *resources) loadSettings(ctx context.Context) (panelSettingsDTO, error) 
 	s.Branding.OnboardingEnabled, e = store.GetOr(ctx, st, store.SettingBrandingOnboarding, true)
 	errs(e)
 	s.ShareLinks.Enabled = shareLinksEnabled(ctx, a.d)
+	s.MCP.Mode = MCPMode(ctx, a.d)
 	s.Install.PublicScript, e = store.GetOr(ctx, st, SettingInstallPublicScript, false)
 	errs(e)
 	s.ShareLinks.PageTitle, e = store.GetOr(ctx, st, SettingSharePageTitle, "")
@@ -303,6 +310,9 @@ type panelSettingsPatch struct {
 	Install *struct {
 		PublicScript *bool `json:"public_script"`
 	} `json:"install"`
+	MCP *struct {
+		Mode *string `json:"mode"`
+	} `json:"mcp"`
 	ShareLinks *struct {
 		Enabled     *bool   `json:"enabled"`
 		PageTitle   *string `json:"page_title"`
@@ -407,6 +417,13 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 	}
 	if in.Install != nil && in.Install.PublicScript != nil {
 		set[SettingInstallPublicScript] = *in.Install.PublicScript
+	}
+	if in.MCP != nil && in.MCP.Mode != nil {
+		m := strings.ToLower(strings.TrimSpace(*in.MCP.Mode))
+		if !validMCPMode(m) {
+			f["mcp.mode"] = "must be off, read, write or dangerous"
+		}
+		set[SettingMCPMode] = m
 	}
 	if sl := in.ShareLinks; sl != nil {
 		if sl.Enabled != nil {

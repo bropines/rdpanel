@@ -44,14 +44,16 @@ the word `apply` for policy and settings changes); a call with a wrong or missin
 refused before anything reaches the panel.
 
 The panel shows ready-made commands for both under **Profile & security → Connect an AI agent
-(MCP)**, with the endpoint state; **Settings → General** shows the `RDPANEL_MCP` value.
+(MCP)**, with the endpoint state; admins switch the endpoint mode right there or in
+**Settings → General**.
 
 Two ways to run it:
 
 - **stdio** (`rdpanel mcp`): the agent starts the `rdpanel` binary on your machine; it talks to
   the panel's admin API over HTTPS. Nothing to enable on the server.
-- **Streamable HTTP** inside the panel (`/api/v1/mcp`): off by default; the operator enables it
-  with `RDPANEL_MCP` and every MCP client authenticates with its own API token.
+- **Streamable HTTP** inside the panel (`/api/v1/mcp`): off by default; an admin enables it in
+  the panel (or `RDPANEL_MCP` sets the default) and every MCP client authenticates with its own
+  API token.
 
 ## stdio: `rdpanel mcp`
 
@@ -124,6 +126,10 @@ the same command and arguments.
 | variable (yaml key) | default | meaning |
 |---|---|---|
 | `RDPANEL_MCP` (`mcp`) | `off` | `off` = 404; `read`, `write` or `dangerous` = the highest tier offered |
+
+That is the default. The mode is a panel setting (`mcp.mode` in `PATCH /settings`): admins
+change it in **Settings → General** or under **Profile & security → Connect an AI agent**; it
+takes effect on the next request, and once saved it overrides `RDPANEL_MCP`.
 
 - Only `Authorization: Bearer rdp_…` is accepted: no token is `401` (with `WWW-Authenticate`), a
   panel session cookie is `403 api_token_required` (it would let any page you visit drive the

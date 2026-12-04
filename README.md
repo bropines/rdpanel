@@ -198,7 +198,8 @@ Claude Desktop (`claude_desktop_config.json`, Settings → Developer → Edit Co
 The binary: `go install github.com/bropines/rdpanel/cmd/rdpanel@latest`, `make build`, or the
 image (`docker run -i --rm -e RDPANEL_URL -e RDPANEL_TOKEN --entrypoint /usr/bin/rdpanel
 ghcr.io/bropines/rdpanel:latest mcp`). Operators can also serve MCP from the panel itself at
-`/api/v1/mcp` (`RDPANEL_MCP=read|write|dangerous`, off by default; API tokens only):
+`/api/v1/mcp` (off by default: Settings → General, or `RDPANEL_MCP=read|write|dangerous` as the
+default; API tokens only):
 
 ```sh
 claude mcp add --transport http rdpanel https://desk-admin.example.com/api/v1/mcp \

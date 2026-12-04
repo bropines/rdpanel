@@ -1119,7 +1119,8 @@
       "enabledHint": "Wird pro Benutzer und Browser einmal gezeigt. Über das Benutzermenü kann jeder sie erneut abspielen.",
       "showNow": "Tour jetzt zeigen"
     },
-    "mcp": "KI-Agenten (MCP-Endpunkt)"
+    "mcp": "KI-Agenten (MCP-Endpunkt)",
+    "mcpHint": "Der Endpunkt /api/v1/mcp im Panel für KI-Agenten mit API-Token: aus oder die höchste erlaubte Stufe. Gilt nach dem Speichern; RDPANEL_MCP ist nur der Standardwert."
   },
   "security": {
     "description": "Ihr Profil, Ihr Passwort, die Zwei-Faktor-Authentifizierung und verknüpfte Konten.",
@@ -2100,13 +2101,14 @@
       "write": "lesen und schreiben",
       "dangerous": "alles, inkl. Löschen"
     },
-    "offHint": "Der Administrator aktiviert ihn mit RDPANEL_MCP auf dem Server. Die lokale Variante unten funktioniert auch ohne.",
+    "offHint": "Die Administration schaltet ihn unter Einstellungen → Allgemein ein. Die lokale Variante unten funktioniert auch ohne.",
+    "adminHint": "Gilt sofort für alle; auch unter Einstellungen → Allgemein. Die Token-Zugriffe begrenzen jeden Agenten weiterhin.",
     "how": "Verbindungsart",
     "http": "Über HTTP",
     "local": "Lokaler Befehl",
     "recommended": "am einfachsten",
     "httpHint": "Ersetzen Sie rdp_... durch einen Token aus der Liste oben. Ein Token mit „Nur lesen“ erhält nur Lese-Tools.",
-    "httpOff": "Der MCP-Endpunkt des Panels ist deaktiviert. Ein Administrator kann ihn mit <code>RDPANEL_MCP=read</code> (oder <code>write</code>, <code>dangerous</code>) in der Serverumgebung aktivieren.",
+    "httpOff": "Der MCP-Endpunkt des Panels ist aus. Die Administration kann ihn unter Einstellungen → Allgemein einschalten (oder als Standard <code>RDPANEL_MCP=read</code>, <code>write</code>, <code>dangerous</code> setzen).",
     "localHint": "Führt das rdpanel-Programm auf Ihrem Computer aus; es spricht mit der API dieses Panels. Fügen Sie --allow-write nach \"rdpanel mcp\" hinzu, damit der Agent Dinge ändern darf.",
     "installBinary": "Programm beziehen (Go 1.26+)",
     "desktop": "Claude Desktop: Settings → Developer → Edit Config",

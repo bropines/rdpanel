@@ -1092,7 +1092,8 @@
       "enabledHint": "每位用户在每个浏览器中只会看到一次，可从账户菜单再次打开。",
       "showNow": "立即查看引导"
     },
-    "mcp": "AI代理（MCP端点）"
+    "mcp": "AI代理（MCP端点）",
+    "mcpHint": "面板内供持有 API 令牌的 AI 代理使用的端点 /api/v1/mcp：关闭，或允许的最高级别。保存后立即生效；RDPANEL_MCP 仅为默认值。"
   },
   "security": {
     "description": "您的个人资料、密码、双因素身份验证和关联账户。",
@@ -2063,13 +2064,14 @@
       "write": "读写",
       "dangerous": "全部操作（含删除）"
     },
-    "offHint": "管理员可以用服务器环境变量 RDPANEL_MCP 启用此端点。关闭时仍可使用下方的本地命令。",
+    "offHint": "管理员可在 设置 → 常规 中启用。下方的本地方式无需启用也可使用。",
+    "adminHint": "立即对所有人生效；也可在 设置 → 常规 中修改。每个代理仍受其令牌权限限制。",
     "how": "如何连接",
     "http": "通过 HTTP",
     "local": "本地命令",
     "recommended": "推荐",
     "httpHint": "将 rdp_... 替换为上方列表中的令牌。只读令牌只能使用读取工具。",
-    "httpOff": "面板的 MCP 端点已关闭。管理员可以在服务器环境中使用<code>RDPANEL_MCP=read</code>（或<code>write</code>、<code>dangerous</code>）启用它。",
+    "httpOff": "面板的 MCP 端点已关闭。管理员可在 设置 → 常规 中启用（或通过 <code>RDPANEL_MCP=read</code>、<code>write</code>、<code>dangerous</code> 设置默认值）。",
     "localHint": "在本机运行 rdpanel 程序以连接面板 API。如需允许代理执行更改，请在 rdpanel mcp 命令中添加 --allow-write。",
     "installBinary": "获取二进制文件（Go 1.26+）",
     "desktop": "Claude Desktop：设置 → 开发者 → 编辑配置",

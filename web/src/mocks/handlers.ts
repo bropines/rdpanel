@@ -796,7 +796,10 @@ export const handlers = [
             health: health(),
           }
         : null,
-      mcp: { mode: "read", url: "https://desk-admin.example.com/api/v1/mcp" },
+      mcp: {
+        mode: db.panelSettings.mcp.mode,
+        url: db.panelSettings.mcp.mode === "off" ? null : "https://desk-admin.example.com/api/v1/mcp",
+      },
     } satisfies S["About"]);
   }),
   http.get(`${B}/lookup/users`, ({ request }) => {
@@ -1734,6 +1737,7 @@ export const handlers = [
     if (b.branding) Object.assign(s.branding, b.branding);
     if (b.share_links) Object.assign(s.share_links, b.share_links);
     if (b.install) Object.assign(s.install, b.install);
+    if (b.mcp) Object.assign(s.mcp, b.mcp);
     if (b.auth) Object.assign(s.auth, b.auth);
     if (b.retention) Object.assign(s.retention, b.retention);
     audit(u, "settings.update", "settings", Object.keys(b).join(","));

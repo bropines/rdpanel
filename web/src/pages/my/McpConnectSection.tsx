@@ -1,14 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot } from "lucide-react";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
-import { aboutQuery } from "@/api/system";
-import { CopyButton, Mono } from "@/components";
+import { aboutQuery, settingsApi } from "@/api/system";
+import { CopyButton, Mono, useToastError } from "@/components";
 import { Badge } from "@/components/ui/badge";
 import { Segmented } from "@/components/ui/misc";
+import { useMe } from "@/lib/session";
 
 type Mode = "http" | "local";
+type EndpointMode = "off" | "read" | "write" | "dangerous";
+const ENDPOINT_MODES: readonly EndpointMode[] = ["off", "read", "write", "dangerous"];
 
 const TOKEN = "rdp_...";
 
@@ -48,15 +51,42 @@ export function McpConnectSection() {
   const [mode, setMode] = useState<Mode | null>(null);
   const shown: Mode = mode ?? (httpOn ? "http" : "local");
   const s = mcpSnippets(window.location.origin, mcp?.url ?? null);
+  const isAdmin = useMe().user.role === "admin";
+  const qc = useQueryClient();
+  const toastError = useToastError();
+  // Admins switch the endpoint right here (the same setting as Settings → General).
+  const setEndpoint = useMutation({
+    mutationFn: (m: EndpointMode) => settingsApi.update({ mcp: { mode: m } }),
+    onSuccess: (st) => {
+      qc.setQueryData(["settings"], st);
+      void qc.invalidateQueries({ queryKey: aboutQuery.queryKey });
+    },
+    onError: toastError,
+  });
 
   return (
     <div className="space-y-4" id="ai-agents">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Bot className="h-4 w-4 text-muted-foreground" />
         <span>{t("mcpConnect.endpoint")}</span>
-        <Badge variant={httpOn ? "default" : "secondary"}>{t(`mcpConnect.modes.${mcp?.mode ?? "off"}`)}</Badge>
+        {isAdmin && mcp ? (
+          <Segmented
+            aria-label={t("mcpConnect.endpoint")}
+            size="sm"
+            className="flex-wrap"
+            value={(setEndpoint.isPending ? setEndpoint.variables : mcp.mode) as EndpointMode}
+            onChange={(m) => m !== mcp.mode && setEndpoint.mutate(m)}
+            options={ENDPOINT_MODES.map((m) => ({ value: m, label: t(`mcpConnect.modes.${m}`) }))}
+          />
+        ) : (
+          <Badge variant={httpOn ? "default" : "secondary"}>{t(`mcpConnect.modes.${mcp?.mode ?? "off"}`)}</Badge>
+        )}
       </div>
-      {!httpOn && <p className="text-xs text-muted-foreground">{t("mcpConnect.offHint")}</p>}
+      {isAdmin ? (
+        <p className="text-xs text-muted-foreground">{t("mcpConnect.adminHint")}</p>
+      ) : (
+        !httpOn && <p className="text-xs text-muted-foreground">{t("mcpConnect.offHint")}</p>
+      )}
 
       <Segmented
         aria-label={t("mcpConnect.how")}

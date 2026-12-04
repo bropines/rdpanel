@@ -5464,7 +5464,7 @@ components:
 
     AboutMcp:
       type: object
-      description: The panel-hosted MCP endpoint for AI agents (RDPANEL_MCP). The local `rdpanel mcp` command works whatever this says.
+      description: The panel-hosted MCP endpoint for AI agents (Settings → MCP, default RDPANEL_MCP). The local `rdpanel mcp` command works whatever this says.
       required: [mode, url]
       properties:
         mode: { type: string, enum: ["off", read, write, dangerous], description: Highest tool tier the endpoint offers. }
@@ -6678,7 +6678,7 @@ components:
 
     PanelSettings:
       type: object
-      required: [public_url, admin_url, branding, share_links, install, auth, retention, rate_limits, trusted_proxies]
+      required: [public_url, admin_url, branding, share_links, install, mcp, auth, retention, rate_limits, trusted_proxies]
       properties:
         public_url:
           type: string
@@ -6709,6 +6709,16 @@ components:
           required: [public_script]
           properties:
             public_script: { type: boolean, description: "Serve /install.ps1, /install.sh and /install/windows/{arch} on the public host without a session (off by default)." }
+        mcp:
+          type: object
+          required: [mode]
+          properties:
+            mode:
+              type: string
+              enum: ["off", read, write, dangerous]
+              description: |
+                The panel-hosted MCP endpoint (`/api/v1/mcp`) for AI agents: off, or the highest tool tier it
+                offers. Until saved here, RDPANEL_MCP decides (default off). Takes effect at once.
         auth:
           type: object
           description: Enforced at runtime (lifetimes apply to new sessions/tokens).
@@ -6767,6 +6777,11 @@ components:
           additionalProperties: false
           properties:
             public_script: { type: boolean }
+        mcp:
+          type: object
+          additionalProperties: false
+          properties:
+            mode: { type: string, enum: ["off", read, write, dangerous] }
         share_links:
           type: object
           additionalProperties: false

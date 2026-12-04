@@ -4068,7 +4068,7 @@ export interface components {
             /** @description Server public key (base64) */
             key: string;
         };
-        /** @description The panel-hosted MCP endpoint for AI agents (RDPANEL_MCP). The local `rdpanel mcp` command works whatever this says. */
+        /** @description The panel-hosted MCP endpoint for AI agents (Settings → MCP, default RDPANEL_MCP). The local `rdpanel mcp` command works whatever this says. */
         AboutMcp: {
             /**
              * @description Highest tool tier the endpoint offers.
@@ -5208,6 +5208,14 @@ export interface components {
                 /** @description Serve /install.ps1, /install.sh and /install/windows/{arch} on the public host without a session (off by default). */
                 public_script: boolean;
             };
+            mcp: {
+                /**
+                 * @description The panel-hosted MCP endpoint (`/api/v1/mcp`) for AI agents: off, or the highest tool tier it
+                 *     offers. Until saved here, RDPANEL_MCP decides (default off). Takes effect at once.
+                 * @enum {string}
+                 */
+                mode: "off" | "read" | "write" | "dangerous";
+            };
             /** @description Enforced at runtime (lifetimes apply to new sessions/tokens). */
             auth: {
                 /** @description False refuses password sign-in for the user role (panel and client); admins keep it. */
@@ -5258,6 +5266,10 @@ export interface components {
             };
             install?: {
                 public_script?: boolean;
+            };
+            mcp?: {
+                /** @enum {string} */
+                mode?: "off" | "read" | "write" | "dangerous";
             };
             share_links?: {
                 /** @description While off, everything under /s answers 404 and no link can be created. */

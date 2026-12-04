@@ -16,6 +16,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/bropines/rdpanel/internal/adminapi"
 	"github.com/bropines/rdpanel/internal/auth"
 	"github.com/bropines/rdpanel/internal/mcp"
 	"github.com/bropines/rdpanel/internal/store"
@@ -451,3 +452,29 @@ func TestMCPCommandStdio(t *testing.T) {
 }
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+// TestMCPHTTPEndpointPanelSetting: the panel setting overrides RDPANEL_MCP
+// and takes effect without a restart.
+func TestMCPHTTPEndpointPanelSetting(t *testing.T) {
+	f := newMCPFixture(t, map[string]string{"RDPANEL_MCP": "write"})
+	ctx := context.Background()
+	set := func(mode string) {
+		t.Helper()
+		if err := f.a.Store.Settings.Set(ctx, adminapi.SettingMCPMode, mode, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set("off")
+	rec := do(t, f.a.Handler(), http.MethodPost, "/api/v1/mcp", "127.0.0.1:1", map[string]string{"Authorization": "Bearer " + f.adminRW})
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("setting off over RDPANEL_MCP=write: %d %s", rec.Code, rec.Body.String())
+	}
+	set("read")
+	cs, err := httpSession(t, f, f.adminRW)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if names := toolNames(t, cs); slices.Contains(names, "create_user_group") || !slices.Contains(names, "list_users") {
+		t.Fatalf("tools at setting read: %v", names)
+	}
+}

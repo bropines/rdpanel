@@ -1119,7 +1119,8 @@
       "enabledHint": "Shown once per user and browser. Anyone can replay it from the user menu.",
       "showNow": "Show the tour now"
     },
-    "mcp": "AI agents (MCP endpoint)"
+    "mcp": "AI agents (MCP endpoint)",
+    "mcpHint": "The panel-hosted endpoint /api/v1/mcp for AI agents with an API token: off, or the most it may do. Takes effect on save; RDPANEL_MCP is only the default until then."
   },
   "security": {
     "description": "Your profile, password, two-factor authentication and linked accounts.",
@@ -2100,13 +2101,14 @@
       "write": "read and write",
       "dangerous": "everything, incl. deletions"
     },
-    "offHint": "The administrator turns it on with RDPANEL_MCP on the server. The local option below works without it.",
+    "offHint": "The administrator turns it on in Settings → General. The local option below works without it.",
+    "adminHint": "Applies at once for everyone; also in Settings → General. Token scopes still limit each agent.",
     "how": "How to connect",
     "http": "Over HTTP",
     "local": "Local command",
     "recommended": "simplest",
     "httpHint": "Replace rdp_... with a token from the list above. A Read only token gets read tools only.",
-    "httpOff": "The panel's MCP endpoint is off. An administrator can enable it with <code>RDPANEL_MCP=read</code> (or <code>write</code>, <code>dangerous</code>) in the server environment.",
+    "httpOff": "The panel's MCP endpoint is off. An administrator can enable it in Settings → General (or with <code>RDPANEL_MCP=read</code>, <code>write</code>, <code>dangerous</code> as the default).",
     "localHint": "Runs the rdpanel binary on your computer; it talks to this panel's API. Add --allow-write after \"rdpanel mcp\" to let the agent change things.",
     "installBinary": "Get the binary (Go 1.26+)",
     "desktop": "Claude Desktop: Settings → Developer → Edit Config",

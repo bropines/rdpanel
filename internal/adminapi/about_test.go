@@ -57,6 +57,27 @@ func TestAbout(t *testing.T) {
 	if mcp, _ := m["mcp"].(map[string]any); code != 200 || mcp["mode"] != "read" || mcp["url"] != "http://panel.test/api/v1/mcp" {
 		t.Fatalf("mcp read: %v", m["mcp"])
 	}
+	// The panel setting overrides RDPANEL_MCP; a user cannot change it.
+	if code, m, _ := user.do(http.MethodPatch, "/settings", map[string]any{"mcp": map[string]any{"mode": "off"}}); code != http.StatusForbidden {
+		t.Fatalf("user patch: %d %v", code, m)
+	}
+	if code, m, _ := admin.do(http.MethodPatch, "/settings", map[string]any{"mcp": map[string]any{"mode": "everything"}}); code != http.StatusBadRequest {
+		t.Fatalf("bad mode: %d %v", code, m)
+	}
+	code, m, _ = admin.do(http.MethodPatch, "/settings", map[string]any{"mcp": map[string]any{"mode": "dangerous"}})
+	if mcp, _ := m["mcp"].(map[string]any); code != 200 || mcp["mode"] != "dangerous" {
+		t.Fatalf("patch mcp: %d %v", code, m)
+	}
+	code, m, _ = user.do(http.MethodGet, "/about", nil)
+	if mcp, _ := m["mcp"].(map[string]any); code != 200 || mcp["mode"] != "dangerous" || mcp["url"] == nil {
+		t.Fatalf("mcp after setting: %v", m["mcp"])
+	}
+	if _, m, _ = admin.do(http.MethodPatch, "/settings", map[string]any{"mcp": map[string]any{"mode": "off"}}); m["mcp"].(map[string]any)["mode"] != "off" {
+		t.Fatalf("patch off: %v", m)
+	}
+	if _, m, _ = user.do(http.MethodGet, "/about", nil); m["mcp"].(map[string]any)["mode"] != "off" || m["mcp"].(map[string]any)["url"] != nil {
+		t.Fatalf("about off over RDPANEL_MCP=read: %v", m["mcp"])
+	}
 
 	code, m, _ = admin.do(http.MethodGet, "/about", nil)
 	want(t, "admin about", code, 200, m)
