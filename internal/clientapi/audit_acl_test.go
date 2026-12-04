@@ -3,7 +3,11 @@ package clientapi
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
+	"time"
+
+	"github.com/bropines/rdpanel/internal/authz"
 
 	"github.com/bropines/rdpanel/internal/store"
 	"github.com/bropines/rdpanel/internal/websessions"
@@ -123,4 +127,63 @@ func TestAuditConnACLRoleConnType(t *testing.T) {
 			t.Errorf("type %d from %s: kicked=%v, want %v", c.connType, c.controller, got, c.kicked)
 		}
 	}
+}
+
+// Agent access windows apply to the after-the-fact check too: a service
+// account in window mode is kicked from a device no open window covers.
+func TestAuditConnAccessWindow(t *testing.T) {
+	enforce := true
+	var win authz.Windows
+	e := newEnv(t, func(d *Deps) { d.Windows = lazyWindows{&win} })
+	ctx := context.Background()
+	target := e.device("300000021", "dGFyZ2V0")
+	win = authz.StoreWindows{Approvals: e.st.Approvals, Enforce: func(context.Context) bool { return enforce }}
+	agent := &store.User{Username: "agent", IsService: true}
+	if err := e.st.Users.Create(ctx, agent); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.st.Users.SetAccessWindows(ctx, agent.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.st.Devices.Create(ctx, &store.Device{RustdeskID: "300000022", OwnerUserID: &agent.ID}); err != nil {
+		t.Fatal(err)
+	}
+	authorized := func(connID int) []int32 {
+		t.Helper()
+		body := fmt.Sprintf(`{"id":"300000021","uuid":"dGFyZ2V0","conn_id":%d,"session_id":"1","peer":["300000022","agent"],"type":0}`, connID)
+		e.empty("POST", "/api/audit/conn", body, "")
+		return e.kicks.Take(target.RustdeskID, []int32{int32(connID)})
+	}
+	if k := authorized(1); len(k) != 1 {
+		t.Fatalf("no window, not kicked: %v", k)
+	}
+	enforce = false
+	if k := authorized(2); len(k) != 0 {
+		t.Fatalf("switch off, kicked: %v", k)
+	}
+	enforce = true
+	root := e.user("root", "pw-root-12345", func(u *store.User) { u.Role = store.RoleAdmin })
+	ap := &store.Approval{ID: "apr_audit_window_00001", RequesterUserID: &agent.ID, Summary: "x", Level: "read",
+		Targets: []string{"300000021"}, TargetsSHA256: strings.Repeat("a", 64), ArgsSHA256: strings.Repeat("b", 64),
+		ExpiresAt: e.st.Now().Add(10 * time.Minute)}
+	if err := e.st.Approvals.Create(ctx, ap); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.st.Approvals.Decide(ctx, ap.ID, true, root.ID, "root", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.st.Approvals.Consume(ctx, ap.ID, agent.ID, ap.ArgsSHA256, ap.TargetsSHA256); err != nil {
+		t.Fatal(err)
+	}
+	if k := authorized(3); len(k) != 0 {
+		t.Fatalf("inside the window, kicked: %v", k)
+	}
+}
+
+// lazyWindows lets a test build the windows after the env (and its store).
+type lazyWindows struct{ w *authz.Windows }
+
+func (l lazyWindows) Enforced(ctx context.Context) bool { return (*l.w).Enforced(ctx) }
+func (l lazyWindows) Until(ctx context.Context, userID int64, id string) (*time.Time, error) {
+	return (*l.w).Until(ctx, userID, id)
 }

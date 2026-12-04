@@ -10,6 +10,7 @@ export const agentsApi = {
   approval: (id: string) => api.request<Approval>(`/approvals/${encodeURIComponent(id)}`),
   decide: (id: string, body: Schemas["ApprovalDecision"]) =>
     api.request<Approval>(`/approvals/${encodeURIComponent(id)}/decision`, { method: "POST", body }),
+  closeWindow: (id: string) => api.request<Approval>(`/approvals/${encodeURIComponent(id)}/close-window`, { method: "POST" }),
   audit: (query: QueryOf<"listAgentAudit">) => api.request<Schemas["AgentAuditPage"]>("/audit/agents", { query }),
 };
 

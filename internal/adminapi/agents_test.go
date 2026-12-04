@@ -367,3 +367,106 @@ func TestTelegramSettings(t *testing.T) {
 		t.Fatalf("test: %d", code)
 	}
 }
+
+func TestAccessWindowsAPI(t *testing.T) {
+	a := newAgentEnv(t)
+	ctx := t.Context()
+	rt := runtimecfg.New(a.e.st.Settings, a.e.deps.Config, a.e.aead)
+	if err := a.e.st.Devices.Create(ctx, &store.Device{RustdeskID: "111222333"}); err != nil {
+		t.Fatal(err)
+	}
+	me := func() map[string]any {
+		t.Helper()
+		code, m := a.e.bearer(http.MethodGet, "/auth/me", a.agent, nil)
+		if code != 200 {
+			t.Fatalf("me: %d %v", code, m)
+		}
+		return m
+	}
+	access := func() map[string]any {
+		t.Helper()
+		code, m := a.e.bearer(http.MethodGet, "/auth/me/access", a.agent, nil)
+		if code != 200 || len(m["items"].([]any)) != 1 {
+			t.Fatalf("access: %d %v", code, m)
+		}
+		return m["items"].([]any)[0].(map[string]any)
+	}
+
+	// Window mode is for service accounts, set on an existing one.
+	alice, _ := a.e.loggedIn("alice", store.RoleUser)
+	_ = alice
+	aliceU, _ := a.e.st.Users.GetByUsername(ctx, "alice")
+	if code, m, _ := a.admin.do(http.MethodPatch, "/users/"+idStr(aliceU.ID), map[string]any{"access_windows": true}); code != http.StatusBadRequest {
+		t.Fatalf("person: %d %v", code, m)
+	}
+	if code, m, _ := a.admin.do(http.MethodPost, "/users", map[string]any{"username": "agent2", "role": "user", "is_service": true,
+		"access_windows": true}); code != http.StatusBadRequest {
+		t.Fatalf("create with access_windows: %d %v", code, m)
+	}
+	code, m, _ := a.admin.do(http.MethodPatch, "/users/"+idStr(a.agentID), map[string]any{"access_windows": true})
+	if code != 200 || m["access_windows"] != true {
+		t.Fatalf("enable: %d %v", code, m)
+	}
+
+	// The switch is off by default: nothing is required yet.
+	if m := me(); m["access_windows_enforced"] != false || m["user"].(map[string]any)["access_windows"] != true {
+		t.Fatalf("me: %v", m)
+	}
+	if rt.AgentWindowsEnforced(ctx) {
+		t.Fatal("enforced by default")
+	}
+	if d := access(); d["window_required"] != false || d["window_until"] != nil {
+		t.Fatalf("access before switch: %v", d)
+	}
+	// Turning it on applies at once, without a restart (the same runtime reads it).
+	if code, m, _ := a.admin.do(http.MethodPatch, "/settings", map[string]any{"agents": map[string]any{"access_windows_enforce": true}}); code != 200 ||
+		m["agents"].(map[string]any)["access_windows_enforce"] != true {
+		t.Fatalf("switch: %d %v", code, m)
+	}
+	if !rt.AgentWindowsEnforced(ctx) || me()["access_windows_enforced"] != true {
+		t.Fatal("switch not applied")
+	}
+	if d := access(); d["window_required"] != true || d["window_until"] != nil {
+		t.Fatalf("access without window: %v", d)
+	}
+
+	// window_seconds is bounded; consuming opens the window.
+	body := map[string]any{"summary": "read window", "level": "read", "targets": []string{"111222333"},
+		"targets_sha256": TargetsSHA256([]string{"111222333"}), "args_sha256": hexSum(`{"window":"read"}`)}
+	body["window_seconds"] = 30
+	if code, m := a.e.bearer(http.MethodPost, "/approvals", a.agent, body); code != http.StatusBadRequest {
+		t.Fatalf("short window: %d %v", code, m)
+	}
+	body["window_seconds"] = 120
+	code, ap := a.e.bearer(http.MethodPost, "/approvals", a.agent, body)
+	if code != http.StatusCreated || ap["window_seconds"] != float64(120) || ap["window_until"] != nil {
+		t.Fatalf("request: %d %v", code, ap)
+	}
+	id := ap["id"].(string)
+	if code, m, _ := a.admin.do(http.MethodPost, "/approvals/"+id+"/decision", map[string]any{"decision": "approve"}); code != 200 {
+		t.Fatalf("approve: %d %v", code, m)
+	}
+	code, m = a.consume(id, body["args_sha256"].(string), body["targets_sha256"].(string))
+	want := a.e.st.Now().Add(120 * time.Second).UTC().Format(time.RFC3339)
+	if code != 200 || m["window_until"] != want {
+		t.Fatalf("consume: %d %v (want until %s)", code, m, want)
+	}
+	if d := access(); d["window_until"] != want {
+		t.Fatalf("access with window: %v", d)
+	}
+
+	// Only an admin in the browser closes it, once.
+	if code, _ := a.e.bearer(http.MethodPost, "/approvals/"+id+"/close-window", a.agent, nil); code != http.StatusForbidden {
+		t.Fatalf("agent closes: %d", code)
+	}
+	code, m, _ = a.admin.do(http.MethodPost, "/approvals/"+id+"/close-window", nil)
+	if code != 200 || m["window_until"] != a.e.st.Now().UTC().Format(time.RFC3339) {
+		t.Fatalf("close: %d %v", code, m)
+	}
+	if code, m, _ := a.admin.do(http.MethodPost, "/approvals/"+id+"/close-window", nil); code != http.StatusConflict || errCode(m) != "approval_window_closed" {
+		t.Fatalf("close twice: %d %v", code, m)
+	}
+	if d := access(); d["window_until"] != nil {
+		t.Fatalf("access after close: %v", d)
+	}
+}

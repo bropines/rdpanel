@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Checkbox, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/misc";
+import { Checkbox, Skeleton, Switch, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/misc";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useMe } from "@/lib/session";
 import { deviceName } from "@/pages/devices/DeviceDrawer";
@@ -222,6 +222,7 @@ function SecurityTab({ user }: { user: UserDetail }) {
           ]}
         />
         {user.is_service && <p className="mt-2 text-xs text-muted-foreground">{t("users.serviceSecurityHint")}</p>}
+        {user.is_service && <AccessWindowsSwitch user={user} />}
         {!user.is_service && (
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => setPwOpen(true)}>
@@ -548,5 +549,33 @@ export function UserDrawer({ userId, onClose }: { userId: number | undefined; on
         />
       )}
     </Sheet>
+  );
+}
+
+/** Service accounts: agent access windows on or off (docs/acl-policy.md#access-windows). */
+function AccessWindowsSwitch({ user }: { user: UserDetail }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const toastError = useToastError();
+  const set = useMutation({
+    mutationFn: (on: boolean) => usersApi.update(user.id, { access_windows: on }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: userKeys.all }),
+    onError: toastError,
+  });
+  return (
+    <div className="mt-3 flex items-start justify-between gap-3 rounded-md border p-3">
+      <div className="space-y-1">
+        <label htmlFor="u-access_windows" className="text-sm font-medium">
+          {t("users.accessWindows")}
+        </label>
+        <p className="text-xs text-muted-foreground">{t("users.accessWindowsHint")}</p>
+      </div>
+      <Switch
+        id="u-access_windows"
+        checked={set.isPending ? !!set.variables : user.access_windows}
+        disabled={set.isPending}
+        onCheckedChange={(on) => set.mutate(on)}
+      />
+    </div>
   );
 }

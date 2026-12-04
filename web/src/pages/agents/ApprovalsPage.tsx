@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
-import { BotMessageSquare, Check, X } from "lucide-react";
+import { BotMessageSquare, Check, TimerOff, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -45,6 +45,18 @@ function ApprovalCard({ a, highlight }: { a: Approval; highlight: boolean }) {
       void qc.invalidateQueries({ queryKey: approvalKeys.all });
     },
   });
+  const closeWindow = useMutation({
+    mutationFn: () => agentsApi.closeWindow(a.id),
+    onSuccess: () => {
+      toast.success(t("approvals.windowClosedToast"));
+      void qc.invalidateQueries({ queryKey: approvalKeys.all });
+    },
+    onError: (e) => {
+      toastError(e);
+      void qc.invalidateQueries({ queryKey: approvalKeys.all });
+    },
+  });
+  const windowOpen = !!a.window_until && new Date(a.window_until).getTime() > Date.now();
   const targets = allTargets ? a.targets : a.targets.slice(0, TARGETS_SHOWN);
 
   return (
@@ -75,7 +87,20 @@ function ApprovalCard({ a, highlight }: { a: Approval; highlight: boolean }) {
             {t("approvals.used")} <RelativeTime iso={a.consumed_at} />
           </span>
         )}
+        {windowOpen && (
+          <span>
+            {t("approvals.windowOpen")} <RelativeTime iso={a.window_until} />
+          </span>
+        )}
       </div>
+      {windowOpen && me.user.role === "admin" && (
+        <div>
+          <Button size="sm" variant="outline" onClick={() => closeWindow.mutate()} disabled={closeWindow.isPending}>
+            <TimerOff />
+            {t("approvals.closeWindow")}
+          </Button>
+        </div>
+      )}
       <div className="space-y-1">
         <div className="text-xs font-medium text-muted-foreground">{t("approvals.devices", { count: a.targets.length })}</div>
         {a.targets.length > 0 && (

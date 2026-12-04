@@ -96,6 +96,7 @@ User groups (legacy `groups`).
 | user_group_id | → user_groups, `SET NULL` (NULL behaves like a `self` group) |
 | totp_required | admin-forced 2FA enrolment |
 | is_service | service account for agents: no password or interactive sign-in, never `admin`, works only through API tokens an admin issues |
+| access_windows | service accounts: connections need an open access window while `agents.access_windows_enforce` is on |
 | password_changed_at, last_login_at | |
 | created_at, updated_at | |
 
@@ -302,7 +303,8 @@ hex), requester `requester_user_id` (SET NULL) + `requester_name`, `api_token_id
 `args_sha256` (64 hex each; consume must present the same), `why` (JSON array), `status`
 (`pending` / `approved` / `denied` / `consumed`; "expired" is computed from `expires_at`),
 `decided_by_user_id` (SET NULL) + `decided_by_name`, `decision_reason`, `created_at`,
-`expires_at`, `decided_at`, `consumed_at`. Decide and consume are single guarded UPDATEs,
+`expires_at`, `decided_at`, `consumed_at`, `window_seconds` (length of the access window
+consuming opens, default 900) and `window_until` (its end; NULL until consumed). Decide and consume are single guarded UPDATEs,
 so an approval is used at most once.
 
 ### `agent_audit`

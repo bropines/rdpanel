@@ -164,9 +164,10 @@ account that cannot sign in with a password (or OIDC, passkeys, the client login
 an admin and has no 2FA; it works only through API tokens an admin issues for it in its
 drawer (**Issue token**, or `POST /users/{user_id}/api-tokens` with the same body as
 `POST /me/api-tokens`). Give it a user group, connection rules and address books like any
-user; hbbs and `/auth/me/access` treat it the same way. Turning an existing account into a
-service account (`PATCH /users/{id}` with `is_service`) clears its password and signs it
-out everywhere.
+user; hbbs and `/auth/me/access` treat it the same way. An account is a service account
+from its creation on (`is_service` is create-only). With `access_windows`
+(`PATCH /users/{id}`, service accounts only) it may connect only within access windows
+([acl-policy.md → Access windows](acl-policy.md#access-windows)).
 
 ### Approvals
 
@@ -176,9 +177,10 @@ Before a risky action an agent asks a person:
   up to 2000 characters), `level` (up to 128 characters), optional `actor` (the agent's
   client, shown to the admin), `targets` (device ids), `targets_sha256`,
   `args_sha256` (sha256 hex of the exact command or arguments, computed by the agent),
-  optional `why` (reasons) and `ttl_seconds` (60-3600, default 600). `targets_sha256` is the
+  optional `why` (reasons), `ttl_seconds` (60-3600, default 600) and `window_seconds`
+  (60-3600, default 900: the access window consuming opens). `targets_sha256` is the
   sha256 hex of the sorted, de-duplicated device ids joined with `\n`; the panel checks it
-  against `targets` (422 otherwise). At most 20 pending requests per account (409
+  against `targets` (400 otherwise). At most 20 pending requests per account (409
   `approval_limit`) and 30 requests a minute.
 - Admins see the queue in **Approvals** (the sidebar shows how many wait), in the webhook
   and in Telegram (`approval.requested`, with a link). `POST /approvals/{id}/decision`
@@ -191,10 +193,14 @@ Before a risky action an agent asks a person:
   `approval_expired` or `approval_consumed`; 422 `approval_mismatch` if the command or
   the device set differs (audited; the approval stays usable for the real command). A
   request of someone else, or none at all, answers 404. The answer names the admin who
-  approved in `decided_by.name`.
+  approved in `decided_by.name`, and `window_until` ends the access window it opened for
+  `targets`.
+- An admin can end that window early: **Close window** on the card, or
+  `POST /approvals/{id}/close-window` (browser session; 409 `approval_window_closed`
+  without an open window).
 
 Every step is in the admin audit log (`approval.request`, `approval.approve`,
-`approval.deny`, `approval.consume`, `approval.mismatch`). Requests that nobody decides
+`approval.deny`, `approval.consume`, `approval.mismatch`, `approval.window_close`). Requests that nobody decides
 expire.
 
 ### Agent journal

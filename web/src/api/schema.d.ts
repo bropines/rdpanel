@@ -2153,6 +2153,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/approvals/{approval_id}/close-window": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End the access window an approval opened, now (admin, cookie session).
+         * @description Sets `window_until` to now: new connections of the agent to these devices are
+         *     refused until another window opens. 409 `approval_window_closed` without an open window.
+         */
+        post: operations["closeApprovalWindow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/approvals/{approval_id}/consume": {
         parameters: {
             query?: never;
@@ -2164,7 +2185,8 @@ export interface paths {
         put?: never;
         /**
          * The requester uses an approved request, once.
-         * @description Only the requester (others: 404). 409 `approval_pending`, `approval_denied`,
+         * @description Consuming opens an access window for `targets` of `window_seconds` (`window_until`).
+         *     Only the requester (others: 404). 409 `approval_pending`, `approval_denied`,
          *     `approval_expired` or `approval_consumed`; 422 `approval_mismatch` when the call or
          *     the device set differs (the approval stays usable; the attempt is audited).
          */
@@ -3802,6 +3824,8 @@ export interface components {
             is_ldap: boolean;
             /** @description A service account for an agent: no password, never an admin, never signs in; acts only through API tokens an admin issues. */
             is_service?: boolean;
+            /** @description Service accounts: connections need an open access window while agents.access_windows_enforce is on (docs/acl-policy.md#access-windows). */
+            access_windows?: boolean;
             /** Format: date-time */
             last_login_at?: string | null;
             /** Format: date-time */
@@ -3822,6 +3846,8 @@ export interface components {
              * @enum {string}
              */
             api_token_scope?: "read" | "write" | "connect";
+            /** @description The panel setting agents.access_windows_enforce. With user.access_windows, every connection of mine needs an open access window. */
+            access_windows_enforced?: boolean;
         };
         /** @description An active panel session or client token of a user. */
         Session: {
@@ -4344,6 +4370,13 @@ export interface components {
              * @description When the client last sent its system information (CPU
              */
             sysinfo_at?: string | null;
+            /** @description Access-window mode applies to me: connecting needs an open window (window_until). */
+            window_required?: boolean;
+            /**
+             * Format: date-time
+             * @description End of my latest open access window that covers this device (null = none). Compare with the Date header of the response.
+             */
+            window_until?: string | null;
             /**
              * @description Why the connection is allowed: I am an admin, I own the device (or share its owner's group), a connection rule allows it, or no rule is enabled at all.
              * @enum {string}
@@ -4481,6 +4514,8 @@ export interface components {
             totp_required?: boolean;
             /** @description Mark the address verified or unverified (unverified also turns e-mail 2FA off). */
             email_verified?: boolean;
+            /** @description Service accounts only (422 otherwise): turn access-window mode on or off. */
+            access_windows?: boolean;
         };
         PasswordReset: {
             password: string;
@@ -4794,6 +4829,13 @@ export interface components {
             consumed_at: string | null;
             /** @description The request in the panel, for a person to decide: absolute when the panel knows its public or admin URL, a path (/approvals?approval=...) otherwise. */
             url: string;
+            /** @description Length of the access window that consuming opens. */
+            window_seconds: number;
+            /**
+             * Format: date-time
+             * @description End of the access window (null until consumed; the closing time once an admin closed it early).
+             */
+            window_until: string | null;
         };
         ApprovalCreate: {
             /** @description What the person approves */
@@ -4810,6 +4852,11 @@ export interface components {
             why?: string[];
             /** @default 600 */
             ttl_seconds: number;
+            /**
+             * @description Length of the access window that consuming opens for targets (docs/acl-policy.md#access-windows).
+             * @default 900
+             */
+            window_seconds: number;
         };
         ApprovalDecision: {
             /** @enum {string} */
@@ -5545,6 +5592,10 @@ export interface components {
                 /** @description Apply preset-* keys (owner, group, strategy, address book) from client sysinfo. Default RDPANEL_CLIENTS_SYSINFO_PRESETS. */
                 sysinfo_presets: boolean;
             };
+            agents: {
+                /** @description Enforce access windows for the service accounts that have access_windows on (default off). Applies immediately, without a restart. */
+                access_windows_enforce: boolean;
+            };
             logging: {
                 /**
                  * @description Process log level; takes effect at once. Default RDPANEL_LOG_LEVEL.
@@ -5642,6 +5693,9 @@ export interface components {
             };
             clients?: {
                 sysinfo_presets?: boolean;
+            };
+            agents?: {
+                access_windows_enforce?: boolean;
             };
             logging?: {
                 /** @enum {string} */
@@ -10284,6 +10338,35 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    closeApprovalWindow: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                approval_id: components["parameters"]["ApprovalId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Closed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approval"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

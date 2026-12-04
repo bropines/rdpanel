@@ -467,7 +467,9 @@
     "serviceSecurityHint": "Service account: no password, 2FA or sign-in. Issue an API token below and give it to the agent.",
     "issueToken": "Issue token",
     "issueTokenTitle": "API token for {{name}}",
-    "serviceBadge": "Service"
+    "serviceBadge": "Service",
+    "accessWindows": "Access windows",
+    "accessWindowsHint": "Connect only to devices of an approved request, for its window. Takes effect while Settings → Agent access windows is on."
   },
   "groups": {
     "description": "User groups control who sees whom in RustDesk clients; device groups organise devices.",
@@ -1178,7 +1180,9 @@
       "telegramTokenInvalid": "Not a bot token (123456:ABC…)",
       "telegramTest": "Send test",
       "telegramTestSent": "Test message sent",
-      "telegramSaveFirst": "Save the settings first"
+      "telegramSaveFirst": "Save the settings first",
+      "accessWindows": "Agent access windows",
+      "accessWindowsHint": "Service accounts with access windows on may connect to a device only within a window that a consumed approval opened (15 minutes by default). Every connection needs one, reading too. Applies at once."
     }
   },
   "security": {
@@ -2224,6 +2228,9 @@
     "approvedToast": "Approved. The agent can run it once.",
     "deniedToast": "Denied",
     "pendingCount_one": "{{count}} approval waiting",
-    "pendingCount_other": "{{count}} approvals waiting"
+    "pendingCount_other": "{{count}} approvals waiting",
+    "windowOpen": "Window open, ends",
+    "closeWindow": "Close window",
+    "windowClosedToast": "Window closed. The agent cannot start new connections."
   }
 }

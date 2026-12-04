@@ -3071,12 +3071,35 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /approvals/{approval_id}/close-window:
+    post:
+      tags: [agents]
+      operationId: closeApprovalWindow
+      summary: End the access window an approval opened, now (admin, cookie session).
+      description: |
+        Sets `window_until` to now: new connections of the agent to these devices are
+        refused until another window opens. 409 `approval_window_closed` without an open window.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Closed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Approval" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /approvals/{approval_id}/consume:
     post:
       tags: [agents]
       operationId: consumeApproval
       summary: The requester uses an approved request, once.
       description: |
+        Consuming opens an access window for `targets` of `window_seconds` (`window_until`).
         Only the requester (others: 404). 409 `approval_pending`, `approval_denied`,
         `approval_expired` or `approval_consumed`; 422 `approval_mismatch` when the call or
         the device set differs (the approval stays usable; the attempt is audited).
@@ -5296,6 +5319,7 @@ components:
         email_2fa_enabled: { type: boolean }
         is_ldap: { type: boolean }
         is_service: { type: boolean, description: "A service account for an agent: no password, never an admin, never signs in; acts only through API tokens an admin issues." }
+        access_windows: { type: boolean, description: "Service accounts: connections need an open access window while agents.access_windows_enforce is on (docs/acl-policy.md#access-windows)." }
         last_login_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
@@ -5317,6 +5341,9 @@ components:
           description: |
             Present only when the request authenticated with a personal API token: its access
             (`read` and `connect` allow GET/HEAD only; `connect` can also mint client tokens). Lets scripts and the MCP server hide what they cannot do.
+        access_windows_enforced:
+          type: boolean
+          description: The panel setting agents.access_windows_enforce. With user.access_windows, every connection of mine needs an open access window.
     Session:
       type: object
       description: An active panel session or client token of a user.
@@ -5848,6 +5875,11 @@ components:
         last_seen_at: { type: [string, "null"], format: date-time }
         last_seen_ip: { type: [string, "null"] }
         sysinfo_at: { type: [string, "null"], format: date-time, description: When the client last sent its system information (CPU, memory, OS). }
+        window_required: { type: boolean, description: "Access-window mode applies to me: connecting needs an open window (window_until)." }
+        window_until:
+          type: [string, "null"]
+          format: date-time
+          description: End of my latest open access window that covers this device (null = none). Compare with the Date header of the response.
         cause:
           type: string
           enum: [admin, owner, rule, no_rules]
@@ -5995,6 +6027,7 @@ components:
         user_group_id: { type: [integer, "null"], format: int64 }
         totp_required: { type: boolean }
         email_verified: { type: boolean, description: Mark the address verified or unverified (unverified also turns e-mail 2FA off). }
+        access_windows: { type: boolean, description: "Service accounts only (400 otherwise): turn access-window mode on or off." }
     PasswordReset:
       type: object
       required: [password]
@@ -6325,7 +6358,7 @@ components:
         name: { type: string }
     Approval:
       type: object
-      required: [id, status, actor, summary, level, targets, targets_sha256, args_sha256, why, requester, created_at, expires_at, decided_by, decided_at, reason, consumed_at, url]
+      required: [id, status, actor, summary, level, targets, targets_sha256, args_sha256, why, requester, created_at, expires_at, decided_by, decided_at, reason, consumed_at, url, window_seconds, window_until]
       properties:
         id: { type: string }
         status: { type: string, enum: [pending, approved, denied, consumed, expired] }
@@ -6347,6 +6380,11 @@ components:
         reason: { type: string }
         consumed_at: { type: [string, "null"], format: date-time }
         url: { type: string, description: "The request in the panel, for a person to decide: absolute when the panel knows its public or admin URL, a path (/approvals?approval=...) otherwise." }
+        window_seconds: { type: integer, description: Length of the access window that consuming opens. }
+        window_until:
+          type: [string, "null"]
+          format: date-time
+          description: End of the access window (null until consumed; the closing time once an admin closed it early).
     ApprovalCreate:
       type: object
       required: [summary, level, targets, targets_sha256, args_sha256]
@@ -6360,6 +6398,7 @@ components:
         args_sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: The agent's hash of the exact call. }
         why: { type: array, maxItems: 20, items: { type: string, maxLength: 500 }, description: Which rules asked for the approval. }
         ttl_seconds: { type: integer, minimum: 60, maximum: 3600, default: 600 }
+        window_seconds: { type: integer, minimum: 60, maximum: 3600, default: 900, description: "Length of the access window that consuming opens for targets (docs/acl-policy.md#access-windows)." }
     ApprovalDecision:
       type: object
       required: [decision]
@@ -7063,7 +7102,7 @@ components:
 
     PanelSettings:
       type: object
-      required: [public_url, admin_url, branding, share_links, install, mcp, api_docs, update_check, web_client, client_downloads, webhook, telegram, monitoring, clients, logging, auth, retention, rate_limits, trusted_proxies]
+      required: [public_url, admin_url, branding, share_links, install, mcp, api_docs, update_check, web_client, client_downloads, webhook, telegram, monitoring, clients, agents, logging, auth, retention, rate_limits, trusted_proxies]
       properties:
         public_url:
           type: string
@@ -7154,6 +7193,11 @@ components:
           required: [sysinfo_presets]
           properties:
             sysinfo_presets: { type: boolean, description: "Apply preset-* keys (owner, group, strategy, address book) from client sysinfo. Default RDPANEL_CLIENTS_SYSINFO_PRESETS." }
+        agents:
+          type: object
+          required: [access_windows_enforce]
+          properties:
+            access_windows_enforce: { type: boolean, description: "Enforce access windows for the service accounts that have access_windows on (default off). Applies immediately, without a restart." }
         logging:
           type: object
           required: [level]
@@ -7267,6 +7311,11 @@ components:
           additionalProperties: false
           properties:
             sysinfo_presets: { type: boolean }
+        agents:
+          type: object
+          additionalProperties: false
+          properties:
+            access_windows_enforce: { type: boolean }
         logging:
           type: object
           additionalProperties: false

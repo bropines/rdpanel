@@ -88,6 +88,7 @@ export const settingsSchema = z.object({
     .trim()
     .refine((v) => v === "" || /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v), "settings.rt.versionInvalid"),
   sysinfo_presets: z.boolean(),
+  access_windows_enforce: z.boolean(),
   metrics_per_device: z.boolean(),
   log_level: z.enum(["debug", "info", "warn", "error"]),
   webhook_url: webhookUrl,
@@ -144,6 +145,7 @@ function toValues(s: PanelSettings): SettingsValues {
     client_downloads_enabled: s.client_downloads.enabled,
     client_downloads_version: s.client_downloads.version,
     sysinfo_presets: s.clients.sysinfo_presets,
+    access_windows_enforce: s.agents.access_windows_enforce,
     metrics_per_device: s.monitoring.metrics_per_device,
     log_level: s.logging.level,
     webhook_url: s.webhook.url,
@@ -184,6 +186,7 @@ export function toPatch(v: SettingsValues): PanelSettingsPatch {
     web_client: { enabled: v.web_client_enabled, admin_only: v.web_client_admin_only },
     client_downloads: { enabled: v.client_downloads_enabled, version: v.client_downloads_version.trim() },
     clients: { sysinfo_presets: v.sysinfo_presets },
+    agents: { access_windows_enforce: v.access_windows_enforce },
     monitoring: { metrics_per_device: v.metrics_per_device },
     logging: { level: v.log_level },
     // The secret is write-only: sent only when typed in or removed.
@@ -610,6 +613,18 @@ export function SettingsPage() {
                   control={form.control}
                   name="sysinfo_presets"
                   render={({ field }) => <Switch id="s-sysinfo_presets" checked={field.value} onCheckedChange={field.onChange} />}
+                />
+              }
+            />
+            <SwitchRow
+              id="s-access_windows_enforce"
+              label={t("settings.rt.accessWindows")}
+              hint={t("settings.rt.accessWindowsHint")}
+              control={
+                <Controller
+                  control={form.control}
+                  name="access_windows_enforce"
+                  render={({ field }) => <Switch id="s-access_windows_enforce" checked={field.value} onCheckedChange={field.onChange} />}
                 />
               }
             />

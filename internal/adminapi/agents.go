@@ -92,6 +92,7 @@ func registerAgents(r chi.Router, c *authCore) {
 		r.Use(RequireAdmin)
 		r.Get("/approvals", a.handleListApprovals)
 		r.With(requireCookieSession).Post("/approvals/{approval_id}/decision", a.handleDecideApproval)
+		r.With(requireCookieSession).Post("/approvals/{approval_id}/close-window", a.handleCloseWindow)
 		r.Get("/audit/agents", a.handleListAgentAudit)
 	})
 }
@@ -122,6 +123,8 @@ type approvalDTO struct {
 	Reason        string            `json:"reason"`
 	ConsumedAt    *time.Time        `json:"consumed_at"`
 	URL           string            `json:"url"`
+	WindowSeconds int               `json:"window_seconds"`
+	WindowUntil   *time.Time        `json:"window_until"`
 }
 
 func (a *agentsCore) newApprovalDTO(ap *store.Approval) approvalDTO {
@@ -147,7 +150,8 @@ func newApprovalDTO(a *store.Approval, now time.Time) approvalDTO {
 	out := approvalDTO{ID: a.ID, Status: string(a.Effective(now)), Actor: a.Actor, Summary: a.Summary, Level: a.Level, Targets: a.Targets,
 		TargetsSHA256: a.TargetsSHA256, ArgsSHA256: a.ArgsSHA256, Why: a.Why,
 		Requester: approvalPartyDTO{ID: a.RequesterUserID, Name: a.RequesterName}, CreatedAt: a.CreatedAt,
-		ExpiresAt: a.ExpiresAt, DecidedAt: a.DecidedAt, Reason: a.Reason, ConsumedAt: a.ConsumedAt}
+		ExpiresAt: a.ExpiresAt, DecidedAt: a.DecidedAt, Reason: a.Reason, ConsumedAt: a.ConsumedAt,
+		WindowSeconds: a.WindowSeconds, WindowUntil: a.WindowUntil}
 	if a.DecidedByName != "" || a.DecidedByUserID != nil {
 		out.DecidedBy = &approvalPartyDTO{ID: a.DecidedByUserID, Name: a.DecidedByName}
 	}
@@ -163,6 +167,7 @@ type approvalRequest struct {
 	ArgsSHA256    string   `json:"args_sha256"`
 	Why           []string `json:"why"`
 	TTLSeconds    *int     `json:"ttl_seconds"`
+	WindowSeconds *int     `json:"window_seconds"`
 }
 
 func newApprovalID() (string, error) {
@@ -243,6 +248,13 @@ func (a *agentsCore) handleCreateApproval(w http.ResponseWriter, r *http.Request
 			f["ttl_seconds"] = "must be between 60 and 3600"
 		}
 	}
+	window := store.DefaultWindowSeconds
+	if req.WindowSeconds != nil {
+		window = *req.WindowSeconds
+		if window < store.MinWindowSeconds || window > store.MaxWindowSeconds {
+			f["window_seconds"] = "must be between 60 and 3600"
+		}
+	}
 	if len(f) > 0 {
 		validationFailed(w, "invalid approval request", f)
 		return
@@ -270,7 +282,7 @@ func (a *agentsCore) handleCreateApproval(w http.ResponseWriter, r *http.Request
 	}
 	ap := &store.Approval{ID: id, RequesterUserID: &u.ID, RequesterName: u.Username, Actor: req.Actor, Summary: req.Summary,
 		Level: req.Level, Targets: targets, TargetsSHA256: req.TargetsSHA256, ArgsSHA256: req.ArgsSHA256, Why: why,
-		ExpiresAt: a.d.Store.Now().Add(ttl)}
+		ExpiresAt: a.d.Store.Now().Add(ttl), WindowSeconds: window}
 	if s.APIToken != nil {
 		ap.APITokenID = &s.APIToken.ID
 	}
@@ -389,6 +401,33 @@ func (a *agentsCore) handleDecideApproval(w http.ResponseWriter, r *http.Request
 	}
 	a.audit(ctx, r, "approval."+req.Decision, "approval", ap.ID, map[string]any{"summary": ap.Summary,
 		"level": ap.Level, "requester": ap.RequesterName, "targets": len(ap.Targets), "reason": req.Reason})
+	a.publishApproval(events.ApprovalChanged, ap)
+	httpx.WriteJSON(w, http.StatusOK, a.newApprovalDTO(ap))
+}
+
+// handleCloseWindow ends the access window an approval opened, before its
+// time (admins, browser session).
+func (a *agentsCore) handleCloseWindow(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	ap := a.loadApproval(w, r)
+	if ap == nil {
+		return
+	}
+	err := a.d.Store.Approvals.CloseWindow(ctx, ap.ID)
+	if errors.Is(err, store.ErrConflict) {
+		conflict(w, "approval_window_closed", "the approval has no open access window")
+		return
+	}
+	if err != nil {
+		a.fail500(w, r, "close window", err)
+		return
+	}
+	if ap, err = a.d.Store.Approvals.Get(ctx, ap.ID); err != nil {
+		a.fail500(w, r, "load approval", err)
+		return
+	}
+	a.audit(ctx, r, "approval.window_close", "approval", ap.ID, map[string]any{"summary": ap.Summary,
+		"requester": ap.RequesterName, "targets": len(ap.Targets)})
 	a.publishApproval(events.ApprovalChanged, ap)
 	httpx.WriteJSON(w, http.StatusOK, a.newApprovalDTO(ap))
 }

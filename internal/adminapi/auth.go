@@ -470,6 +470,7 @@ func (c *authCore) handleMe(w http.ResponseWriter, r *http.Request) {
 	if s.APIToken != nil {
 		me.APITokenScope = string(s.APIToken.Scope)
 	}
+	me.AccessWindowsEnforced = c.d.rt().AgentWindowsEnforced(r.Context())
 	httpx.WriteJSON(w, http.StatusOK, me)
 }
 

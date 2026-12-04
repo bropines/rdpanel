@@ -21,6 +21,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/bropines/rdpanel/internal/auth"
+	"github.com/bropines/rdpanel/internal/authz"
 	"github.com/bropines/rdpanel/internal/config"
 	"github.com/bropines/rdpanel/internal/crypto"
 	"github.com/bropines/rdpanel/internal/metrics"
@@ -144,6 +145,9 @@ type Deps struct {
 	// WebSessions resolves web client session ids ("web-…") to panel users
 	// for connection rules (nil: web clients count as unknown controllers).
 	WebSessions WebSessionResolver
+	// Windows applies agent access windows to the after-the-fact check
+	// (nil: off).
+	Windows authz.Windows
 	// Strategies supplies heartbeat strategies (optional).
 	Strategies StrategyProvider
 	// DeviceRate limits unauthenticated device calls per IP (zero value:

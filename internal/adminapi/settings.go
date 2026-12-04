@@ -171,6 +171,10 @@ type monitoringSettings struct {
 	MetricsPerDevice bool `json:"metrics_per_device"`
 }
 
+type agentsSettings struct {
+	AccessWindowsEnforce bool `json:"access_windows_enforce"`
+}
+
 type clientsSettings struct {
 	SysinfoPresets bool `json:"sysinfo_presets"`
 }
@@ -232,6 +236,7 @@ type panelSettingsDTO struct {
 	Telegram       telegramSettings        `json:"telegram"`
 	Monitoring     monitoringSettings      `json:"monitoring"`
 	Clients        clientsSettings         `json:"clients"`
+	Agents         agentsSettings          `json:"agents"`
 	Logging        loggingSettings         `json:"logging"`
 	Auth           authSettings            `json:"auth"`
 	Retention      retentionSettings       `json:"retention"`
@@ -330,6 +335,7 @@ func (a *resources) loadSettings(ctx context.Context) (panelSettingsDTO, error) 
 	s.Telegram = telegramSettings{ChatID: tgChat, HasToken: tgToken != ""}
 	s.Monitoring.MetricsPerDevice = rt.MetricsPerDevice(ctx)
 	s.Clients.SysinfoPresets = rt.SysinfoPresets(ctx)
+	s.Agents.AccessWindowsEnforce = rt.AgentWindowsEnforced(ctx)
 	s.Logging.Level = rt.LogLevel(ctx)
 	s.Install.PublicScript, e = store.GetOr(ctx, st, SettingInstallPublicScript, false)
 	errs(e)
@@ -411,6 +417,9 @@ type panelSettingsPatch struct {
 	Clients *struct {
 		SysinfoPresets *bool `json:"sysinfo_presets"`
 	} `json:"clients"`
+	Agents *struct {
+		AccessWindowsEnforce *bool `json:"access_windows_enforce"`
+	} `json:"agents"`
 	Logging *struct {
 		Level *string `json:"level"`
 	} `json:"logging"`
@@ -626,6 +635,9 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 	}
 	if p := in.Clients; p != nil && p.SysinfoPresets != nil {
 		set[runtimecfg.KeySysinfoPresets] = *p.SysinfoPresets
+	}
+	if p := in.Agents; p != nil && p.AccessWindowsEnforce != nil {
+		set[runtimecfg.KeyAgentWindowsEnforce] = *p.AccessWindowsEnforce
 	}
 	if p := in.Logging; p != nil && p.Level != nil {
 		l := strings.ToLower(strings.TrimSpace(*p.Level))

@@ -64,6 +64,8 @@ type deviceAccessDTO struct {
 	LastSeenAt        *time.Time             `json:"last_seen_at"`
 	LastSeenIP        *string                `json:"last_seen_ip"`
 	SysinfoAt         *time.Time             `json:"sysinfo_at"`
+	WindowRequired    bool                   `json:"window_required"`
+	WindowUntil       *time.Time             `json:"window_until"`
 	Cause             string                 `json:"cause"`
 	Rule              *string                `json:"rule"`
 	Role              *string                `json:"role"`
@@ -138,6 +140,15 @@ func (a *resources) handleMyAccess(w http.ResponseWriter, r *http.Request) {
 		a.fail500(w, r, "my access", err)
 		return
 	}
+	// Access windows: with window mode on, the device also needs an open window.
+	win := authz.WindowRequired(ctx, authz.StoreWindows{Approvals: a.d.Store.Approvals, Enforce: a.d.rt().AgentWindowsEnforced}, user)
+	var open map[string]time.Time
+	if win {
+		if open, err = a.d.Store.Approvals.OpenWindows(ctx, user.ID); err != nil {
+			a.fail500(w, r, "my access", err)
+			return
+		}
+	}
 	now := a.d.Store.Now()
 	out := make([]deviceAccessDTO, 0, len(ok))
 	for _, x := range ok {
@@ -148,6 +159,10 @@ func (a *resources) handleMyAccess(w http.ResponseWriter, r *http.Request) {
 			OnlineSince: dd.OnlineSince, NotRegistered: dd.NotRegistered, LastSeenAt: dd.LastSeenAt,
 			LastSeenIP: dd.LastSeenIP, SysinfoAt: dd.SysinfoAt, Cause: x.dec.Cause, Capabilities: newControlCapabilities(x.role),
 			Tags: []string{}, Books: []bookRefDTO{}}
+		o.WindowRequired = win
+		if end, found := open[x.d.RustdeskID]; found {
+			o.WindowUntil = &end
+		}
 		if x.dec.Rule != "" {
 			o.Rule = &x.dec.Rule
 		}

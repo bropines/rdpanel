@@ -19,6 +19,20 @@ var updateGolden = flag.Bool("update-golden", false, "rewrite testdata/human_dec
 // fixture tokens and anonymous) × device × connection type, one line each.
 func humanDecisions(t *testing.T, f *fixture, phase string) []string {
 	t.Helper()
+	// Without access windows, and with them enforced: people get the same.
+	f.svc.Windows = nil
+	plain := humanDecisionsOnce(t, f, phase)
+	f.svc.Windows = StoreWindows{Approvals: f.st.Approvals, Enforce: func(context.Context) bool { return true }}
+	defer func() { f.svc.Windows = nil }()
+	enforced := humanDecisionsOnce(t, f, phase)
+	if strings.Join(plain, "|") != strings.Join(enforced, "|") {
+		t.Fatalf("%s: access windows changed a decision for people", phase)
+	}
+	return plain
+}
+
+func humanDecisionsOnce(t *testing.T, f *fixture, phase string) []string {
+	t.Helper()
 	tokens := make([]string, 0, len(f.tokens)+1)
 	for name := range f.tokens {
 		tokens = append(tokens, name)

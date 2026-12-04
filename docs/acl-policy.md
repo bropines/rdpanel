@@ -256,6 +256,37 @@ that user's rules and roles:
 - Set `RDPANEL_HBBS_AUTHZ_FAIL_CLOSED=true`. Otherwise, while the panel does not answer,
   hbbs lets the agent's connections through without the rules.
 
+### Access windows
+
+Rules say *where* an agent may connect. Access windows also say *when*: a service account in
+window mode connects to a device only while an approval a person gave covers it.
+
+- Turn it on per service account (Users → the account → **Access windows**,
+  `PATCH /users/{id}` with `access_windows`) and for the panel (Settings → General →
+  **Agent access windows**, `agents.access_windows_enforce`). Both are off by default; the
+  panel setting applies at once, without a restart, and turning it off is the quick way back.
+- **In window mode every connection of the agent needs an approval, reading included**:
+  hbbs sees a connection, not what the agent will do with it.
+- A window opens when the agent consumes an approval (`POST /approvals/{id}/consume`) and
+  covers that approval's `targets`, any of them, for `window_seconds`: **15 minutes by
+  default** (60-3600 s, set in `POST /approvals`). For reading without an action to approve,
+  the agent asks for an approval with level `read` for the devices it wants to read.
+- Windows only narrow: the rules and the control role decide first, and a window never
+  allows what they deny.
+- Without an open window, hbbs refuses the connection with exactly
+  `No approved access window for this device` (agents match this text; it does not change).
+  The same check runs after the fact (`/api/audit/conn`), so a connection that skipped hbbs
+  is disconnected at the device's next heartbeat.
+- The agent sees its state in `GET /auth/me` (`user.access_windows`,
+  `access_windows_enforced`) and per device in `GET /auth/me/access` (`window_required`,
+  `window_until`), and should ask for a new window before `window_until`.
+- An admin ends a window early with **Close window** on the approval
+  (`POST /approvals/{id}/close-window`).
+- A window is checked when a connection starts: a session started inside the window keeps
+  running after it ends.
+- People are never affected: only active service accounts with `access_windows` on are
+  checked (a service account is never an admin and never signs in interactively).
+
 ---
 
 ## 4. REST API Reference

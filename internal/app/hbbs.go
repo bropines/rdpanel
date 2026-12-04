@@ -118,7 +118,7 @@ func (a *App) initAuthz() error {
 		return fmt.Errorf("hbbs authz secret: %w", err)
 	}
 	a.keySecrets = append(a.keySecrets, secret)
-	h, err := authz.NewHandlerFrom(&authz.Service{Store: a.Store, JWT: a.JWT}, secret, a.Config.HTTP.RealIPHeader,
+	h, err := authz.NewHandlerFrom(&authz.Service{Store: a.Store, JWT: a.JWT, Windows: a.agentWindows()}, secret, a.Config.HTTP.RealIPHeader,
 		cfg.AuthzAllowFromPrefixes(), a.Registry, a.Log.With("component", "authz"))
 	if err != nil {
 		return err
@@ -156,4 +156,10 @@ func (a *App) initRelays() error {
 	}
 	a.Relays = s
 	return nil
+}
+
+// agentWindows is the agent access-window state for hbbs authorization and
+// the after-the-fact check; the switch is read on every decision.
+func (a *App) agentWindows() authz.Windows {
+	return authz.StoreWindows{Approvals: a.Store.Approvals, Enforce: a.Runtime.AgentWindowsEnforced}
 }

@@ -53,7 +53,10 @@ type User struct {
 	IsLDAP bool
 	// IsService marks a service account (an agent): no password, no
 	// interactive sign-in, never an admin. Set at creation only.
-	IsService         bool
+	IsService bool
+	// AccessWindows (service accounts only): connections need an open
+	// access window (docs/acl-policy.md#access-windows).
+	AccessWindows     bool
 	LDAPDN            string
 	PasswordChangedAt *time.Time
 	LastLoginAt       *time.Time
@@ -90,7 +93,7 @@ type Users struct {
 
 const userColumns = `id, username, email, display_name, avatar_url, note, password_hash, password_algo,
 	role, status, user_group_id, totp_required, password_changed_at, last_login_at, created_at, updated_at,
-	email_verified_at, email_2fa_enabled, locale, is_ldap, coalesce(ldap_dn, ''), is_service`
+	email_verified_at, email_2fa_enabled, locale, is_ldap, coalesce(ldap_dn, ''), is_service, access_windows`
 
 func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	var (
@@ -99,13 +102,13 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 		groupID, pwAt, lastAt     sql.NullInt64
 		verifiedAt                sql.NullInt64
 		totp, email2FA, isLDAP    int
-		isService                 int
+		isService, accessWindows  int
 		ldapDN                    string
 		createdAt, updatedAt      int64
 	)
 	err := row.Scan(&u.ID, &u.Username, &email, &u.DisplayName, &u.AvatarURL, &u.Note, &hash, &algo,
 		&u.Role, &u.Status, &groupID, &totp, &pwAt, &lastAt, &createdAt, &updatedAt,
-		&verifiedAt, &email2FA, &locale, &isLDAP, &ldapDN, &isService)
+		&verifiedAt, &email2FA, &locale, &isLDAP, &ldapDN, &isService, &accessWindows)
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -113,6 +116,7 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	u.EmailVerifiedAt, u.Email2FAEnabled, u.Locale = ptrMs(verifiedAt), email2FA == 1, locale.String
 	u.IsLDAP = isLDAP == 1
 	u.IsService = isService == 1
+	u.AccessWindows = accessWindows == 1
 	u.LDAPDN = ldapDN
 	u.UserGroupID = ptrID(groupID)
 	u.TOTPRequired = totp == 1
@@ -245,6 +249,20 @@ func (r *Users) Update(ctx context.Context, u *User) error {
 		boolInt(u.IsLDAP), nullStr(u.LDAPDN),
 		nullStr(u.Email), nullStr(u.Email),
 		toMs(u.UpdatedAt), u.ID, u.Role, boolInt(u.IsLDAP))))
+}
+
+// SetAccessWindows turns access-window mode on or off for the service
+// account id. ErrServiceAccount: id is not a service account; ErrNotFound:
+// no such user.
+func (r *Users) SetAccessWindows(ctx context.Context, id int64, on bool) error {
+	err := expectOne(r.q.ExecContext(ctx, `UPDATE users SET access_windows = ?, updated_at = ? WHERE id = ? AND is_service = 1`,
+		boolInt(on), toMs(r.now()), id))
+	if errors.Is(err, ErrNotFound) {
+		if _, gerr := r.GetByID(ctx, id); gerr == nil {
+			return ErrServiceAccount
+		}
+	}
+	return err
 }
 
 // UpdateProfile writes only the fields a user edits on their own profile

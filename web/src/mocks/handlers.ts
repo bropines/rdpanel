@@ -1065,6 +1065,8 @@ export const handlers = [
     if (x.is_last_admin && ((b.role && b.role !== "admin") || (b.status && b.status !== "active")))
       return err(409, "last_admin", "cannot demote or disable the last admin");
     if (b.username && db.users.some((y) => y.id !== x.id && y.username.toLowerCase() === b.username!.toLowerCase())) return err(409, "conflict", "username taken");
+    if (b.access_windows !== undefined && !x.is_service)
+      return err(400, "validation_failed", "invalid user", { access_windows: "only service accounts have access windows" });
     Object.assign(x, b);
     if (b.user_group_id !== undefined) {
       const g = db.userGroups.find((y) => y.id === b.user_group_id);
@@ -1628,6 +1630,17 @@ export const handlers = [
     audit(u, `approval.${b.decision}`, "approval", a.id);
     return ok(next);
   }),
+  http.post(`${B}/approvals/:id/close-window`, ({ params }) => {
+    const u = requireAdmin();
+    if (u instanceof Response) return u;
+    const i = approvals.findIndex((x) => x.id === params.id);
+    if (i < 0) return err(404, "not_found", "not found");
+    const a = approvals[i]!;
+    if (!a.window_until || Date.parse(a.window_until) <= Date.now()) return err(409, "approval_window_closed", "the approval has no open access window");
+    approvals[i] = { ...a, window_until: nowIso() };
+    audit(u, "approval.window_close", "approval", a.id);
+    return ok(approvals[i]);
+  }),
   http.get(`${B}/audit/agents`, ({ request }) => {
     const u = requireAdmin();
     if (u instanceof Response) return u;
@@ -1828,6 +1841,7 @@ export const handlers = [
     if (b.client_downloads) Object.assign(s.client_downloads, b.client_downloads);
     if (b.monitoring) Object.assign(s.monitoring, b.monitoring);
     if (b.clients) Object.assign(s.clients, b.clients);
+    if (b.agents) Object.assign(s.agents, b.agents);
     if (b.logging) Object.assign(s.logging, b.logging);
     if (b.webhook) {
       if (b.webhook.url !== undefined) s.webhook.url = b.webhook.url;

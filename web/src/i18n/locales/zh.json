@@ -454,7 +454,9 @@
     "serviceSecurityHint": "服务账户：无密码、无 2FA、无法登录。在下方签发 API 令牌并交给代理。",
     "issueToken": "签发令牌",
     "issueTokenTitle": "{{name}} 的 API 令牌",
-    "serviceBadge": "服务"
+    "serviceBadge": "服务",
+    "accessWindows": "访问窗口",
+    "accessWindowsHint": "仅在审批窗口期内连接已批准请求中的设备。需在“设置 → 代理访问窗口”开启时生效。"
   },
   "groups": {
     "description": "用户组决定 RustDesk 客户端中成员之间的可见范围。设备组用于组织设备。",
@@ -1151,7 +1153,9 @@
       "telegramTokenInvalid": "不是机器人令牌（123456:ABC…）",
       "telegramTest": "发送测试",
       "telegramTestSent": "测试消息已发送",
-      "telegramSaveFirst": "请先保存设置"
+      "telegramSaveFirst": "请先保存设置",
+      "accessWindows": "代理访问窗口",
+      "accessWindowsHint": "启用访问窗口的服务账号只能在已使用的审批所打开的窗口内连接设备（默认 15 分钟）。每次连接都需要窗口，读取也不例外。立即生效。"
     }
   },
   "security": {
@@ -2185,6 +2189,9 @@
     "deny": "拒绝",
     "approvedToast": "已批准，代理可执行一次。",
     "deniedToast": "已拒绝",
-    "pendingCount_other": "{{count}} 个审批待处理"
+    "pendingCount_other": "{{count}} 个审批待处理",
+    "windowOpen": "窗口开放，结束于",
+    "closeWindow": "关闭窗口",
+    "windowClosedToast": "窗口已关闭，代理无法发起新连接。"
   }
 }

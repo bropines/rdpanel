@@ -52,6 +52,10 @@ type Approval struct {
 	ExpiresAt       time.Time
 	DecidedAt       *time.Time
 	ConsumedAt      *time.Time
+	// WindowSeconds is the length of the access window consuming opens;
+	// WindowUntil is its end (nil until consumed).
+	WindowSeconds int
+	WindowUntil   *time.Time
 }
 
 // Effective returns the state at now: pending and approved requests past
@@ -64,6 +68,13 @@ func (a *Approval) Effective(now time.Time) ApprovalStatus {
 }
 
 // Approvals is the approvals repository.
+// Access window lengths (approvals.window_seconds).
+const (
+	DefaultWindowSeconds = 900
+	MinWindowSeconds     = 60
+	MaxWindowSeconds     = 3600
+)
+
 type Approvals struct {
 	q   db.Querier
 	now func() time.Time
@@ -71,7 +82,7 @@ type Approvals struct {
 
 const approvalSelect = `SELECT id, requester_user_id, requester_name, api_token_id, actor, summary, level, targets,
 	targets_sha256, args_sha256, why, status, decided_by_user_id, decided_by_name, decision_reason,
-	created_at, expires_at, decided_at, consumed_at FROM approvals`
+	created_at, expires_at, decided_at, consumed_at, window_seconds, window_until FROM approvals`
 
 func scanApproval(row interface{ Scan(...any) error }) (*Approval, error) {
 	var (
@@ -80,16 +91,18 @@ func scanApproval(row interface{ Scan(...any) error }) (*Approval, error) {
 		targets, why, status        string
 		createdAt, expiresAt        int64
 		decidedAt, consumedAt       sql.NullInt64
+		windowUntil                 sql.NullInt64
 	)
 	if err := row.Scan(&a.ID, &requester, &a.RequesterName, &token, &a.Actor, &a.Summary, &a.Level, &targets, &a.TargetsSHA256,
 		&a.ArgsSHA256, &why, &status, &decidedBy, &a.DecidedByName, &a.Reason, &createdAt, &expiresAt, &decidedAt,
-		&consumedAt); err != nil {
+		&consumedAt, &a.WindowSeconds, &windowUntil); err != nil {
 		return nil, mapErr(err)
 	}
 	a.RequesterUserID, a.APITokenID, a.DecidedByUserID = ptrID(requester), ptrID(token), ptrID(decidedBy)
 	a.Status = ApprovalStatus(status)
 	a.CreatedAt, a.ExpiresAt = fromMs(createdAt), fromMs(expiresAt)
 	a.DecidedAt, a.ConsumedAt = ptrMs(decidedAt), ptrMs(consumedAt)
+	a.WindowUntil = ptrMs(windowUntil)
 	if json.Unmarshal([]byte(targets), &a.Targets) != nil || a.Targets == nil {
 		a.Targets = []string{}
 	}
@@ -106,6 +119,9 @@ func (r *Approvals) Create(ctx context.Context, a *Approval) error {
 		a.CreatedAt = r.now()
 	}
 	a.Status = ApprovalPending
+	if a.WindowSeconds == 0 {
+		a.WindowSeconds = DefaultWindowSeconds
+	}
 	if a.Targets == nil {
 		a.Targets = []string{}
 	}
@@ -115,10 +131,10 @@ func (r *Approvals) Create(ctx context.Context, a *Approval) error {
 	targets, _ := json.Marshal(a.Targets)
 	why, _ := json.Marshal(a.Why)
 	_, err := r.q.ExecContext(ctx, `INSERT INTO approvals (id, requester_user_id, requester_name, api_token_id, actor, summary,
-		level, targets, targets_sha256, args_sha256, why, status, created_at, expires_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		level, targets, targets_sha256, args_sha256, why, status, created_at, expires_at, window_seconds)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		a.ID, nullID(a.RequesterUserID), a.RequesterName, nullID(a.APITokenID), a.Actor, a.Summary, a.Level, string(targets),
-		a.TargetsSHA256, a.ArgsSHA256, string(why), string(a.Status), toMs(a.CreatedAt), toMs(a.ExpiresAt))
+		a.TargetsSHA256, a.ArgsSHA256, string(why), string(a.Status), toMs(a.CreatedAt), toMs(a.ExpiresAt), a.WindowSeconds)
 	return mapErr(err)
 }
 
@@ -201,10 +217,65 @@ func (r *Approvals) Decide(ctx context.Context, id string, approve bool, decider
 // another requester, a hash mismatch); ErrNotFound: no such request.
 func (r *Approvals) Consume(ctx context.Context, id string, requesterID int64, argsSHA256, targetsSHA256 string) error {
 	now := toMs(r.now())
-	res, err := r.q.ExecContext(ctx, `UPDATE approvals SET status = 'consumed', consumed_at = ?
+	res, err := r.q.ExecContext(ctx, `UPDATE approvals SET status = 'consumed', consumed_at = ?,
+		window_until = CAST(? AS BIGINT) + window_seconds * 1000
 		WHERE id = ? AND status = 'approved' AND expires_at > ? AND requester_user_id = ?
-		AND args_sha256 = ? AND targets_sha256 = ?`, now, id, now, requesterID, argsSHA256, targetsSHA256)
+		AND args_sha256 = ? AND targets_sha256 = ?`, now, now, id, now, requesterID, argsSHA256, targetsSHA256)
 	return r.affected(ctx, res, err, id)
+}
+
+// CloseWindow ends the open access window of request id now.
+// ErrConflict: no open window; ErrNotFound: no such request.
+func (r *Approvals) CloseWindow(ctx context.Context, id string) error {
+	now := toMs(r.now())
+	res, err := r.q.ExecContext(ctx, `UPDATE approvals SET window_until = ?
+		WHERE id = ? AND status = 'consumed' AND window_until > ?`, now, id, now)
+	return r.affected(ctx, res, err, id)
+}
+
+// OpenWindows returns, for every device an open access window of userID
+// covers, the latest end among those windows.
+func (r *Approvals) OpenWindows(ctx context.Context, userID int64) (map[string]time.Time, error) {
+	rows, err := r.q.QueryContext(ctx, `SELECT targets, window_until FROM approvals
+		WHERE requester_user_id = ? AND window_until > ? AND status = 'consumed'`, userID, toMs(r.now()))
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	defer rows.Close()
+	out := map[string]time.Time{}
+	for rows.Next() {
+		var (
+			targets string
+			until   int64
+		)
+		if err := rows.Scan(&targets, &until); err != nil {
+			return nil, mapErr(err)
+		}
+		var ids []string
+		if json.Unmarshal([]byte(targets), &ids) != nil {
+			continue
+		}
+		end := fromMs(until)
+		for _, id := range ids {
+			if cur, ok := out[id]; !ok || end.After(cur) {
+				out[id] = end
+			}
+		}
+	}
+	return out, mapErr(rows.Err())
+}
+
+// WindowUntil is the end of the latest open access window of userID that
+// covers device rustdeskID, or nil.
+func (r *Approvals) WindowUntil(ctx context.Context, userID int64, rustdeskID string) (*time.Time, error) {
+	m, err := r.OpenWindows(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if end, ok := m[rustdeskID]; ok {
+		return &end, nil
+	}
+	return nil, nil
 }
 
 func (r *Approvals) affected(ctx context.Context, res sql.Result, err error, id string) error {

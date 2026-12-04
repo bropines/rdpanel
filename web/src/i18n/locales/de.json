@@ -467,7 +467,9 @@
     "serviceSecurityHint": "Dienstkonto: kein Passwort, keine 2FA, keine Anmeldung. Stellen Sie unten ein API-Token aus und geben Sie es dem Agenten.",
     "issueToken": "Token ausstellen",
     "issueTokenTitle": "API-Token für {{name}}",
-    "serviceBadge": "Dienst"
+    "serviceBadge": "Dienst",
+    "accessWindows": "Zugriffsfenster",
+    "accessWindowsHint": "Nur mit Geräten einer freigegebenen Anfrage verbinden, für die Dauer ihres Fensters. Wirkt, solange Einstellungen → Zugriffsfenster für Agenten an ist."
   },
   "groups": {
     "description": "Benutzergruppen bestimmen, wer wen in RustDesk-Clients sieht; Gerätegruppen ordnen Geräte.",
@@ -1178,7 +1180,9 @@
       "telegramTokenInvalid": "Kein Bot-Token (123456:ABC…)",
       "telegramTest": "Test senden",
       "telegramTestSent": "Testnachricht gesendet",
-      "telegramSaveFirst": "Speichern Sie zuerst die Einstellungen"
+      "telegramSaveFirst": "Speichern Sie zuerst die Einstellungen",
+      "accessWindows": "Zugriffsfenster für Agenten",
+      "accessWindowsHint": "Dienstkonten mit Zugriffsfenstern verbinden sich nur innerhalb eines Fensters, das eine verwendete Freigabe geöffnet hat (standardmäßig 15 Minuten). Jede Verbindung braucht eines, auch Lesezugriffe. Gilt sofort."
     }
   },
   "security": {
@@ -2224,6 +2228,9 @@
     "approvedToast": "Freigegeben. Der Agent kann es einmal ausführen.",
     "deniedToast": "Abgelehnt",
     "pendingCount_one": "{{count}} Freigabe offen",
-    "pendingCount_other": "{{count}} Freigaben offen"
+    "pendingCount_other": "{{count}} Freigaben offen",
+    "windowOpen": "Fenster offen, endet",
+    "closeWindow": "Fenster schließen",
+    "windowClosedToast": "Fenster geschlossen. Der Agent kann keine neuen Verbindungen starten."
   }
 }

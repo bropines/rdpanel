@@ -423,6 +423,18 @@ describe("approvals", () => {
     expect(all[0]).toHaveTextContent("Approved by admin: ticket 42");
   });
 
+  it("closes an open access window early", async () => {
+    const user = userEvent.setup();
+    renderApp("/approvals");
+    // The pending queue may be empty after the previous test: switch to All first.
+    await user.click(await screen.findByRole("tab", { name: "All" }, { timeout: 5000 }));
+    const card = (await screen.findAllByTestId("approval")).find((c) => c.textContent?.includes("read window on 2 devices"))!;
+    expect(card).toHaveTextContent("Window open, ends");
+    await user.click(within(card).getByRole("button", { name: "Close window" }));
+    await waitFor(() => expect(within(card).queryByRole("button", { name: "Close window" })).not.toBeInTheDocument());
+    expect(card).not.toHaveTextContent("Window open, ends");
+  });
+
   it("lists the agent journal on the audit page", async () => {
     renderApp("/audit?tab=agents");
     expect(await screen.findByText("blocked by policy: rm", undefined, { timeout: 5000 })).toBeInTheDocument();

@@ -30,6 +30,9 @@ const (
 	KeyMetricsPerDevice      = "metrics.per_device"
 	KeySysinfoPresets        = "clients.sysinfo_presets"
 	KeyLogLevel              = "log.level"
+	// KeyAgentWindowsEnforce turns agent access windows on for the service
+	// accounts that have access_windows set (default off, no env).
+	KeyAgentWindowsEnforce = "agents.access_windows_enforce"
 )
 
 // Webhook is the stored webhook setting. SecretEnc is sealed with
@@ -130,6 +133,11 @@ func (r *Runtime) ClientDownloads(ctx context.Context) (enabled bool, version st
 		def = ""
 	}
 	return get(ctx, r, KeyClientDownloads, c.Enabled, nil), get(ctx, r, KeyClientDownloadVersion, def, ValidClientVersion)
+}
+
+// AgentWindowsEnforced reports whether agent access windows apply.
+func (r *Runtime) AgentWindowsEnforced(ctx context.Context) bool {
+	return get(ctx, r, KeyAgentWindowsEnforce, false, nil)
 }
 
 // MetricsPerDevice reports whether /metrics exports one series per device.

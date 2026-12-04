@@ -135,6 +135,7 @@ func (a *App) Handler() http.Handler {
 			TOTP: clientTOTP{a.TOTP}, Email: a.Mail, LDAP: a.LDAP, Telemetry: a.Telemetry,
 			WebSessions: a.WebSessions,
 			Strategies:  a.ClientOptions,
+			Windows:     a.agentWindows(),
 		})
 	})
 

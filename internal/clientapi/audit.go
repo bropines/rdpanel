@@ -239,6 +239,9 @@ func (h *handler) checkConnACL(ctx context.Context, tx *store.Store, targetID, c
 		return
 	}
 	d, err := authz.Decide(ctx, tx.ConnectionACLs, user, target, authz.AuditConnType(connType))
+	if err == nil {
+		d, err = authz.ApplyWindow(ctx, h.Windows, user, target.RustdeskID, d)
+	}
 	if err != nil {
 		fail(err)
 		return

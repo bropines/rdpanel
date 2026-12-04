@@ -34,6 +34,7 @@ type UserDTO struct {
 	Email2FAEnabled bool       `json:"email_2fa_enabled"`
 	IsLDAP          bool       `json:"is_ldap"`
 	IsService       bool       `json:"is_service"`
+	AccessWindows   bool       `json:"access_windows"`
 	LastLoginAt     *time.Time `json:"last_login_at"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
@@ -44,7 +45,7 @@ func NewUserDTO(u *store.User, totpEnabled bool) UserDTO {
 	d := UserDTO{ID: u.ID, Username: u.Username, DisplayName: u.DisplayName, AvatarURL: u.AvatarURL,
 		Note: u.Note, Role: u.Role, Status: string(u.Status), UserGroupID: u.UserGroupID,
 		HasPassword: u.HasPassword(), TOTPEnabled: totpEnabled, TOTPRequired: u.TOTPRequired,
-		EmailVerified: u.EmailVerified(), Email2FAEnabled: u.Email2FAEnabled, IsLDAP: u.IsLDAP, IsService: u.IsService,
+		EmailVerified: u.EmailVerified(), Email2FAEnabled: u.Email2FAEnabled, IsLDAP: u.IsLDAP, IsService: u.IsService, AccessWindows: u.AccessWindows,
 		LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt, UpdatedAt: u.UpdatedAt}
 	if u.Email != "" {
 		e := u.Email
@@ -63,6 +64,10 @@ type meDTO struct {
 	// APITokenScope is the access of the API token the request used
 	// (omitted for cookie sessions).
 	APITokenScope string `json:"api_token_scope,omitempty"`
+	// AccessWindowsEnforced is the panel setting
+	// agents.access_windows_enforce: with user.access_windows, my
+	// connections need an open access window.
+	AccessWindowsEnforced bool `json:"access_windows_enforced"`
 }
 
 // sessionDTO is components.schemas.Session.

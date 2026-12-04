@@ -16,9 +16,10 @@ import (
 
 // Errors of the last-admin / self protections (409).
 var (
-	errLastAdmin = errors.New("last active admin")
-	errSelf      = errors.New("cannot delete yourself")
-	errNoEmail   = errors.New("user has no e-mail address")
+	errLastAdmin  = errors.New("last active admin")
+	errSelf       = errors.New("cannot delete yourself")
+	errNoEmail    = errors.New("user has no e-mail address")
+	errNotService = errors.New("not a service account")
 )
 
 // userListItemDTO is components.schemas.UserListItem.
@@ -102,6 +103,9 @@ type userInput struct {
 	// password, no sign-in, never an admin; it acts through API tokens an
 	// admin issues for it (POST /users/{id}/api-tokens).
 	IsService *bool `json:"is_service"`
+	// AccessWindows (update only, service accounts) turns agent access
+	// windows on or off (docs/acl-policy.md#access-windows).
+	AccessWindows *bool `json:"access_windows"`
 }
 
 func validPassword(pw string) bool {
@@ -146,6 +150,9 @@ func (a *resources) validateUser(ctx context.Context, in *userInput, create bool
 	}
 	if in.IsService != nil && !create {
 		f["is_service"] = "can only be set when the user is created"
+	}
+	if in.AccessWindows != nil && create {
+		f["access_windows"] = "can only be set on an existing service account"
 	}
 	if in.IsService != nil && *in.IsService {
 		if in.Role != nil && *in.Role == string(store.RoleAdmin) {
@@ -375,6 +382,15 @@ func (a *resources) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 				ch.val("email_verified", fresh.EmailVerified(), *in.EmailVerified)
 			}
 		}
+		if in.AccessWindows != nil {
+			if !old.IsService {
+				return errNotService
+			}
+			if err := tx.Users.SetAccessWindows(ctx, u.ID, *in.AccessWindows); err != nil {
+				return err
+			}
+			ch.val("access_windows", old.AccessWindows, *in.AccessWindows)
+		}
 		ch.val("username", old.Username, u.Username)
 		ch.val("email", old.Email, u.Email)
 		ch.val("display_name", old.DisplayName, u.DisplayName)
@@ -398,6 +414,9 @@ func (a *resources) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	case errors.Is(err, errNoEmail):
 		validationFailed(w, "invalid user", map[string]string{"email_verified": "the user has no e-mail address"})
+		return
+	case errors.Is(err, errNotService):
+		validationFailed(w, "invalid user", map[string]string{"access_windows": "only service accounts have access windows"})
 		return
 	case errors.Is(err, store.ErrConflict):
 		conflict(w, "conflict", "a user with this username already exists")

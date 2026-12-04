@@ -231,13 +231,24 @@ type Service struct {
 	// JWT verifies controller tokens (the panel's client token key, shared
 	// with hbbs).
 	JWT *auth.ClientJWT
+	// Windows narrows service accounts in access-window mode (nil: off).
+	Windows Windows
 }
 
 // Authorize decides req. Devices the panel does not know are not restricted.
 func (s *Service) Authorize(ctx context.Context, req Request) (Decision, error) {
 	d, err := s.Store.Devices.GetByRustdeskID(ctx, req.TargetID)
 	if errors.Is(err, store.ErrNotFound) {
-		return Decision{Allow: true, Cause: CauseUnknownDevice}, nil
+		// Not restricted, except for an agent in access-window mode, whose
+		// windows name devices by RustDesk id.
+		if s.Windows == nil || req.Token == "" {
+			return Decision{Allow: true, Cause: CauseUnknownDevice}, nil
+		}
+		user, err := s.Controller(ctx, req.Token)
+		if err != nil {
+			return Decision{}, err
+		}
+		return ApplyWindow(ctx, s.Windows, user, req.TargetID, Decision{Allow: true, Cause: CauseUnknownDevice})
 	}
 	if err != nil {
 		return Decision{}, fmt.Errorf("target device: %w", err)
@@ -246,7 +257,11 @@ func (s *Service) Authorize(ctx context.Context, req Request) (Decision, error) 
 	if err != nil {
 		return Decision{}, err
 	}
-	return Decide(ctx, s.Store.ConnectionACLs, user, d, req.ConnType)
+	dec, err := Decide(ctx, s.Store.ConnectionACLs, user, d, req.ConnType)
+	if err != nil {
+		return Decision{}, err
+	}
+	return ApplyWindow(ctx, s.Windows, user, d.RustdeskID, dec)
 }
 
 // Controller resolves a controller's client token to its user. It is nil
