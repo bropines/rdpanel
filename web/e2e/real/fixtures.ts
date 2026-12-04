@@ -44,7 +44,7 @@ export async function login(page: Page, username = ADMIN.username, password = AD
   await page.goto("/login");
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
 export async function loginAdmin(page: Page) {

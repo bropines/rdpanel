@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { expect, test, type Page } from "@playwright/test";
 
-/** Writes docs/screenshots/<name>.jpg (1440×900, JPEG keeps each file well under 300 KB). */
+/** Writes docs/screenshots/<name>.jpg (light) and <name>-dark.jpg (1440×900, JPEG keeps each file well under 300 KB). */
 const OUT = fileURLToPath(new URL("../../docs/screenshots/", import.meta.url));
 
 type Theme = "light" | "dark";
@@ -12,6 +12,7 @@ async function prepare(page: Page, opts: { theme?: Theme; lang?: string; loggedO
     ([theme, lang, loggedOut]) => {
       localStorage.setItem("rdpanel-theme", theme);
       localStorage.setItem("rdpanel-lang", lang);
+      for (let id = 1; id <= 50; id++) localStorage.setItem(`rdpanel-onboarding-seen:${id}`, "1");
       if (loggedOut) localStorage.setItem("rdpanel-mock-user", "");
       else if (localStorage.getItem("rdpanel-mock-user") === "") localStorage.removeItem("rdpanel-mock-user");
     },
@@ -27,8 +28,8 @@ async function settle(page: Page) {
   await page.waitForTimeout(400);
 }
 
-async function shot(page: Page, name: string) {
-  await page.screenshot({ path: `${OUT}${name}.jpg`, type: "jpeg", quality: 82 });
+async function shot(page: Page, name: string, theme: Theme = "light") {
+  await page.screenshot({ path: `${OUT}${name}${theme === "dark" ? "-dark" : ""}.jpg`, type: "jpeg", quality: 82 });
 }
 
 const pages: { name: string; path: string; ready?: (p: Page) => Promise<void> }[] = [
@@ -56,7 +57,7 @@ const pages: { name: string; path: string; ready?: (p: Page) => Promise<void> }[
 test("login", async ({ page }) => {
   await prepare(page, { loggedOut: true });
   await page.goto("/login");
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await settle(page);
   await shot(page, "login");
 });
@@ -67,7 +68,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/");
     await expect(page.getByText("Online now")).toBeVisible();
     await settle(page);
-    await shot(page, `dashboard-${theme}`);
+    await shot(page, "dashboard", theme);
   });
 
   test(`devices ${theme}`, async ({ page }) => {
@@ -75,7 +76,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/devices");
     await expect(page.getByRole("table")).toBeVisible();
     await settle(page);
-    await shot(page, `devices-${theme}`);
+    await shot(page, "devices", theme);
   });
 }
 
@@ -105,12 +106,14 @@ test("dashboard mobile", async ({ page }) => {
 });
 
 for (const p of pages) {
-  test(p.name, async ({ page }) => {
-    await prepare(page);
-    await page.goto(p.path);
-    await page.waitForLoadState("networkidle");
-    await p.ready?.(page);
-    await settle(page);
-    await shot(page, p.name);
-  });
+  for (const theme of ["light", "dark"] as const) {
+    test(`${p.name} ${theme}`, async ({ page }) => {
+      await prepare(page, { theme });
+      await page.goto(p.path);
+      await page.waitForLoadState("networkidle");
+      await p.ready?.(page);
+      await settle(page);
+      await shot(page, p.name, theme);
+    });
+  }
 }

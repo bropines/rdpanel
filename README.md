@@ -19,7 +19,7 @@ A Go backend + React UI for [RustDesk](https://rustdesk.com), and a drop-in repl
 - official RustDesk clients (1.3–1.5) keep working against the same API URL;
 - users, tokens, devices and address books migrate with one command, without re-login.
 
-![Dashboard](docs/screenshots/dashboard-light.jpg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.jpg"><img alt="Dashboard" src="docs/screenshots/dashboard.jpg"></picture>
 
 ## Contents
 
@@ -79,29 +79,28 @@ A Go backend + React UI for [RustDesk](https://rustdesk.com), and a drop-in repl
 
 | | |
 |---|---|
-| ![Devices](docs/screenshots/devices-light.jpg) | ![Devices, dark](docs/screenshots/devices-dark.jpg) |
-| Devices with live presence | Dark theme |
-| ![Device details](docs/screenshots/device-drawer.jpg) | ![Address books](docs/screenshots/address-books.jpg) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/devices-dark.jpg"><img alt="Devices" src="docs/screenshots/devices.jpg"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/devices-ru-dark.jpg"><img alt="Russian UI" src="docs/screenshots/devices-ru.jpg"></picture> |
+| Devices with live presence | Russian UI |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/device-drawer-dark.jpg"><img alt="Device details" src="docs/screenshots/device-drawer.jpg"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/address-books-dark.jpg"><img alt="Address books" src="docs/screenshots/address-books.jpg"></picture> |
 | Device details | Address books with sharing and tags |
-| ![Users](docs/screenshots/users.jpg) | ![Groups](docs/screenshots/groups.jpg) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/users-dark.jpg"><img alt="Users" src="docs/screenshots/users.jpg"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/groups-dark.jpg"><img alt="Groups" src="docs/screenshots/groups.jpg"></picture> |
 | Users | Groups |
-| ![Audit](docs/screenshots/audit.jpg) | ![Logins](docs/screenshots/audit-logins.jpg) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/audit-dark.jpg"><img alt="Audit" src="docs/screenshots/audit.jpg"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/audit-logins-dark.jpg"><img alt="Logins" src="docs/screenshots/audit-logins.jpg"></picture> |
 | Connection audit | Login audit |
-| ![Server](docs/screenshots/server.jpg) | ![Server settings](docs/screenshots/settings.jpg) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/server-dark.jpg"><img alt="Server" src="docs/screenshots/server.jpg"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark.jpg"><img alt="Server settings" src="docs/screenshots/settings.jpg"></picture> |
 | hbbs/hbbr status and control | Panel settings |
-| ![Identity providers](docs/screenshots/identity-providers.jpg) | ![Profile](docs/screenshots/profile.jpg) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/identity-providers-dark.jpg"><img alt="Identity providers" src="docs/screenshots/identity-providers.jpg"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/profile-dark.jpg"><img alt="Profile" src="docs/screenshots/profile.jpg"></picture> |
 | OIDC identity providers | Profile, 2FA |
-| ![Login](docs/screenshots/login.jpg) | ![Mobile](docs/screenshots/dashboard-mobile.jpg) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/login-dark.jpg"><img alt="Login" src="docs/screenshots/login.jpg"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-mobile-dark.jpg"><img alt="Mobile" src="docs/screenshots/dashboard-mobile.jpg"></picture> |
 | Sign-in | Mobile layout |
 
 <details>
 <summary>More</summary>
 
-![Server console](docs/screenshots/server-console.jpg)
-![My devices](docs/screenshots/my-devices.jpg)
-![My sessions](docs/screenshots/my-sessions.jpg)
-![User details](docs/screenshots/user-drawer.jpg)
-![Russian UI](docs/screenshots/devices-ru.jpg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/server-console-dark.jpg"><img alt="Server console" src="docs/screenshots/server-console.jpg"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/my-devices-dark.jpg"><img alt="My devices" src="docs/screenshots/my-devices.jpg"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/my-sessions-dark.jpg"><img alt="My sessions" src="docs/screenshots/my-sessions.jpg"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/user-drawer-dark.jpg"><img alt="User details" src="docs/screenshots/user-drawer.jpg"></picture>
 
 </details>
 
@@ -237,7 +236,9 @@ Without `make web` the binary still builds and serves a placeholder page instead
    database, an admin and demo data seeded through the client API (`scripts/seed-demo`).
    Add `HBB_BIN=<dir with hbbs, hbbr>` for live hbbs/hbbr.
 2. `cd web && npm run e2e:real` runs `web/e2e/real` (set `E2E_HBBS=1` with hbbs).
-3. `npm run screenshots:real` refreshes `docs/screenshots/`.
+3. `npm run screenshots:real` refreshes `docs/screenshots/`: every page as `<name>.jpg` (light) and
+   `<name>-dark.jpg`, and the README shows the one matching the reader's GitHub theme. The profile
+   page comes from the mock build (`npm run screenshots -- --grep profile`).
 
 ## Commands
 
