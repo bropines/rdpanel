@@ -289,7 +289,7 @@ func TestSharePermissionMatrix(t *testing.T) {
 	personal, _ := e.st.AddressBooks.EnsurePersonal(e.ctx, f.au.ID)
 	code, m, _ = f.alice.do(http.MethodPost, "/address-books/"+strconv.FormatInt(personal.ID, 10)+"/shares",
 		map[string]any{"grantee_type": "user", "grantee_id": f.bu.ID, "permission": "read"})
-	wantErr(t, "share personal", code, 409, m, "personal_book")
+	wantErr(t, "share personal without step-up", code, 401, m, "reauth_required")
 
 	// Delete the group share: carol loses access.
 	_, m, _ = f.alice.do(http.MethodGet, f.book+"/shares", nil)
@@ -304,6 +304,116 @@ func TestSharePermissionMatrix(t *testing.T) {
 	// Admin has full control of every book.
 	code, _, _ = f.admin.do(http.MethodDelete, f.book, nil)
 	want(t, "admin delete", code, 204, nil)
+}
+
+// TestSharePersonalBook: the owner shares a personal book read-only, the whole
+// book or the entries with one tag, after confirming; readers see only that.
+func TestSharePersonalBook(t *testing.T) {
+	f := newShareFixture(t)
+	e := f.e
+	personal, err := e.st.AddressBooks.EnsurePersonal(e.ctx, f.au.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pb := "/address-books/" + strconv.FormatInt(personal.ID, 10)
+	for _, en := range []map[string]any{
+		{"rustdesk_id": "200000001", "alias": "agent-box", "tags": []string{"agent", "lab"}},
+		{"rustdesk_id": "200000002", "alias": "home-pc", "tags": []string{"home"}},
+		{"rustdesk_id": "200000003", "alias": "untagged"},
+	} {
+		code, m, _ := f.alice.do(http.MethodPost, pb+"/entries", en)
+		want(t, "seed personal entry", code, 201, m)
+	}
+	_, m, _ := f.alice.do(http.MethodGet, pb+"/tags", nil)
+	tagID := map[string]int64{}
+	for _, tg := range b2bItems(m) {
+		tagID[tg["name"].(string)] = b2bNum(tg["id"])
+	}
+	share := func(c *client, body map[string]any) (int, map[string]any) {
+		code, m, _ := c.do(http.MethodPost, pb+"/shares", body)
+		return code, m
+	}
+	toBob := func(extra map[string]any) map[string]any {
+		b := map[string]any{"grantee_type": "user", "grantee_id": f.bu.ID, "permission": "read", "tag_id": tagID["agent"]}
+		for k, v := range extra {
+			b[k] = v
+		}
+		return b
+	}
+
+	code, m := share(f.alice, toBob(nil))
+	wantErr(t, "no step-up", code, 401, m, "reauth_required")
+	code, m = share(f.alice, toBob(map[string]any{"password": "wrong"}))
+	wantErr(t, "wrong password", code, 401, m, "reauth_failed")
+	code, m = share(f.alice, toBob(map[string]any{"permission": "read_write", "password": testPassword}))
+	wantErr(t, "read_write", code, 409, m, "personal_book")
+	code, m = share(f.admin, toBob(map[string]any{"password": testPassword}))
+	wantErr(t, "admin shares someone's personal book", code, 409, m, "personal_book")
+	code, m = share(f.alice, toBob(map[string]any{"tag_id": 999999, "password": testPassword}))
+	wantErr(t, "unknown tag", code, 400, m, "validation_failed")
+	code, m, _ = f.alice.do(http.MethodPost, f.book+"/shares", map[string]any{"grantee_type": "user", "grantee_id": f.cu.ID, "permission": "read", "tag_id": 1})
+	wantErr(t, "tag on a shared book", code, 400, m, "validation_failed")
+
+	code, m = share(f.alice, toBob(map[string]any{"password": testPassword}))
+	want(t, "share by tag", code, 201, m)
+	if tg, _ := m["tag"].(map[string]any); tg["name"] != "agent" || m["permission"] != "read" {
+		t.Fatalf("share: %v", m)
+	}
+	bobShare := idOf(m)
+
+	// bob sees the book read-only, only the tagged entry and only that tag.
+	code, m, _ = f.bob.do(http.MethodGet, pb, nil)
+	if code != 200 || m["permission"] != "read" {
+		t.Fatalf("bob book: %d %v", code, m)
+	}
+	_, m, _ = f.bob.do(http.MethodGet, pb+"/entries", nil)
+	items := b2bItems(m)
+	if len(items) != 1 || items[0]["alias"] != "agent-box" || b2bNum(m["total"]) != 1 {
+		t.Fatalf("bob entries: %v", m)
+	}
+	if tags, _ := items[0]["tags"].([]any); len(tags) != 1 || tags[0] != "agent" {
+		t.Fatalf("bob entry tags: %v", items[0]["tags"])
+	}
+	_, m, _ = f.bob.do(http.MethodGet, pb+"/tags", nil)
+	if tags := b2bItems(m); len(tags) != 1 || tags[0]["name"] != "agent" {
+		t.Fatalf("bob tags: %v", m)
+	}
+	code, m, _ = f.bob.do(http.MethodPost, pb+"/entries", map[string]any{"rustdesk_id": "200000009"})
+	wantErr(t, "bob writes", code, 403, m, "forbidden")
+	code, m, _ = f.alice.do(http.MethodPatch, pb+"/shares/"+bobShare, map[string]any{"permission": "full"})
+	wantErr(t, "widen share", code, 409, m, "personal_book")
+
+	// The group gets the whole book; carol sees every entry.
+	code, m = share(f.alice, map[string]any{"grantee_type": "group", "grantee_id": f.groupID, "permission": "read", "code": "", "password": testPassword})
+	want(t, "share whole book", code, 201, m)
+	if m["tag"] != nil {
+		t.Fatalf("whole-book share has a tag: %v", m)
+	}
+	_, m, _ = f.carol.do(http.MethodGet, pb+"/entries", nil)
+	if b2bNum(m["total"]) != 3 {
+		t.Fatalf("carol entries: %v", m)
+	}
+
+	// Audited with how it was confirmed.
+	ev, err := e.st.AdminAudit.List(e.ctx, store.AuditFilter{ActionPrefix: "address_book.share.create", Limit: 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, a := range ev {
+		if a.Details["confirmed_with"] == "password" && a.Details["tag"] == "agent" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("no audit record of the personal share: %+v", ev)
+	}
+
+	// Deleting the tag deletes its share: bob loses the book, never sees all of it.
+	code, _, _ = f.alice.do(http.MethodDelete, pb+"/tags/"+strconv.FormatInt(tagID["agent"], 10), nil)
+	want(t, "delete tag", code, 204, nil)
+	code, _, _ = f.bob.do(http.MethodGet, pb+"/entries", nil)
+	want(t, "bob after tag delete", code, 404, nil)
 }
 
 func TestEntrySecretsWriteOnly(t *testing.T) {

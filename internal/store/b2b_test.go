@@ -109,11 +109,11 @@ func TestBookNameUniquenessAndShares(t *testing.T) {
 	if err := s.UserGroups.Create(ctx, g); err != nil {
 		t.Fatal(err)
 	}
-	sh, err := s.AddressBooks.CreateShare(ctx, a.ID, nil, &g.ID, ABRead)
+	sh, err := s.AddressBooks.CreateShare(ctx, a.ID, nil, &g.ID, ABRead, nil)
 	if err != nil || sh.GranteeName != "g" || sh.Permission != ABRead {
 		t.Fatalf("share: %+v %v", sh, err)
 	}
-	if _, err := s.AddressBooks.CreateShare(ctx, a.ID, nil, &g.ID, ABFull); err == nil {
+	if _, err := s.AddressBooks.CreateShare(ctx, a.ID, nil, &g.ID, ABFull, nil); err == nil {
 		t.Fatal("duplicate share accepted")
 	}
 	// The SQL rule (ListBooks) agrees with Permission for a group member.
@@ -125,5 +125,65 @@ func TestBookNameUniquenessAndShares(t *testing.T) {
 	perm, _ := s.AddressBooks.Permission(ctx, a, m.ID)
 	if err != nil || total != 1 || items[0].Rule != perm || perm != ABRead || items[0].ShareCount != 1 {
 		t.Fatalf("list %+v total %d perm %v err %v", items, total, perm, err)
+	}
+}
+
+// TestSharedPersonalBookScope: a personal book shared by tag appears in
+// ListShared read-only with a scope, and scoped reads return only the
+// entries with that tag (the client API and the web client read this way).
+func TestSharedPersonalBookScope(t *testing.T) {
+	s, _ := newTestStore(t)
+	ctx := context.Background()
+	owner, reader := &User{Username: "owner"}, &User{Username: "reader"}
+	for _, u := range []*User{owner, reader} {
+		if err := s.Users.Create(ctx, u); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pb, err := s.AddressBooks.EnsurePersonal(ctx, owner.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tags := func(v ...string) ABEntryPatch { return ABEntryPatch{Tags: &v} }
+	for id, p := range map[string]ABEntryPatch{"1": tags("agent", "lab"), "2": tags("home"), "3": tags()} {
+		if _, err := s.AddressBooks.UpsertEntry(ctx, pb.ID, id, p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, _, _ := s.AddressBooks.ListShared(ctx, reader.ID, 10, 0); len(got) != 0 {
+		t.Fatalf("not shared yet: %v", got)
+	}
+	all, _ := s.AddressBooks.ListTags(ctx, pb.ID)
+	var agent int64
+	for _, tg := range all {
+		if tg.Name == "agent" {
+			agent = tg.ID
+		}
+	}
+	if _, err := s.AddressBooks.CreateShare(ctx, pb.ID, &reader.ID, nil, ABRead, &agent); err != nil {
+		t.Fatal(err)
+	}
+	got, total, err := s.AddressBooks.ListShared(ctx, reader.ID, 10, 0)
+	if err != nil || total != 1 || len(got) != 1 {
+		t.Fatalf("shared: %v %d %v", got, total, err)
+	}
+	sb := got[0]
+	if sb.Rule != ABRead || sb.Name != "owner (personal)" || sb.Scope == nil || len(sb.Scope.TagIDs) != 1 {
+		t.Fatalf("shared book: %+v scope %+v", sb.AddressBook, sb.Scope)
+	}
+	entries, n, err := s.AddressBooks.ListEntriesScoped(ctx, pb.ID, sb.Scope, 0, 0)
+	if err != nil || n != 1 || len(entries) != 1 || entries[0].RustdeskID != "1" || len(entries[0].Tags) != 1 {
+		t.Fatalf("scoped entries: %v %d %v", entries, n, err)
+	}
+	if perm, _ := s.AddressBooks.Permission(ctx, pb, reader.ID); perm != ABRead {
+		t.Fatalf("permission %v", perm)
+	}
+	e2, _ := s.AddressBooks.GetEntry(ctx, pb.ID, "2")
+	if in, err := s.AddressBooks.InScope(ctx, sb.Scope, e2.ID); err != nil || in {
+		t.Fatalf("entry 2 in scope: %v %v", in, err)
+	}
+	// The owner's own view is never scoped.
+	if sc, _ := s.AddressBooks.Scope(ctx, pb, owner.ID); sc != nil {
+		t.Fatalf("owner scope %+v", sc)
 	}
 }

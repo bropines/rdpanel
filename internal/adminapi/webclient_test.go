@@ -105,7 +105,7 @@ func TestWebClientCredentials(t *testing.T) {
 	if _, m, _ = carolC.do(http.MethodGet, "/webclient/credentials/987654321", nil); m["password"] != nil {
 		t.Fatalf("not shared yet, got %v", m)
 	}
-	if _, err := books.CreateShare(ctx, shared.ID, &carol.ID, nil, store.ABRead); err != nil {
+	if _, err := books.CreateShare(ctx, shared.ID, &carol.ID, nil, store.ABRead, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, m, _ = carolC.do(http.MethodGet, "/webclient/credentials/987654321", nil); m["password"] != "office-default" || m["book"] != "Office" {

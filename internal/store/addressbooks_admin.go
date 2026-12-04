@@ -216,27 +216,31 @@ type ABShare struct {
 	GranteeGroupID *int64
 	GranteeName    string
 	Permission     ABPermission
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	// TagID limits the share to the entries with this tag (nil: whole book).
+	TagID     *int64
+	TagName   string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 const shareSelect = `SELECT s.id, s.address_book_id, s.grantee_user_id, s.grantee_group_id,
-	coalesce(u.username, g.name, ''), s.permission, s.created_at, s.updated_at
+	coalesce(u.username, g.name, ''), s.permission, s.created_at, s.updated_at, s.tag_id, coalesce(t.name, '')
 	FROM address_book_shares s
 	LEFT JOIN users u ON u.id = s.grantee_user_id
-	LEFT JOIN user_groups g ON g.id = s.grantee_group_id`
+	LEFT JOIN user_groups g ON g.id = s.grantee_group_id
+	LEFT JOIN address_book_tags t ON t.id = s.tag_id`
 
 func scanShare(row interface{ Scan(...any) error }) (*ABShare, error) {
 	var (
 		s                    ABShare
-		uid, gid             sql.NullInt64
+		uid, gid, tid        sql.NullInt64
 		perm                 string
 		createdAt, updatedAt int64
 	)
-	if err := row.Scan(&s.ID, &s.AddressBookID, &uid, &gid, &s.GranteeName, &perm, &createdAt, &updatedAt); err != nil {
+	if err := row.Scan(&s.ID, &s.AddressBookID, &uid, &gid, &s.GranteeName, &perm, &createdAt, &updatedAt, &tid, &s.TagName); err != nil {
 		return nil, mapErr(err)
 	}
-	s.GranteeUserID, s.GranteeGroupID = ptrID(uid), ptrID(gid)
+	s.GranteeUserID, s.GranteeGroupID, s.TagID = ptrID(uid), ptrID(gid), ptrID(tid)
 	s.Permission = ParseABPermission(perm)
 	s.CreatedAt, s.UpdatedAt = fromMs(createdAt), fromMs(updatedAt)
 	return &s, nil
@@ -266,17 +270,18 @@ func (r *AddressBooks) GetShare(ctx context.Context, bookID, id int64) (*ABShare
 	return scanShare(r.q.QueryRowContext(ctx, shareSelect+` WHERE s.address_book_id = ? AND s.id = ?`, bookID, id))
 }
 
-// CreateShare grants exactly one grantee perm on a book. ErrConflict when the
-// grantee already has a share, ErrReferenced when the grantee does not exist.
-func (r *AddressBooks) CreateShare(ctx context.Context, bookID int64, userID, groupID *int64, perm ABPermission) (*ABShare, error) {
+// CreateShare grants exactly one grantee perm on a book, limited to the
+// entries with tag tagID when set (a tag of the same book). ErrConflict when
+// the grantee already has a share, ErrReferenced when the grantee does not exist.
+func (r *AddressBooks) CreateShare(ctx context.Context, bookID int64, userID, groupID *int64, perm ABPermission, tagID *int64) (*ABShare, error) {
 	if (userID == nil) == (groupID == nil) {
 		return nil, fmt.Errorf("%w: exactly one grantee required", ErrInvalid)
 	}
 	now := toMs(r.now())
 	var id int64
 	if err := r.q.QueryRowContext(ctx, `INSERT INTO address_book_shares (address_book_id, grantee_user_id,
-		grantee_group_id, permission, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,
-		bookID, nullID(userID), nullID(groupID), perm.String(), now, now).Scan(&id); err != nil {
+		grantee_group_id, permission, tag_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+		bookID, nullID(userID), nullID(groupID), perm.String(), nullID(tagID), now, now).Scan(&id); err != nil {
 		return nil, mapErr(err)
 	}
 	return r.GetShare(ctx, bookID, id)
@@ -306,6 +311,9 @@ type EntryListFilter struct {
 	Sort   string
 	Limit  int
 	Offset int
+	// Scope limits the entries a reader sees (nil: every entry); the entries
+	// keep only the tag names inside it.
+	Scope *EntryScope
 }
 
 var entrySorts = map[string]string{
@@ -316,6 +324,9 @@ var entrySorts = map[string]string{
 // ListEntriesFiltered returns a page of a book's entries (with tags) and the total.
 func (r *AddressBooks) ListEntriesFiltered(ctx context.Context, bookID int64, f EntryListFilter) ([]*ABEntry, int, error) {
 	where, args := []string{"e.address_book_id = ?"}, []any{bookID}
+	if c, a := f.Scope.cond(); c != "" {
+		where, args = append(where, c), append(args, a...)
+	}
 	if q := strings.TrimSpace(f.Q); q != "" {
 		var ors []string
 		for _, c := range []string{"e.rustdesk_id", "e.alias", "e.hostname", "e.os_username", "e.platform", "coalesce(e.note, '')"} {
@@ -357,7 +368,15 @@ func (r *AddressBooks) ListEntriesFiltered(ctx context.Context, bookID int64, f 
 	if err := rows.Err(); err != nil {
 		return nil, 0, mapErr(err)
 	}
-	return out, total, r.loadTags(ctx, out)
+	if err := r.loadTags(ctx, out); err != nil {
+		return nil, 0, err
+	}
+	if f.Scope != nil {
+		for _, e := range out {
+			e.Tags = f.Scope.FilterTags(e.Tags)
+		}
+	}
+	return out, total, nil
 }
 
 // loadTags fills the tag names (sorted) of entries.

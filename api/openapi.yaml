@@ -924,6 +924,27 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/RateLimited" }
+  /me/security/step-up/passkey:
+    post:
+      tags: [security]
+      operationId: beginStepUpPasskey
+      summary: Start a passkey confirmation for a sensitive grant.
+      description: |
+        Returns an assertion ceremony for the signed-in user's passkeys. Pass the
+        result as `passkey` ({ceremony_id, credential}) in the request it confirms,
+        e.g. sharing a personal address book. The ceremony is single-use and bound
+        to this browser session. 409 `no_passkeys` without a passkey,
+        `passkeys_unavailable` when no relying party is configured.
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Ceremony.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyCeremony" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /me/security/passkeys/register/finish:
     post:
       tags: [security]
@@ -2543,7 +2564,18 @@ paths:
     post:
       tags: [address-books]
       operationId: createAddressBookShare
-      summary: Share a book with a user or a user group (requires `full`). Personal books cannot be shared.
+      summary: Share a book with a user or a user group (requires `full`).
+      description: |
+        A personal book is shared by its owner only (409 `personal_book` for anyone
+        else, admins included), read-only (409 `personal_book` for other
+        permissions), as a whole or limited to the entries with one of its tags
+        (`tag_id`; readers see only those entries and that tag). The owner confirms
+        in the same request with `password`, `code` (TOTP or recovery) or
+        `passkey` (from `POST /me/security/step-up/passkey`): 401 `reauth_required`
+        without one, `reauth_failed` / `passkey_failed` when it is wrong. An account
+        with none of them (OIDC only) confirms by a sign-in within 10 minutes.
+        API tokens cannot confirm. Deleting the tag deletes the share. Audited
+        with how it was confirmed.
       parameters:
         - $ref: "#/components/parameters/CsrfHeader"
       requestBody:
@@ -2573,6 +2605,7 @@ paths:
       tags: [address-books]
       operationId: updateAddressBookShare
       summary: Update address book share.
+      description: Shares of a personal book cannot change (409 `personal_book`); delete and share again.
       parameters:
         - $ref: "#/components/parameters/CsrfHeader"
       requestBody:
@@ -2594,6 +2627,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
     delete:
       tags: [address-books]
       operationId: deleteAddressBookShare
@@ -6142,13 +6176,18 @@ components:
       enum: [user, group]
     AddressBookShare:
       type: object
-      required: [id, address_book_id, grantee_type, grantee, permission, created_at]
+      required: [id, address_book_id, grantee_type, grantee, permission, tag, created_at]
       properties:
         id: { type: integer, format: int64 }
         address_book_id: { type: integer, format: int64 }
         grantee_type: { $ref: "#/components/schemas/ShareGranteeType" }
         grantee: { $ref: "#/components/schemas/GroupRef", description: "`name` is the username (user) or group name." }
         permission: { $ref: "#/components/schemas/Permission" }
+        tag:
+          description: The share covers only the entries with this tag (personal books); null for the whole book.
+          oneOf:
+            - $ref: "#/components/schemas/GroupRef"
+            - type: "null"
         created_at: { type: string, format: date-time }
     AddressBookShareCreate:
       type: object
@@ -6158,6 +6197,10 @@ components:
         grantee_type: { $ref: "#/components/schemas/ShareGranteeType" }
         grantee_id: { type: integer, format: int64 }
         permission: { $ref: "#/components/schemas/Permission" }
+        tag_id: { type: integer, format: int64, description: "Personal books: share only the entries with this tag of the book." }
+        password: { type: string, writeOnly: true, description: "Personal books: the owner's password to confirm." }
+        code: { type: string, writeOnly: true, description: "Personal books: a TOTP or recovery code to confirm." }
+        passkey: { $ref: "#/components/schemas/PasskeyFinishRequest" }
     EntryPage:
       allOf:
         - $ref: "#/components/schemas/PageMeta"

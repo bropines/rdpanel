@@ -44,6 +44,7 @@ func (c *authCore) registerSecurity(r chi.Router) {
 		r.Get("/me/security/passkeys", c.handleListMyPasskeys)
 		r.Post("/me/security/passkeys/register/begin", c.handlePasskeyRegisterBegin)
 		r.Post("/me/security/passkeys/register/finish", c.handlePasskeyRegisterFinish)
+		r.Post("/me/security/step-up/passkey", c.handleStepUpPasskeyBegin)
 		r.Patch("/me/security/passkeys/{id}", c.handleRenamePasskey)
 		r.Delete("/me/security/passkeys/{id}", c.handleDeleteMyPasskey)
 	})

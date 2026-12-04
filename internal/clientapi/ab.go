@@ -284,7 +284,12 @@ func (h *handler) abPeers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	pg := parsePage(r)
-	entries, total, err := h.st.AddressBooks.ListEntries(r.Context(), b.ID, pg.limit, pg.offset)
+	scope, err := h.st.AddressBooks.Scope(r.Context(), b, sessionFrom(r.Context()).user.ID)
+	if err != nil {
+		h.abFail(r.Context(), w, err)
+		return
+	}
+	entries, total, err := h.st.AddressBooks.ListEntriesScoped(r.Context(), b.ID, scope, pg.limit, pg.offset)
 	if err != nil {
 		h.abFail(r.Context(), w, err)
 		return
@@ -307,9 +312,16 @@ func (h *handler) abTags(w http.ResponseWriter, r *http.Request) {
 		h.abFail(r.Context(), w, err)
 		return
 	}
+	scope, err := h.st.AddressBooks.Scope(r.Context(), b, sessionFrom(r.Context()).user.ID)
+	if err != nil {
+		h.abFail(r.Context(), w, err)
+		return
+	}
 	out := make([]abTag, 0, len(tags))
 	for _, t := range tags {
-		out = append(out, abTag{Name: t.Name, Color: t.Color})
+		if scope.AllowsTag(t.ID) {
+			out = append(out, abTag{Name: t.Name, Color: t.Color})
+		}
 	}
 	writeJSON(w, http.StatusOK, out)
 }

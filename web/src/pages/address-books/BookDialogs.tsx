@@ -1,13 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Plus, Trash2, Users, UserRound } from "lucide-react";
+import { Check, Fingerprint, KeyRound, Lock, Plus, Tag as TagIcon, Trash2, Users, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { addressBooksApi, bookKeys, type AddressBook, type Permission, type Tag } from "@/api/addressBooks";
+import { addressBooksApi, bookKeys, passkeyStepUp, type AddressBook, type Permission, type Tag } from "@/api/addressBooks";
 import { ApiError } from "@/api/client";
 import { devicesApi } from "@/api/devices";
 import { EmptyState, Field, Mono, OnlineDot, TagChip, useToastError } from "@/components";
@@ -21,7 +21,9 @@ import { Checkbox, Skeleton, Textarea } from "@/components/ui/misc";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { argbToHex, DEFAULT_TAG_COLOR, hexToArgb, TAG_PALETTE } from "@/lib/argb";
 import { useDebounced } from "@/lib/hooks";
+import { useMe } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { webauthnErrorKey } from "@/lib/webauthn";
 import { deviceName } from "@/pages/devices/DeviceDrawer";
 
 /* ── Create / edit book ───────────────────────────────────────────────── */
@@ -193,19 +195,42 @@ export function ShareDialog({ book, open, onOpenChange }: { book: AddressBook; o
   const [grantee, setGrantee] = useState<number | null>(null);
   const [granteeLabel, setGranteeLabel] = useState<string>();
   const [perm, setPerm] = useState<Permission>("read");
+  // Personal books: read-only, whole book or one tag, confirmed by the owner.
+  const me = useMe();
+  const personal = book.is_personal;
+  const canAdd = !personal || book.owner.id === me.user.id;
+  const tags = useQuery({ queryKey: bookKeys.tags(book.id), queryFn: () => addressBooksApi.tags(book.id), enabled: open && personal });
+  const [tagId, setTagId] = useState<number | null>(null);
+  const [confirmBy, setConfirmBy] = useState<"password" | "code" | "passkey">("password");
+  const [secret, setSecret] = useState("");
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: bookKeys.shares(book.id) });
     void qc.invalidateQueries({ queryKey: ["address-books", "list"] });
   };
   const add = useMutation({
-    mutationFn: () => addressBooksApi.addShare(book.id, { grantee_type: type, grantee_id: grantee!, permission: perm }),
+    mutationFn: async () => {
+      if (!personal) return addressBooksApi.addShare(book.id, { grantee_type: type, grantee_id: grantee!, permission: perm });
+      return addressBooksApi.addShare(book.id, {
+        grantee_type: type,
+        grantee_id: grantee!,
+        permission: "read",
+        ...(tagId != null ? { tag_id: tagId } : {}),
+        ...(confirmBy === "passkey" ? { passkey: await passkeyStepUp() } : { [confirmBy]: secret }),
+      });
+    },
     onSuccess: () => {
       setGrantee(null);
       setGranteeLabel(undefined);
+      setSecret("");
       invalidate();
     },
     onError: (e) => {
+      const wa = webauthnErrorKey(e);
       if (e instanceof ApiError && e.code === "conflict") toast.error(t("books.alreadyShared"));
+      else if (e instanceof ApiError && (e.code === "reauth_failed" || e.code === "passkey_failed")) toast.error(t("books.confirmFailed"));
+      else if (e instanceof ApiError && e.code === "reauth_required") toast.error(t("books.confirmRequired"));
+      else if (e instanceof ApiError && e.code === "no_passkeys") toast.error(t("books.noPasskeys"));
+      else if (wa) toast.error(t(wa));
       else toastError(e);
     },
   });
@@ -225,9 +250,13 @@ export function ShareDialog({ book, open, onOpenChange }: { book: AddressBook; o
       <DialogContent className="max-w-xl" closeLabel={t("common.close")}>
         <DialogHeader>
           <DialogTitle>{t("books.shareTitle", { name: book.name })}</DialogTitle>
-          <DialogDescription>{t("books.shareHint")}</DialogDescription>
+          <DialogDescription>{personal ? t("books.personalShareHint") : t("books.shareHint")}</DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-end">
+        {!canAdd ? (
+          <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">{t("books.personalOwnerOnly")}</p>
+        ) : (
+        <div className="space-y-3 rounded-md border p-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="flex shrink-0 rounded-md border p-0.5">
             {(["user", "group"] as const).map((k) => (
               <button
@@ -269,12 +298,89 @@ export function ShareDialog({ book, open, onOpenChange }: { book: AddressBook; o
               />
             )}
           </div>
-          <PermissionSelect value={perm} onChange={setPerm} />
-          <Button size="sm" className="h-8" disabled={grantee == null || add.isPending} onClick={() => add.mutate()}>
-            <Plus />
-            {t("books.addShare")}
-          </Button>
+          {!personal && <PermissionSelect value={perm} onChange={setPerm} />}
+          {!personal && (
+            <Button size="sm" className="h-8" disabled={grantee == null || add.isPending} onClick={() => add.mutate()}>
+              <Plus />
+              {t("books.addShare")}
+            </Button>
+          )}
         </div>
+        {personal && (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-muted-foreground">{t("books.shareScope")}</span>
+              <Select value={tagId == null ? "all" : String(tagId)} onValueChange={(v) => setTagId(v === "all" ? null : Number(v))}>
+                <SelectTrigger className="h-8 w-56" aria-label={t("books.shareScope")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("books.wholeBook")}</SelectItem>
+                  {(tags.data?.items ?? []).map((tg) => (
+                    <SelectItem key={tg.id} value={String(tg.id)}>
+                      {t("books.onlyTag", { name: tg.name })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Badge variant="outline" className="gap-1 font-normal">
+                <Lock className="h-3 w-3" />
+                {t("books.readOnly")}
+              </Badge>
+            </div>
+            <div className="space-y-2 rounded-md bg-muted/40 p-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-medium text-muted-foreground">{t("books.confirmWith")}</span>
+                <div className="flex rounded-md border bg-background p-0.5" role="tablist" aria-label={t("books.confirmWith")}>
+                  {(["password", "code", "passkey"] as const).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      role="tab"
+                      aria-selected={confirmBy === k}
+                      onClick={() => {
+                        setConfirmBy(k);
+                        setSecret("");
+                      }}
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded px-2 py-1 text-xs",
+                        confirmBy === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
+                      )}
+                    >
+                      {k === "password" ? <KeyRound className="h-3.5 w-3.5" /> : k === "code" ? <Lock className="h-3.5 w-3.5" /> : <Fingerprint className="h-3.5 w-3.5" />}
+                      {t(`books.confirm${k[0]!.toUpperCase()}${k.slice(1)}`)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                {confirmBy !== "passkey" && (
+                  <Input
+                    className="h-8 min-w-0 flex-1"
+                    type={confirmBy === "password" ? "password" : "text"}
+                    inputMode={confirmBy === "code" ? "numeric" : undefined}
+                    autoComplete={confirmBy === "password" ? "current-password" : "one-time-code"}
+                    placeholder={confirmBy === "password" ? t("books.passwordPlaceholder") : t("books.codePlaceholder")}
+                    aria-label={confirmBy === "password" ? t("books.passwordPlaceholder") : t("books.codePlaceholder")}
+                    value={secret}
+                    onChange={(e) => setSecret(e.target.value)}
+                  />
+                )}
+                <Button
+                  size="sm"
+                  className="h-8 sm:ml-auto"
+                  disabled={grantee == null || add.isPending || (confirmBy !== "passkey" && !secret)}
+                  onClick={() => add.mutate()}
+                >
+                  {confirmBy === "passkey" ? <Fingerprint /> : <Check />}
+                  {t("books.confirmAndShare")}
+                </Button>
+              </div>
+            </div>
+          </>
+        )}
+        </div>
+        )}
         <div className="max-h-72 overflow-y-auto">
           {shares.isLoading ? (
             <Skeleton className="h-20" />
@@ -290,7 +396,19 @@ export function ShareDialog({ book, open, onOpenChange }: { book: AddressBook; o
                     <Users className="h-4 w-4 text-muted-foreground" />
                   )}
                   <span className="min-w-0 flex-1 truncate">{s.grantee.name}</span>
-                  <PermissionSelect value={s.permission} onChange={(p) => change.mutate({ id: s.id, p })} />
+                  {personal && (
+                    <Badge variant="outline" className="gap-1 font-normal">
+                      {s.tag ? <TagIcon className="h-3 w-3" /> : null}
+                      {s.tag ? s.tag.name : t("books.wholeBook")}
+                    </Badge>
+                  )}
+                  {personal ? (
+                    <Badge variant="secondary" className="font-normal">
+                      {t("books.readOnly")}
+                    </Badge>
+                  ) : (
+                    <PermissionSelect value={s.permission} onChange={(p) => change.mutate({ id: s.id, p })} />
+                  )}
                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => remove.mutate(s.id)} aria-label={t("books.removeShare")}>
                     <Trash2 />
                   </Button>
@@ -299,7 +417,7 @@ export function ShareDialog({ book, open, onOpenChange }: { book: AddressBook; o
             </ul>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">{t("books.permissionLegend")}</p>
+        {!personal && <p className="text-xs text-muted-foreground">{t("books.permissionLegend")}</p>}
       </DialogContent>
     </Dialog>
   );

@@ -165,6 +165,9 @@ An agent that changes devices itself (RdMCP) should run as a **service account**
 `connect` token, ask for **approvals** before risky actions and send its **journal** to the
 panel; see [api.md → AI agents](api.md#ai-agents-mcp). Approval requests reach admins in
 the Approvals page, the webhook and Telegram ([configuration.md → Telegram](configuration.md#telegram)).
+A person can give the agent's service account part of their personal address book: share it
+by a tag, read-only ([api.md](api.md#sharing-a-personal-address-book)); the agent itself
+cannot share a personal book.
 With [access windows](acl-policy.md#access-windows) it may connect only to devices an
 approval covers, for 15 minutes by default.
 

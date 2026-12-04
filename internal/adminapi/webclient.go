@@ -172,8 +172,11 @@ func (c *b2bCore) handleWebClientCredentials(w http.ResponseWriter, r *http.Requ
 			if err != nil {
 				continue
 			}
+			if in, err := books.InScope(ctx, b.Scope, e.ID); err != nil || !in {
+				continue
+			}
 			pw := e.Password
-			if pw == "" {
+			if pw == "" && !b.IsPersonal {
 				pw = b.DefaultPassword
 			}
 			if e.Hash != "" || pw != "" {

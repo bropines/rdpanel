@@ -93,11 +93,16 @@ type shareDTO struct {
 	GranteeType   string          `json:"grantee_type"`
 	Grantee       shareGranteeDTO `json:"grantee"`
 	Permission    string          `json:"permission"`
-	CreatedAt     time.Time       `json:"created_at"`
+	// Tag limits the share to the entries with this tag (null: whole book).
+	Tag       *shareGranteeDTO `json:"tag"`
+	CreatedAt time.Time        `json:"created_at"`
 }
 
 func newShareDTO(s *store.ABShare) shareDTO {
 	d := shareDTO{ID: s.ID, AddressBookID: s.AddressBookID, Permission: s.Permission.String(), CreatedAt: s.CreatedAt}
+	if s.TagID != nil {
+		d.Tag = &shareGranteeDTO{ID: *s.TagID, Name: s.TagName}
+	}
 	if s.GranteeUserID != nil {
 		d.GranteeType, d.Grantee = "user", shareGranteeDTO{ID: *s.GranteeUserID, Name: s.GranteeName}
 	} else if s.GranteeGroupID != nil {
@@ -203,6 +208,20 @@ func (c *b2bCore) loadBook(w http.ResponseWriter, r *http.Request, need store.AB
 		return nil
 	}
 	return &bookAccess{book: items[0], perm: perm, user: u}
+}
+
+// scope returns the entries the caller may read: every entry for admins and
+// the owner, those with the shared tags for a personal book shared by tag.
+func (c *b2bCore) scope(w http.ResponseWriter, r *http.Request, a *bookAccess) (*store.EntryScope, bool) {
+	if a.user.IsAdmin() {
+		return nil, true
+	}
+	s, err := c.d.Store.AddressBooks.Scope(r.Context(), a.book.AddressBook, a.user.ID)
+	if err != nil {
+		c.fail(w, r, "address book scope", err)
+		return nil, false
+	}
+	return s, true
 }
 
 func (c *b2bCore) reloadBook(w http.ResponseWriter, r *http.Request, id int64, status int) {
@@ -425,6 +444,10 @@ type shareCreateReq struct {
 	GranteeType string `json:"grantee_type"`
 	GranteeID   int64  `json:"grantee_id"`
 	Permission  string `json:"permission"`
+	// TagID shares only the entries with this tag (personal books).
+	TagID *int64 `json:"tag_id"`
+	// Step-up for personal books: password, code or passkey.
+	stepUpRequest
 }
 
 func (c *b2bCore) handleCreateShare(w http.ResponseWriter, r *http.Request) {
@@ -472,11 +495,38 @@ func (c *b2bCore) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "grantee_type must be user or group")
 		return
 	}
-	if a.book.IsPersonal {
-		personalBook(w, "personal address books cannot be shared")
-		return
+	var tagID *int64
+	if req.TagID != nil {
+		if !a.book.IsPersonal {
+			badRequest(w, "tag_id is only for personal address books")
+			return
+		}
+		t, err := c.d.Store.AddressBooks.GetTagInfo(ctx, a.book.ID, *req.TagID)
+		if errors.Is(err, store.ErrNotFound) {
+			badRequest(w, "the tag does not exist in this address book")
+			return
+		} else if err != nil {
+			c.fail(w, r, "create share", err)
+			return
+		}
+		tagID = &t.ID
 	}
-	s, err := c.d.Store.AddressBooks.CreateShare(ctx, a.book.ID, userID, groupID, perm)
+	// A personal book is shared by its owner only, read-only, and only after
+	// the owner confirms with a passkey, the password or a verification code.
+	if a.book.IsPersonal {
+		if a.book.OwnerUserID != a.user.ID {
+			personalBook(w, "only the owner can share a personal address book")
+			return
+		}
+		if perm != store.ABRead {
+			personalBook(w, "personal address books are shared read-only")
+			return
+		}
+		if !c.stepUp(w, r, req.stepUpRequest) {
+			return
+		}
+	}
+	s, err := c.d.Store.AddressBooks.CreateShare(ctx, a.book.ID, userID, groupID, perm, tagID)
 	if err != nil {
 		if errors.Is(err, store.ErrConflict) {
 			httpx.WriteError(w, http.StatusConflict, "conflict", "this grantee already has a share; update it instead")
@@ -485,8 +535,15 @@ func (c *b2bCore) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 		c.fail(w, r, "create share", err)
 		return
 	}
-	c.audit(r, "address_book.share.create", "address_book", a.book.ID, map[string]any{"share_id": s.ID,
-		"grantee_type": req.GranteeType, "grantee_id": req.GranteeID, "permission": perm.String()})
+	details := map[string]any{"share_id": s.ID, "grantee_type": req.GranteeType, "grantee_id": req.GranteeID,
+		"permission": perm.String()}
+	if a.book.IsPersonal {
+		details["personal"], details["confirmed_with"] = true, req.stepUpRequest.method()
+		if tagID != nil {
+			details["tag_id"], details["tag"] = *tagID, s.TagName
+		}
+	}
+	c.audit(r, "address_book.share.create", "address_book", a.book.ID, details)
 	httpx.WriteJSON(w, http.StatusCreated, newShareDTO(s))
 }
 
@@ -519,6 +576,10 @@ func (c *b2bCore) handleUpdateShare(w http.ResponseWriter, r *http.Request) {
 	perm := store.ParseABPermission(req.Permission)
 	if perm == store.ABNone {
 		badRequest(w, "permission must be read, read_write or full")
+		return
+	}
+	if a.book.IsPersonal {
+		personalBook(w, "shares of a personal address book are read-only; delete the share and share again")
 		return
 	}
 	if err := c.d.Store.AddressBooks.UpdateShare(ctx, a.book.ID, id, perm); err != nil {
@@ -568,6 +629,11 @@ func (c *b2bCore) handleListEntries(w http.ResponseWriter, r *http.Request) {
 	if !q.ok(w) {
 		return
 	}
+	scope, ok := c.scope(w, r, a)
+	if !ok {
+		return
+	}
+	f.Scope = scope
 	entries, total, err := c.d.Store.AddressBooks.ListEntriesFiltered(r.Context(), a.book.ID, f)
 	if err != nil {
 		c.fail(w, r, "list entries", err)
@@ -942,9 +1008,15 @@ func (c *b2bCore) handleListTags(w http.ResponseWriter, r *http.Request) {
 		c.fail(w, r, "list tags", err)
 		return
 	}
+	scope, ok := c.scope(w, r, a)
+	if !ok {
+		return
+	}
 	out := make([]tagDTO, 0, len(tags))
 	for _, t := range tags {
-		out = append(out, newTagDTO(t))
+		if scope.AllowsTag(t.ID) {
+			out = append(out, newTagDTO(t))
+		}
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"items": out})
 }

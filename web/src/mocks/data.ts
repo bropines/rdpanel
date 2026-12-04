@@ -240,10 +240,10 @@ export const books: S["AddressBook"][] = [
 ];
 
 export const shares: S["AddressBookShare"][] = [
-  { id: 1, address_book_id: 4, grantee_type: "group", grantee: { id: 1, name: "Engineering" }, permission: "read_write", created_at: iso(50 * DAY) },
-  { id: 2, address_book_id: 4, grantee_type: "user", grantee: { id: 3, name: "maria" }, permission: "read", created_at: iso(20 * DAY) },
-  { id: 3, address_book_id: 5, grantee_type: "group", grantee: { id: 2, name: "Support" }, permission: "full", created_at: iso(40 * DAY) },
-  { id: 4, address_book_id: 5, grantee_type: "user", grantee: { id: 1, name: "admin" }, permission: "read_write", created_at: iso(10 * DAY) },
+  { id: 1, address_book_id: 4, grantee_type: "group", grantee: { id: 1, name: "Engineering" }, permission: "read_write", tag: null, created_at: iso(50 * DAY) },
+  { id: 2, address_book_id: 4, grantee_type: "user", grantee: { id: 3, name: "maria" }, permission: "read", tag: null, created_at: iso(20 * DAY) },
+  { id: 3, address_book_id: 5, grantee_type: "group", grantee: { id: 2, name: "Support" }, permission: "full", tag: null, created_at: iso(40 * DAY) },
+  { id: 4, address_book_id: 5, grantee_type: "user", grantee: { id: 1, name: "admin" }, permission: "read_write", tag: null, created_at: iso(10 * DAY) },
 ];
 
 const TAG_DEFS: [number, string, number][] = [

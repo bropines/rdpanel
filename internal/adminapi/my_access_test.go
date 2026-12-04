@@ -63,7 +63,7 @@ func TestMyAccess(t *testing.T) {
 	if err := e.st.AddressBooks.CreateShared(ctx, fleet); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.st.AddressBooks.CreateShare(ctx, fleet.ID, &agentRow.ID, nil, store.ABRead); err != nil {
+	if _, err := e.st.AddressBooks.CreateShare(ctx, fleet.ID, &agentRow.ID, nil, store.ABRead, nil); err != nil {
 		t.Fatal(err)
 	}
 	secret, tags := "s3cret-device-pw", []string{"kassa"}

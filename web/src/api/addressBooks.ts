@@ -1,4 +1,5 @@
 import { api, type QueryOf, type Schemas } from "@/api/client";
+import { getPasskey, type JsonObject } from "@/lib/webauthn";
 
 export type AddressBook = Schemas["AddressBook"];
 export type Entry = Schemas["Entry"];
@@ -47,6 +48,13 @@ export const addressBooksApi = {
     api.request<Tag>(`${b(id)}/tags/${tagId}`, { method: "PATCH", body }),
   removeTag: (id: number, tagId: number) => api.request<void>(`${b(id)}/tags/${tagId}`, { method: "DELETE" }),
 };
+
+/** Confirms the signed-in user with a passkey for a sensitive grant (sharing a personal book). */
+export async function passkeyStepUp(): Promise<Schemas["PasskeyFinishRequest"]> {
+  const c = await api.request<Schemas["PasskeyCeremony"]>("/me/security/step-up/passkey", { method: "POST" });
+  const credential = await getPasskey(c.options as JsonObject);
+  return { ceremony_id: c.ceremony_id, credential };
+}
 
 export const bookKeys = {
   all: ["address-books"] as const,

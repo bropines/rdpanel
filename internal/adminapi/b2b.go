@@ -62,10 +62,12 @@ type b2bCore struct {
 	console *windowLimiter
 	// sessLoad re-loads the session of long-lived streams (logs SSE).
 	sessLoad func(http.Handler) http.Handler
+	// stepUp confirms the user before sharing a personal address book.
+	stepUp stepUpFunc
 }
 
 // registerB2b mounts the address-book, audit and server routes.
-func registerB2b(r chi.Router, d Deps, sessLoad func(http.Handler) http.Handler) {
+func registerB2b(r chi.Router, d Deps, sessLoad func(http.Handler) http.Handler, stepUp stepUpFunc) {
 	limit := d.ConsoleLimit
 	if limit <= 0 {
 		limit = 30
@@ -73,7 +75,7 @@ func registerB2b(r chi.Router, d Deps, sessLoad func(http.Handler) http.Handler)
 	if d.ClientOptions == nil {
 		d.ClientOptions = clientopts.New(d.Store, d.AEAD, d.Store.Now)
 	}
-	c := &b2bCore{d: d, log: d.Log, console: newWindowLimiter(limit, time.Minute, d.Store.Now), sessLoad: sessLoad}
+	c := &b2bCore{d: d, log: d.Log, console: newWindowLimiter(limit, time.Minute, d.Store.Now), sessLoad: sessLoad, stepUp: stepUp}
 	if c.log == nil {
 		c.log = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}

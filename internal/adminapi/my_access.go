@@ -181,9 +181,9 @@ func (a *resources) handleMyAccess(w http.ResponseWriter, r *http.Request) {
 // books the user can see by RustDesk id.
 func (a *resources) bookInfo(ctx context.Context, userID int64) (map[string]*bookInfo, error) {
 	ab := a.d.Store.AddressBooks
-	var books []*store.AddressBook
+	var books []store.SharedBook // own personal book first (Scope nil: every entry)
 	if b, err := ab.GetPersonal(ctx, userID); err == nil {
-		books = append(books, b)
+		books = append(books, store.SharedBook{AddressBook: b})
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return nil, err
 	}
@@ -192,9 +192,7 @@ func (a *resources) bookInfo(ctx context.Context, userID int64) (map[string]*boo
 		if err != nil {
 			return nil, err
 		}
-		for _, sb := range page {
-			books = append(books, sb.AddressBook)
-		}
+		books = append(books, page...)
 		offset += len(page)
 		if len(page) == 0 || offset >= total {
 			break
@@ -204,7 +202,7 @@ func (a *resources) bookInfo(ctx context.Context, userID int64) (map[string]*boo
 	for _, b := range books {
 		ref := bookRefDTO{ID: b.ID, Name: b.Name, Personal: b.IsPersonal}
 		for offset := 0; ; {
-			entries, total, err := ab.ListEntries(ctx, b.ID, 1000, offset)
+			entries, total, err := ab.ListEntriesScoped(ctx, b.ID, b.Scope, 1000, offset)
 			if err != nil {
 				return nil, err
 			}

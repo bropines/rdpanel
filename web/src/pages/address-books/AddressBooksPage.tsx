@@ -281,9 +281,13 @@ function BookView({ book, onBack, onDeleted, isAdmin }: { book: AddressBook; onB
             {t("books.ownedBy", { name: userLabel(book.owner) })} · {t("books.entriesCount", { count: book.entry_count })}
             {book.note && ` · ${book.note}`}
           </div>
+          {/* Owner and admins have full control: "read" on a personal book means it was shared with me. */}
+          {book.is_personal && book.permission === "read" && (
+            <div className="mt-1 text-xs text-muted-foreground">{t("books.sharedPersonalHint", { name: userLabel(book.owner) })}</div>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {!book.is_personal && canManage(book) && (
+          {canManage(book) && (
             <Button size="sm" variant="outline" onClick={() => setDialog("share")}>
               <Share2 />
               {t("books.share")}

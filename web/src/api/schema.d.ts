@@ -782,6 +782,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/security/step-up/passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a passkey confirmation for a sensitive grant.
+         * @description Returns an assertion ceremony for the signed-in user's passkeys. Pass the
+         *     result as `passkey` ({ceremony_id, credential}) in the request it confirms,
+         *     e.g. sharing a personal address book. The ceremony is single-use and bound
+         *     to this browser session. 409 `no_passkeys` without a passkey,
+         *     `passkeys_unavailable` when no relying party is configured.
+         */
+        post: operations["beginStepUpPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/security/passkeys/register/finish": {
         parameters: {
             query?: never;
@@ -1851,7 +1875,19 @@ export interface paths {
         /** Shares of a book (requires `full`). */
         get: operations["listAddressBookShares"];
         put?: never;
-        /** Share a book with a user or a user group (requires `full`). Personal books cannot be shared. */
+        /**
+         * Share a book with a user or a user group (requires `full`).
+         * @description A personal book is shared by its owner only (409 `personal_book` for anyone
+         *     else, admins included), read-only (409 `personal_book` for other
+         *     permissions), as a whole or limited to the entries with one of its tags
+         *     (`tag_id`; readers see only those entries and that tag). The owner confirms
+         *     in the same request with `password`, `code` (TOTP or recovery) or
+         *     `passkey` (from `POST /me/security/step-up/passkey`): 401 `reauth_required`
+         *     without one, `reauth_failed` / `passkey_failed` when it is wrong. An account
+         *     with none of them (OIDC only) confirms by a sign-in within 10 minutes.
+         *     API tokens cannot confirm. Deleting the tag deletes the share. Audited
+         *     with how it was confirmed.
+         */
         post: operations["createAddressBookShare"];
         delete?: never;
         options?: never;
@@ -1876,7 +1912,10 @@ export interface paths {
         delete: operations["deleteAddressBookShare"];
         options?: never;
         head?: never;
-        /** Update address book share. */
+        /**
+         * Update address book share.
+         * @description Shares of a personal book cannot change (409 `personal_book`); delete and share again.
+         */
         patch: operations["updateAddressBookShare"];
         trace?: never;
     };
@@ -4620,6 +4659,8 @@ export interface components {
             /** @description `name` is the username (user) or group name. */
             grantee: components["schemas"]["GroupRef"];
             permission: components["schemas"]["Permission"];
+            /** @description The share covers only the entries with this tag (personal books); null for the whole book. */
+            tag: components["schemas"]["GroupRef"] | null;
             /** Format: date-time */
             created_at: string;
         };
@@ -4628,6 +4669,16 @@ export interface components {
             /** Format: int64 */
             grantee_id: number;
             permission: components["schemas"]["Permission"];
+            /**
+             * Format: int64
+             * @description Personal books: share only the entries with this tag of the book.
+             */
+            tag_id?: number;
+            /** @description Personal books: the owner's password to confirm. */
+            password?: string;
+            /** @description Personal books: a TOTP or recovery code to confirm. */
+            code?: string;
+            passkey?: components["schemas"]["PasskeyFinishRequest"];
         };
         EntryPage: components["schemas"]["PageMeta"] & {
             items: components["schemas"]["Entry"][];
@@ -7218,6 +7269,31 @@ export interface operations {
             429: components["responses"]["RateLimited"];
         };
     };
+    beginStepUpPasskey: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ceremony. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyCeremony"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     finishPasskeyRegistration: {
         parameters: {
             query?: never;
@@ -9728,6 +9804,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listAddressBookEntries: {

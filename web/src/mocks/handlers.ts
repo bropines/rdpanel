@@ -613,6 +613,11 @@ export const handlers = [
       }),
     );
   }),
+  http.post(`${B}/me/security/step-up/passkey`, () => {
+    const u = requireAuth();
+    if (u instanceof Response) return u;
+    return ok({ ceremony_id: "stepup-" + newId(), options: { publicKey: { challenge: "AAAA", rpId: "localhost", allowCredentials: [], userVerification: "preferred" } } });
+  }),
   http.post(`${B}/me/security/passkeys/register/finish`, async ({ request }) => {
     const u = requireAuth();
     if (u instanceof Response) return u;
@@ -1325,10 +1330,24 @@ export const handlers = [
     if (u instanceof Response) return u;
     const b = await body<S["AddressBookShareCreate"]>(request);
     const bookId = Number(params.id);
+    const book = db.books.find((x) => x.id === bookId);
+    let tag: S["AddressBookShare"]["tag"] = null;
+    // Personal books: owner only, read-only, confirmed (mock: password "admin", code 123456 or any passkey).
+    if (book?.is_personal) {
+      if (book.owner_user_id !== u.id) return err(409, "personal_book", "only the owner can share a personal address book");
+      if (b.permission !== "read") return err(409, "personal_book", "personal address books are shared read-only");
+      if (!b.password && !b.code && !b.passkey) return err(401, "reauth_required", "confirm with your password, a verification code or a passkey");
+      if (!b.passkey && b.password !== "admin" && b.code !== "123456") return err(401, "reauth_failed", "password or verification code is incorrect");
+      if (b.tag_id != null) {
+        const t = db.tags.find((x) => x.id === b.tag_id && x.address_book_id === bookId);
+        if (!t) return err(400, "validation_failed", "the tag does not exist in this address book");
+        tag = { id: t.id, name: t.name };
+      }
+    }
     if (db.shares.some((s) => s.address_book_id === bookId && s.grantee_type === b.grantee_type && s.grantee.id === b.grantee_id))
       return err(409, "conflict", "already shared");
     const name = b.grantee_type === "user" ? db.users.find((x) => x.id === b.grantee_id)?.username : db.userGroups.find((g) => g.id === b.grantee_id)?.name;
-    const s: S["AddressBookShare"] = { id: newId(), address_book_id: bookId, grantee_type: b.grantee_type, grantee: { id: b.grantee_id, name: name ?? `#${b.grantee_id}` }, permission: b.permission, created_at: nowIso() };
+    const s: S["AddressBookShare"] = { id: newId(), address_book_id: bookId, grantee_type: b.grantee_type, grantee: { id: b.grantee_id, name: name ?? `#${b.grantee_id}` }, permission: b.permission, tag, created_at: nowIso() };
     db.shares.push(s);
     db.refreshCounts();
     audit(u, "address_book.share", "address_book", String(bookId), { grantee: s.grantee.name, permission: s.permission });
@@ -1339,6 +1358,7 @@ export const handlers = [
     if (u instanceof Response) return u;
     const s = db.shares.find((x) => x.id === Number(params.sid));
     if (!s) return err(404, "not_found", "share not found");
+    if (db.books.find((x) => x.id === s.address_book_id)?.is_personal) return err(409, "personal_book", "shares of a personal address book are read-only");
     s.permission = (await body<{ permission: S["Permission"] }>(request)).permission;
     return ok(s);
   }),

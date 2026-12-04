@@ -168,5 +168,5 @@ func Register(r chi.Router, d Deps) {
 	registerResources(r, c)
 	registerAPITokens(r, c)
 	registerAgents(r, c)
-	registerB2b(r, d, c.sess.load)
+	registerB2b(r, d, c.sess.load, c.stepUp)
 }

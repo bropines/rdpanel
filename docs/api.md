@@ -112,6 +112,30 @@ curl -fsS -X POST -H "Authorization: Bearer $RDPANEL_TOKEN" -H "Content-Type: ap
   -d '{"name":"ops"}' "$RDPANEL/api/v1/admin/user-groups"
 ```
 
+## Sharing a personal address book
+
+A personal address book can be shared read-only with a user or a user group: the whole
+book, or only the entries with one of its tags. Readers see exactly that, in the panel and
+in RustDesk clients (it appears among their shared address books as
+"*owner* (personal)"), with only the shared tag names.
+
+- Only the owner shares (admins can view and remove shares but not add them), always with
+  `permission: "read"`; changing a share answers 409 `personal_book`, delete it and share
+  again instead.
+- The owner confirms in the same request with `password`, `code` (TOTP or recovery) or
+  `passkey`: `POST /me/security/step-up/passkey` returns a ceremony, run
+  `navigator.credentials.get()` and pass `{ceremony_id, credential}`. Without one the answer
+  is 401 `reauth_required`. API tokens cannot confirm, so scripts and agents cannot share
+  a personal book.
+- Deleting the tag deletes its shares: a share never widens to the whole book.
+- Recorded in the admin audit log as `address_book.share.create` with `personal`,
+  `confirmed_with` and the tag.
+
+```json
+POST /address-books/{book_id}/shares
+{"grantee_type": "user", "grantee_id": 42, "permission": "read", "tag_id": 7, "password": "..."}
+```
+
 ## Declarative Access Policy (HuJSON)
 
 Manage all connection ACL rules, roles, and automated test assertions in a single version-controlled HuJSON file:

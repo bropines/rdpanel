@@ -354,7 +354,7 @@ func (r *AddressBooks) AddShare(ctx context.Context, bookID int64, userID, group
 
 // Permission returns the effective permission of userID on book: the owner
 // has full control; otherwise the maximum of the user's own grant and the
-// grant to the user's group.
+// grant to the user's group, at most read on a personal book.
 func (r *AddressBooks) Permission(ctx context.Context, book *AddressBook, userID int64) (ABPermission, error) {
 	if book.OwnerUserID == userID {
 		return ABFull, nil
@@ -374,20 +374,28 @@ func (r *AddressBooks) Permission(ctx context.Context, book *AddressBook, userID
 		}
 		best = max(best, ParseABPermission(p))
 	}
+	if book.IsPersonal {
+		best = min(best, ABRead)
+	}
 	return best, mapErr(rows.Err())
 }
 
-// SharedBook is a non-personal book visible to a user with its effective rule.
+// SharedBook is a book visible to a user besides the user's own personal
+// book, with its effective rule and the entries the user may read.
 type SharedBook struct {
 	*AddressBook
 	Rule ABPermission
+	// Scope is nil for every entry; set for a personal book shared by tag.
+	Scope *EntryScope
 }
 
 // ListShared returns the non-personal books userID owns or that are shared
-// with the user or the user's group, ordered by name, and the total count.
+// with the user or the user's group, and the personal books of others shared
+// with them (read-only, possibly limited to a tag), ordered by name, and the
+// total count. A shared personal book without a name is named after its owner.
 func (r *AddressBooks) ListShared(ctx context.Context, userID int64, limit, offset int) ([]SharedBook, int, error) {
 	const ruleExpr = abRuleSQL
-	where := ` WHERE b.is_personal = 0 AND (` + ruleExpr + `) > 0`
+	where := ` WHERE (b.is_personal = 0 OR b.owner_user_id <> ?1) AND (` + ruleExpr + `) > 0`
 	var total int
 	if err := r.q.QueryRowContext(ctx, `SELECT count(*) FROM address_books b`+where, userID).Scan(&total); err != nil {
 		return nil, 0, mapErr(err)
@@ -411,15 +419,36 @@ func (r *AddressBooks) ListShared(ctx context.Context, userID int64, limit, offs
 		sb.Rule = ABPermission(rule)
 		out = append(out, sb)
 	}
-	return out, total, mapErr(rows.Err())
+	if err := rows.Close(); err != nil {
+		return nil, 0, mapErr(err)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, mapErr(err)
+	}
+	for i := range out {
+		b := out[i].AddressBook
+		if !b.IsPersonal {
+			continue
+		}
+		out[i].Rule = min(out[i].Rule, ABRead) // personal books are shared read-only
+		if b.Name == "" {
+			b.Name = b.OwnerUsername + " (personal)"
+		}
+		if out[i].Scope, err = r.Scope(ctx, b, userID); err != nil {
+			return nil, 0, err
+		}
+	}
+	return out, total, nil
 }
 
 // abRuleSQL is the effective rule (0 none, 1 read, 2 read/write, 3 full) of
 // the user bound to ?1 on the book aliased b: 3 for the owner, else the best
-// grant to the user or the user's group. It is the SQL form of Permission and
-// is shared by the client API (ListShared) and the panel API (ListBooks).
-const abRuleSQL = `CASE WHEN b.owner_user_id = ?1 THEN 3 ELSE coalesce((SELECT max(CASE s.permission
-	WHEN 'full' THEN 3 WHEN 'read_write' THEN 2 WHEN 'read' THEN 1 ELSE 0 END)
+// grant to the user or the user's group, at most read (1) on a personal book.
+// It is the SQL form of Permission and is shared by the client API
+// (ListShared) and the panel API (ListBooks).
+const abRuleSQL = `CASE WHEN b.owner_user_id = ?1 THEN 3 ELSE coalesce((SELECT max(CASE
+	WHEN b.is_personal = 1 THEN 1 WHEN s.permission = 'full' THEN 3 WHEN s.permission = 'read_write' THEN 2
+	WHEN s.permission = 'read' THEN 1 ELSE 0 END)
 	FROM address_book_shares s WHERE s.address_book_id = b.id AND (s.grantee_user_id = ?1
 	OR s.grantee_group_id = (SELECT user_group_id FROM users WHERE id = ?1))), 0) END`
 
@@ -477,15 +506,25 @@ func (r *AddressBooks) CountEntries(ctx context.Context, bookID int64) (int, err
 // ListEntries returns a page of a book's entries (ordered by id, tags sorted
 // by name) and the total count. limit <= 0 returns every entry.
 func (r *AddressBooks) ListEntries(ctx context.Context, bookID int64, limit, offset int) ([]*ABEntry, int, error) {
-	total, err := r.CountEntries(ctx, bookID)
-	if err != nil {
-		return nil, 0, err
+	return r.ListEntriesScoped(ctx, bookID, nil, limit, offset)
+}
+
+// ListEntriesScoped is ListEntries limited to scope (nil: every entry); the
+// entries keep only the tag names inside scope.
+func (r *AddressBooks) ListEntriesScoped(ctx context.Context, bookID int64, scope *EntryScope, limit, offset int) ([]*ABEntry, int, error) {
+	where, args := "e.address_book_id = ?", []any{bookID}
+	if c, a := scope.cond(); c != "" {
+		where, args = where+" AND "+c, append(args, a...)
+	}
+	var total int
+	if err := r.q.QueryRowContext(ctx, `SELECT count(*) FROM address_book_entries e WHERE `+where, args...).Scan(&total); err != nil {
+		return nil, 0, mapErr(err)
 	}
 	if limit <= 0 {
 		limit = math.MaxInt64 // no bound; PostgreSQL rejects SQLite's LIMIT -1
 	}
 	rows, err := r.q.QueryContext(ctx, `SELECT `+entryColumns+entryFrom+`
-		WHERE e.address_book_id = ? ORDER BY e.id LIMIT ? OFFSET ?`, bookID, limit, max(offset, 0))
+		WHERE `+where+` ORDER BY e.id LIMIT ? OFFSET ?`, append(args, limit, max(offset, 0))...)
 	if err != nil {
 		return nil, 0, mapErr(err)
 	}
@@ -527,7 +566,7 @@ func (r *AddressBooks) ListEntries(ctx context.Context, bookID int64, limit, off
 		if err := tagRows.Scan(&id, &name); err != nil {
 			return nil, 0, mapErr(err)
 		}
-		if e := byID[id]; e != nil {
+		if e := byID[id]; e != nil && scope.AllowsTags([]string{name}) {
 			e.Tags = append(e.Tags, name)
 		}
 	}

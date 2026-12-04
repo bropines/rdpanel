@@ -22,6 +22,7 @@ automatically on start (`rdpanel serve`, `rdpanel user ...`).
 | `00019_ldap.sql` | ldap_settings, users.is_ldap, users.ldap_dn (Active Directory / LDAP authentication and sync) |
 | `00020_strategy_no_seeded_default.sql` | data only: the untouched seeded "Standard Office" strategy is no longer the default (no strategy is pushed until an admin assigns one) |
 | `00022_server_share_links.sql` | server_share_links, user_groups.can_share_links ([share-links.md](share-links.md)) |
+| `00027_personal_book_shares.sql` | address_book_shares.tag_id (personal books shared by tag, [api.md](api.md#sharing-a-personal-address-book)) |
 
 Later streams add new numbered files; never edit an applied migration.
 
@@ -222,6 +223,10 @@ One row per RustDesk ID (legacy `peers`, deduplicated).
 Exactly one of `grantee_user_id` / `grantee_group_id` (CHECK), both CASCADE;
 `permission` `read` / `read_write` / `full`; unique per (book, grantee).
 Effective permission = max over the user's own share and their group's share; owners have `full`.
+`tag_id` (NULL = whole book, CASCADE) limits a share to the entries with that tag of the book.
+Personal books are shared read-only (the effective permission is capped at `read`) and only
+by their owner; a reader sees the whole book when any of their shares has no tag, else only
+the entries with the shared tags, and only those tag names.
 
 ### `address_book_entries`
 `UNIQUE(address_book_id, rustdesk_id)`.
