@@ -1303,7 +1303,9 @@
     "revokeUserTitle": "Revoke token “{{name}}” of {{user}}?",
     "revokeDescription": "Scripts using this token stop working immediately.",
     "revoked": "Token revoked",
-    "docsNote": "Tokens work only on the panel API of the admin address, not on the RustDesk client API. See docs/api.md for examples."
+    "docsNote": "Tokens work only on the panel API of the admin address, not on the RustDesk client API. See docs/api.md for examples.",
+    "expiryUnit": "days",
+    "expiryInvalid": "Whole days from 1 to {{max}}"
   },
   "reset": {
     "title": "Choose a new password",
@@ -2141,11 +2143,27 @@
     "http": "Over HTTP",
     "local": "Local command",
     "recommended": "simplest",
-    "httpHint": "Replace rdp_... with a token from the list above. A Read only token gets read tools only.",
+    "httpHint": "A Read only token gets read tools only.",
     "httpOff": "The panel's MCP endpoint is off. An administrator can enable it in Settings → General (or with <code>RDPANEL_MCP=read</code>, <code>write</code>, <code>dangerous</code> as the default).",
     "localHint": "Runs the rdpanel binary on your computer; it talks to this panel's API. Add --allow-write after \"rdpanel mcp\" to let the agent change things.",
     "installBinary": "Get the binary (Go 1.26+)",
     "desktop": "Claude Desktop: Settings → Developer → Edit Config",
-    "tokenNote": "Create a token above and paste it in place of rdp_.... It is shown only once; revoke it here to cut the agent off."
+    "tokenNote": "Create a token above and paste it in place of rdp_.... It is shown only once; revoke it here to cut the agent off.",
+    "token": {
+      "title": "Token for this agent:",
+      "create": "Generate token",
+      "hint": "A personal API token named \"MCP agent <date>\" with the lifetime you set. It is filled into the commands below.",
+      "shownOnce": "Copy it now: \"{{name}}\" is shown only this once. Revoke it under API tokens to cut the agent off."
+    },
+    "secret": {
+      "label": "Where the token lives",
+      "env": "In an environment variable",
+      "inline": "In the command",
+      "envStep1": "Run this yourself, not in the agent's chat: it stores the token in <code>RDPANEL_TOKEN</code> for your user.",
+      "envStep2": "Then restart the terminal and the agent. The commands below contain no token, so an agent may see and run them.",
+      "projectFile": ".mcp.json in a project (Claude Code expands ${RDPANEL_TOKEN})",
+      "desktopEnv": "Claude Desktop on macOS does not read ~/.profile; use \"In the command\" there."
+    },
+    "tokenNoteCreated": "The commands already carry this token. Revoke it under API tokens to cut the agent off."
   }
 }

@@ -348,6 +348,13 @@ describe("profile → API tokens", () => {
     await user.click(screen.getByRole("button", { name: "Create token" }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText("Name"), "ci deploy");
+    // Any lifetime in days, not only presets.
+    const days = within(dialog).getByLabelText("Expires");
+    await user.clear(days);
+    await user.type(days, "4000");
+    expect(within(dialog).getByRole("button", { name: "Create" })).toBeDisabled();
+    await user.clear(days);
+    await user.type(days, "14");
     await user.click(within(dialog).getByRole("button", { name: "Create" }));
     expect(await within(dialog).findByText(/^rdp_[A-Za-z0-9]{40}$/)).toBeInTheDocument();
     expect(within(dialog).getByRole("note")).toHaveTextContent(/only time the token is shown/);
@@ -363,6 +370,27 @@ describe("profile → API tokens", () => {
     await user.click(within(confirm).getByRole("button", { name: "Revoke" }));
     await waitFor(() => expect(screen.queryByText("ci deploy")).not.toBeInTheDocument());
     expect(screen.getByText("backup script")).toBeInTheDocument();
+  });
+});
+
+describe("profile → connect an AI agent", () => {
+  it("generates a token in place and keeps it out of the env commands", async () => {
+    const user = userEvent.setup();
+    renderApp("/my/profile");
+    const gen = await screen.findByRole("button", { name: "Generate token" }, { timeout: 5000 });
+    const days = screen.getByLabelText("Expires", { selector: "#mcp-token-expiry" });
+    await user.clear(days);
+    await user.type(days, "7");
+    await user.click(gen);
+    const box = await screen.findByTestId("mcp-token-created");
+    const token = within(box).getByText(/^rdp_[A-Za-z0-9]{40}$/).textContent!;
+    // The setup commands carry the token; the commands for the agent do not.
+    expect(within(screen.getByTestId("mcp-env-setup")).getAllByText(new RegExp(token)).length).toBeGreaterThan(0);
+    const agentCmd = screen.getByText(/^claude mcp add-json rdpanel/);
+    expect(agentCmd).toHaveTextContent("Bearer ${RDPANEL_TOKEN}");
+    expect(agentCmd).not.toHaveTextContent(token);
+    await user.click(screen.getByRole("tab", { name: "In the command" }));
+    expect(screen.getByText(/^claude mcp add --transport http rdpanel/)).toHaveTextContent(`Bearer ${token}`);
   });
 });
 

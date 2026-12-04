@@ -45,7 +45,15 @@ refused before anything reaches the panel.
 
 The panel shows ready-made commands for both under **Profile & security → Connect an AI agent
 (MCP)**, with the endpoint state; admins switch the endpoint mode right there or in
-**Settings → General**.
+**Settings → General**. **Generate token** there creates a personal API token (read only or
+read and write, lifetime in days or none) and fills it into the commands.
+
+The token can stay out of the agent's chat: with **In an environment variable** you run one
+command yourself that stores it in `RDPANEL_TOKEN` for your user
+(`[Environment]::SetEnvironmentVariable(...)` on Windows, `~/.profile` elsewhere), and the
+commands for the agent only reference the variable: `rdpanel mcp` reads `RDPANEL_TOKEN` itself,
+and Claude Code expands `${RDPANEL_TOKEN}` in an HTTP server's headers (`claude mcp add-json`
+or a project `.mcp.json`). Restart the terminal and the agent after setting it.
 
 Two ways to run it:
 

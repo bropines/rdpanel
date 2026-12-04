@@ -1303,7 +1303,9 @@
     "revokeUserTitle": "Token „{{name}}“ von {{user}} widerrufen?",
     "revokeDescription": "Skripte, die dieses Token verwenden, funktionieren sofort nicht mehr.",
     "revoked": "Token widerrufen",
-    "docsNote": "Token funktionieren nur an der Panel-API der Admin-Adresse, nicht an der RustDesk-Client-API. Beispiele stehen in docs/api.md."
+    "docsNote": "Token funktionieren nur an der Panel-API der Admin-Adresse, nicht an der RustDesk-Client-API. Beispiele stehen in docs/api.md.",
+    "expiryUnit": "Tage",
+    "expiryInvalid": "Ganze Tage von 1 bis {{max}}"
   },
   "reset": {
     "title": "Neues Passwort wählen",
@@ -2141,11 +2143,27 @@
     "http": "Über HTTP",
     "local": "Lokaler Befehl",
     "recommended": "am einfachsten",
-    "httpHint": "Ersetzen Sie rdp_... durch einen Token aus der Liste oben. Ein Token mit „Nur lesen“ erhält nur Lese-Tools.",
+    "httpHint": "Ein Nur-Lesen-Token erhält nur Lesewerkzeuge.",
     "httpOff": "Der MCP-Endpunkt des Panels ist aus. Die Administration kann ihn unter Einstellungen → Allgemein einschalten (oder als Standard <code>RDPANEL_MCP=read</code>, <code>write</code>, <code>dangerous</code> setzen).",
     "localHint": "Führt das rdpanel-Programm auf Ihrem Computer aus; es spricht mit der API dieses Panels. Fügen Sie --allow-write nach \"rdpanel mcp\" hinzu, damit der Agent Dinge ändern darf.",
     "installBinary": "Programm beziehen (Go 1.26+)",
     "desktop": "Claude Desktop: Settings → Developer → Edit Config",
-    "tokenNote": "Erstellen Sie oben einen Token und fügen Sie ihn anstelle von rdp_... ein. Er wird nur einmal angezeigt; widerrufen Sie ihn hier, um den Agenten auszusperren."
+    "tokenNote": "Erstellen Sie oben einen Token und fügen Sie ihn anstelle von rdp_... ein. Er wird nur einmal angezeigt; widerrufen Sie ihn hier, um den Agenten auszusperren.",
+    "token": {
+      "title": "Token für diesen Agenten:",
+      "create": "Token generieren",
+      "hint": "Ein persönliches API-Token „MCP agent <Datum>“ mit der angegebenen Laufzeit. Es wird in die Befehle unten eingesetzt.",
+      "shownOnce": "Jetzt kopieren: „{{name}}“ wird nur dieses eine Mal angezeigt. Widerrufen Sie es unter API-Tokens, um den Agenten zu trennen."
+    },
+    "secret": {
+      "label": "Wo das Token liegt",
+      "env": "In einer Umgebungsvariable",
+      "inline": "Im Befehl",
+      "envStep1": "Führen Sie dies selbst aus, nicht im Chat des Agenten: Es speichert das Token in <code>RDPANEL_TOKEN</code> für Ihren Benutzer.",
+      "envStep2": "Starten Sie danach Terminal und Agenten neu. Die Befehle unten enthalten kein Token; ein Agent darf sie sehen und ausführen.",
+      "projectFile": ".mcp.json in einem Projekt (Claude Code setzt ${RDPANEL_TOKEN} ein)",
+      "desktopEnv": "Claude Desktop unter macOS liest ~/.profile nicht; verwenden Sie dort „Im Befehl“."
+    },
+    "tokenNoteCreated": "Die Befehle enthalten dieses Token bereits. Widerrufen Sie es unter API-Tokens, um den Agenten zu trennen."
   }
 }

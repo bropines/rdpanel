@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { security, type ApiToken, type ApiTokenCreated } from "@/api/security";
 import { ConfirmDialog, CopyButton, Field, Mono, useErrorMessage, useToastError } from "@/components";
 import { ApiTokenList } from "@/components/ApiTokenList";
+import { expiryDays, TokenExpiry, type ExpiryState } from "@/components/TokenExpiry";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -15,29 +16,28 @@ import { useMe } from "@/lib/session";
 
 export const apiTokenKeys = { mine: ["me", "api-tokens"] as const };
 
-type Expiry = "30" | "90" | "365" | "never";
-
 function CreateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const errMsg = useErrorMessage();
   const [name, setName] = useState("");
   const [scope, setScope] = useState<"read" | "write" | "connect">("read");
-  const [expiry, setExpiry] = useState<Expiry>("90");
+  const [expiry, setExpiry] = useState<ExpiryState>({ days: "90", never: false });
+  const days = expiryDays(expiry);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<ApiTokenCreated | null>(null);
   useEffect(() => {
     if (open) {
       setName("");
       setScope("read");
-      setExpiry("90");
+      setExpiry({ days: "90", never: false });
       setError(null);
       setCreated(null);
     }
   }, [open]);
   const create = useMutation({
     mutationFn: () =>
-      security.createApiToken({ name: name.trim(), scope, expires_in_days: expiry === "never" ? null : Number(expiry) }),
+      security.createApiToken({ name: name.trim(), scope, expires_in_days: days ?? null }),
     onSuccess: (res) => {
       setCreated(res);
       void qc.invalidateQueries({ queryKey: apiTokenKeys.mine });
@@ -83,7 +83,7 @@ function CreateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
             <Field label={t("apiTokens.name")} htmlFor="at-name" hint={t("apiTokens.nameHint")}>
               <Input id="at-name" maxLength={64} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
             </Field>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid gap-3">
               <Field label={t("apiTokens.scope")} htmlFor="at-scope">
                 <Select value={scope} onValueChange={(v) => setScope(v as "read" | "write" | "connect")}>
                   <SelectTrigger id="at-scope">
@@ -97,19 +97,7 @@ function CreateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
                 </Select>
               </Field>
               <Field label={t("apiTokens.expiry")} htmlFor="at-expiry">
-                <Select value={expiry} onValueChange={(v) => setExpiry(v as Expiry)}>
-                  <SelectTrigger id="at-expiry">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(["30", "90", "365"] as const).map((d) => (
-                      <SelectItem key={d} value={d}>
-                        {t("apiTokens.days", { count: Number(d) })}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value="never">{t("apiTokens.noExpiry")}</SelectItem>
-                  </SelectContent>
-                </Select>
+                <TokenExpiry id="at-expiry" value={expiry} onChange={setExpiry} />
               </Field>
             </div>
             <p className="text-xs text-muted-foreground">{t(scope === "write" ? "apiTokens.scopeWriteHint" : scope === "connect" ? "apiTokens.scopeConnectHint" : "apiTokens.scopeReadHint")}</p>
@@ -122,7 +110,7 @@ function CreateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 {t("common.cancel")}
               </Button>
-              <Button type="submit" disabled={create.isPending || !name.trim()}>
+              <Button type="submit" disabled={create.isPending || !name.trim() || days === undefined}>
                 {t("apiTokens.create")}
               </Button>
             </DialogFooter>

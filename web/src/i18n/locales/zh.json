@@ -1273,7 +1273,9 @@
     "revokeUserTitle": "撤销{{user}}的令牌“{{name}}”？",
     "revokeDescription": "使用此令牌的脚本将立即停止工作。",
     "revoked": "令牌已撤销",
-    "docsNote": "令牌仅适用于管理地址的面板 API，不适用于 RustDesk 客户端 API。有关示例，请参阅 docs/api.md。"
+    "docsNote": "令牌仅适用于管理地址的面板 API，不适用于 RustDesk 客户端 API。有关示例，请参阅 docs/api.md。",
+    "expiryUnit": "天",
+    "expiryInvalid": "1 到 {{max}} 之间的整数天数"
   },
   "reset": {
     "title": "选择新密码",
@@ -2104,11 +2106,27 @@
     "http": "通过 HTTP",
     "local": "本地命令",
     "recommended": "推荐",
-    "httpHint": "将 rdp_... 替换为上方列表中的令牌。只读令牌只能使用读取工具。",
+    "httpHint": "只读令牌只能获得读取工具。",
     "httpOff": "面板的 MCP 端点已关闭。管理员可在 设置 → 常规 中启用（或通过 <code>RDPANEL_MCP=read</code>、<code>write</code>、<code>dangerous</code> 设置默认值）。",
     "localHint": "在本机运行 rdpanel 程序以连接面板 API。如需允许代理执行更改，请在 rdpanel mcp 命令中添加 --allow-write。",
     "installBinary": "获取二进制文件（Go 1.26+）",
     "desktop": "Claude Desktop：设置 → 开发者 → 编辑配置",
-    "tokenNote": "在上方创建令牌，然后替换 rdp_...。令牌只显示一次。您可在此撤销令牌，以停止代理访问。"
+    "tokenNote": "在上方创建令牌，然后替换 rdp_...。令牌只显示一次。您可在此撤销令牌，以停止代理访问。",
+    "token": {
+      "title": "此代理的令牌：",
+      "create": "生成令牌",
+      "hint": "名为“MCP agent <日期>”的个人 API 令牌，有效期按您的设置，会自动填入下面的命令。",
+      "shownOnce": "请立即复制：“{{name}}”只显示这一次。在 API 令牌中撤销它即可断开代理。"
+    },
+    "secret": {
+      "label": "令牌存放位置",
+      "env": "环境变量",
+      "inline": "命令中",
+      "envStep1": "请您自己运行，不要在代理的聊天中运行：它会把令牌保存到当前用户的 <code>RDPANEL_TOKEN</code>。",
+      "envStep2": "然后重启终端和代理。下面的命令不含令牌，可以让代理看到并执行。",
+      "projectFile": "项目中的 .mcp.json（Claude Code 会展开 ${RDPANEL_TOKEN}）",
+      "desktopEnv": "macOS 上的 Claude Desktop 不读取 ~/.profile；请在那里使用“命令中”。"
+    },
+    "tokenNoteCreated": "命令中已包含此令牌。在 API 令牌中撤销它即可断开代理。"
   }
 }
