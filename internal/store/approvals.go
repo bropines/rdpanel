@@ -34,9 +34,11 @@ type Approval struct {
 	RequesterName   string
 	// APITokenID is the token the request came with (informational).
 	APITokenID *int64
-	Summary    string
-	Level      string
-	Targets    []string
+	// Actor is the agent's client (e.g. its HTTP token name), informational.
+	Actor   string
+	Summary string
+	Level   string
+	Targets []string
 	// TargetsSHA256 and ArgsSHA256 are lowercase hex.
 	TargetsSHA256 string
 	ArgsSHA256    string
@@ -67,7 +69,7 @@ type Approvals struct {
 	now func() time.Time
 }
 
-const approvalSelect = `SELECT id, requester_user_id, requester_name, api_token_id, summary, level, targets,
+const approvalSelect = `SELECT id, requester_user_id, requester_name, api_token_id, actor, summary, level, targets,
 	targets_sha256, args_sha256, why, status, decided_by_user_id, decided_by_name, decision_reason,
 	created_at, expires_at, decided_at, consumed_at FROM approvals`
 
@@ -79,7 +81,7 @@ func scanApproval(row interface{ Scan(...any) error }) (*Approval, error) {
 		createdAt, expiresAt        int64
 		decidedAt, consumedAt       sql.NullInt64
 	)
-	if err := row.Scan(&a.ID, &requester, &a.RequesterName, &token, &a.Summary, &a.Level, &targets, &a.TargetsSHA256,
+	if err := row.Scan(&a.ID, &requester, &a.RequesterName, &token, &a.Actor, &a.Summary, &a.Level, &targets, &a.TargetsSHA256,
 		&a.ArgsSHA256, &why, &status, &decidedBy, &a.DecidedByName, &a.Reason, &createdAt, &expiresAt, &decidedAt,
 		&consumedAt); err != nil {
 		return nil, mapErr(err)
@@ -112,10 +114,10 @@ func (r *Approvals) Create(ctx context.Context, a *Approval) error {
 	}
 	targets, _ := json.Marshal(a.Targets)
 	why, _ := json.Marshal(a.Why)
-	_, err := r.q.ExecContext(ctx, `INSERT INTO approvals (id, requester_user_id, requester_name, api_token_id, summary,
+	_, err := r.q.ExecContext(ctx, `INSERT INTO approvals (id, requester_user_id, requester_name, api_token_id, actor, summary,
 		level, targets, targets_sha256, args_sha256, why, status, created_at, expires_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		a.ID, nullID(a.RequesterUserID), a.RequesterName, nullID(a.APITokenID), a.Summary, a.Level, string(targets),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		a.ID, nullID(a.RequesterUserID), a.RequesterName, nullID(a.APITokenID), a.Actor, a.Summary, a.Level, string(targets),
 		a.TargetsSHA256, a.ArgsSHA256, string(why), string(a.Status), toMs(a.CreatedAt), toMs(a.ExpiresAt))
 	return mapErr(err)
 }

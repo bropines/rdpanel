@@ -56,7 +56,8 @@ function ApprovalCard({ a, highlight }: { a: Approval; highlight: boolean }) {
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span>
-          {t("approvals.requestedBy", { name: a.requester.name })} · <RelativeTime iso={a.created_at} />
+          {t("approvals.requestedBy", { name: a.requester.name })}
+          {a.actor && ` (${a.actor})`} · <RelativeTime iso={a.created_at} />
         </span>
         {(a.status === "pending" || a.status === "approved") && (
           <span>

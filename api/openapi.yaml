@@ -6323,10 +6323,11 @@ components:
         name: { type: string }
     Approval:
       type: object
-      required: [id, status, summary, level, targets, targets_sha256, args_sha256, why, requester, created_at, expires_at, decided_by, decided_at, reason, consumed_at]
+      required: [id, status, actor, summary, level, targets, targets_sha256, args_sha256, why, requester, created_at, expires_at, decided_by, decided_at, reason, consumed_at, url]
       properties:
         id: { type: string }
         status: { type: string, enum: [pending, approved, denied, consumed, expired] }
+        actor: { type: string, description: "The agent's client as it named itself (e.g. its HTTP token name); empty if not sent." }
         summary: { type: string }
         level: { type: string }
         targets: { type: array, items: { type: string }, description: Device ids, sorted and de-duplicated. }
@@ -6343,13 +6344,15 @@ components:
         decided_at: { type: [string, "null"], format: date-time }
         reason: { type: string }
         consumed_at: { type: [string, "null"], format: date-time }
+        url: { type: string, description: "The request in the panel, for a person to decide: absolute when the panel knows its public or admin URL, a path (/approvals?approval=...) otherwise." }
     ApprovalCreate:
       type: object
       required: [summary, level, targets, targets_sha256, args_sha256]
       additionalProperties: false
       properties:
         summary: { type: string, minLength: 1, maxLength: 2000, description: What the person approves, in words. }
-        level: { type: string, minLength: 1, maxLength: 32, description: "The agent's risk level, e.g. write or dangerous." }
+        level: { type: string, minLength: 1, maxLength: 128, description: "The agent's risk level, e.g. write, dangerous or runbook:reboot." }
+        actor: { type: string, maxLength: 128, description: "The agent's client (e.g. its HTTP token name), shown to the person deciding." }
         targets: { type: array, maxItems: 1000, items: { type: string, minLength: 1, maxLength: 64 } }
         targets_sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
         args_sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: The agent's hash of the exact call. }

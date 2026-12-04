@@ -204,6 +204,8 @@ func TestApprovalValidation(t *testing.T) {
 		"uppercase hash":              {"args_sha256": strings.ToUpper(hexSum("x"))},
 		"empty summary":               {"summary": " "},
 		"ttl too long":                {"ttl_seconds": 7200},
+		"level too long":              {"level": strings.Repeat("l", 129)},
+		"actor too long":              {"actor": strings.Repeat("a", 129)},
 	} {
 		body := map[string]any{}
 		for k, v := range base {
@@ -216,6 +218,17 @@ func TestApprovalValidation(t *testing.T) {
 			t.Errorf("%s: %d %v", name, code, m)
 		}
 	}
+	// A long level (runbook:<name>) and the actor pass; the answer links to the request.
+	long := map[string]any{"actor": "claude-code"}
+	for k, v := range base {
+		long[k] = v
+	}
+	long["level"] = "runbook:" + strings.Repeat("r", 120)
+	code, m := a.e.bearer(http.MethodPost, "/approvals", a.agent, long)
+	if code != http.StatusCreated || m["actor"] != "claude-code" || m["level"] != long["level"] ||
+		m["url"] != "http://panel.test/approvals?approval="+m["id"].(string) {
+		t.Fatalf("long level: %d %v", code, m)
+	}
 	// A read token cannot ask.
 	rtok, _ := a.admin.mint("ro", "read", nil)
 	if code, _ := a.e.bearer(http.MethodPost, "/approvals", rtok, base); code != http.StatusForbidden {
@@ -226,7 +239,7 @@ func TestApprovalValidation(t *testing.T) {
 		t.Fatalf("connect token wrote: %d", code)
 	}
 	// Pending requests per requester are bounded.
-	for i := 0; i < maxPendingApprovals; i++ {
+	for i := 1; i < maxPendingApprovals; i++ {
 		a.request(t, nil)
 	}
 	if code, m := a.e.bearer(http.MethodPost, "/approvals", a.agent, base); code != http.StatusConflict || errCode(m) != "approval_limit" {

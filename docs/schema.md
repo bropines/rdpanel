@@ -298,7 +298,7 @@ hbbs/hbbr admin-channel calls are recorded as `server.command` (mutating typed c
 ### `approvals`
 Agent approval requests ([api.md → Approvals](api.md#approvals)): `id` (`apr_` + random
 hex), requester `requester_user_id` (SET NULL) + `requester_name`, `api_token_id`,
-`summary`, `level`, `targets` (JSON array of device ids), `targets_sha256` and
+`actor` (the agent's client), `summary`, `level`, `targets` (JSON array of device ids), `targets_sha256` and
 `args_sha256` (64 hex each; consume must present the same), `why` (JSON array), `status`
 (`pending` / `approved` / `denied` / `consumed`; "expired" is computed from `expires_at`),
 `decided_by_user_id` (SET NULL) + `decided_by_name`, `decision_reason`, `created_at`,

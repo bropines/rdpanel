@@ -4767,6 +4767,8 @@ export interface components {
             id: string;
             /** @enum {string} */
             status: "pending" | "approved" | "denied" | "consumed" | "expired";
+            /** @description The agent's client as it named itself (e.g. its HTTP token name); empty if not sent. */
+            actor: string;
             summary: string;
             level: string;
             /** @description Device ids */
@@ -4785,12 +4787,16 @@ export interface components {
             reason: string;
             /** Format: date-time */
             consumed_at: string | null;
+            /** @description The request in the panel, for a person to decide: absolute when the panel knows its public or admin URL, a path (/approvals?approval=...) otherwise. */
+            url: string;
         };
         ApprovalCreate: {
             /** @description What the person approves */
             summary: string;
-            /** @description The agent's risk level, e.g. write or dangerous. */
+            /** @description The agent's risk level, e.g. write, dangerous or runbook:reboot. */
             level: string;
+            /** @description The agent's client (e.g. its HTTP token name), shown to the person deciding. */
+            actor?: string;
             targets: string[];
             targets_sha256: string;
             /** @description The agent's hash of the exact call. */

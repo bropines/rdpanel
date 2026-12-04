@@ -107,6 +107,7 @@ type approvalPartyDTO struct {
 type approvalDTO struct {
 	ID            string            `json:"id"`
 	Status        string            `json:"status"`
+	Actor         string            `json:"actor"`
 	Summary       string            `json:"summary"`
 	Level         string            `json:"level"`
 	Targets       []string          `json:"targets"`
@@ -120,10 +121,30 @@ type approvalDTO struct {
 	DecidedAt     *time.Time        `json:"decided_at"`
 	Reason        string            `json:"reason"`
 	ConsumedAt    *time.Time        `json:"consumed_at"`
+	URL           string            `json:"url"`
+}
+
+func (a *agentsCore) newApprovalDTO(ap *store.Approval) approvalDTO {
+	out := newApprovalDTO(ap, a.d.Store.Now())
+	out.URL = a.approvalURL(ap.ID)
+	return out
+}
+
+// approvalURL links to the request in the panel: absolute with a public or
+// admin URL configured, a path otherwise.
+func (a *agentsCore) approvalURL(id string) string {
+	base := ""
+	if c := a.d.Config; c != nil {
+		base = c.AdminURL
+		if base == "" {
+			base = c.PublicURL
+		}
+	}
+	return strings.TrimRight(base, "/") + "/approvals?approval=" + id
 }
 
 func newApprovalDTO(a *store.Approval, now time.Time) approvalDTO {
-	out := approvalDTO{ID: a.ID, Status: string(a.Effective(now)), Summary: a.Summary, Level: a.Level, Targets: a.Targets,
+	out := approvalDTO{ID: a.ID, Status: string(a.Effective(now)), Actor: a.Actor, Summary: a.Summary, Level: a.Level, Targets: a.Targets,
 		TargetsSHA256: a.TargetsSHA256, ArgsSHA256: a.ArgsSHA256, Why: a.Why,
 		Requester: approvalPartyDTO{ID: a.RequesterUserID, Name: a.RequesterName}, CreatedAt: a.CreatedAt,
 		ExpiresAt: a.ExpiresAt, DecidedAt: a.DecidedAt, Reason: a.Reason, ConsumedAt: a.ConsumedAt}
@@ -134,6 +155,7 @@ func newApprovalDTO(a *store.Approval, now time.Time) approvalDTO {
 }
 
 type approvalRequest struct {
+	Actor         string   `json:"actor"`
 	Summary       string   `json:"summary"`
 	Level         string   `json:"level"`
 	Targets       []string `json:"targets"`
@@ -157,14 +179,8 @@ func (a *agentsCore) publishApproval(t events.Type, ap *store.Approval) {
 	}
 	ev := events.Approval{ID: ap.ID, Status: string(ap.Effective(a.d.Store.Now())), Summary: ap.Summary, Level: ap.Level,
 		Requester: ap.RequesterName, Targets: len(ap.Targets), ExpiresAt: ap.ExpiresAt, DecidedBy: ap.DecidedByName}
-	if c := a.d.Config; c != nil {
-		base := c.AdminURL
-		if base == "" {
-			base = c.PublicURL
-		}
-		if base != "" {
-			ev.URL = strings.TrimRight(base, "/") + "/approvals?approval=" + ap.ID
-		}
+	if u := a.approvalURL(ap.ID); strings.HasPrefix(u, "http") {
+		ev.URL = u
 	}
 	a.d.Events.Publish(t, ev, events.Admins)
 }
@@ -187,8 +203,12 @@ func (a *agentsCore) handleCreateApproval(w http.ResponseWriter, r *http.Request
 		f["summary"] = "must be 1-2000 characters"
 	}
 	req.Level = strings.TrimSpace(req.Level)
-	if n := runes(req.Level); n < 1 || n > 32 {
-		f["level"] = "must be 1-32 characters"
+	if n := runes(req.Level); n < 1 || n > 128 {
+		f["level"] = "must be 1-128 characters"
+	}
+	req.Actor = strings.TrimSpace(req.Actor)
+	if runes(req.Actor) > 128 {
+		f["actor"] = "must be at most 128 characters"
 	}
 	if len(req.Targets) > maxApprovalTargets {
 		f["targets"] = "at most 1000 devices"
@@ -248,7 +268,7 @@ func (a *agentsCore) handleCreateApproval(w http.ResponseWriter, r *http.Request
 	if why == nil {
 		why = []string{}
 	}
-	ap := &store.Approval{ID: id, RequesterUserID: &u.ID, RequesterName: u.Username, Summary: req.Summary,
+	ap := &store.Approval{ID: id, RequesterUserID: &u.ID, RequesterName: u.Username, Actor: req.Actor, Summary: req.Summary,
 		Level: req.Level, Targets: targets, TargetsSHA256: req.TargetsSHA256, ArgsSHA256: req.ArgsSHA256, Why: why,
 		ExpiresAt: a.d.Store.Now().Add(ttl)}
 	if s.APIToken != nil {
@@ -261,7 +281,7 @@ func (a *agentsCore) handleCreateApproval(w http.ResponseWriter, r *http.Request
 	a.audit(ctx, r, "approval.request", "approval", ap.ID, map[string]any{"summary": ap.Summary, "level": ap.Level,
 		"targets": len(ap.Targets)})
 	a.publishApproval(events.ApprovalRequested, ap)
-	httpx.WriteJSON(w, http.StatusCreated, newApprovalDTO(ap, a.d.Store.Now()))
+	httpx.WriteJSON(w, http.StatusCreated, a.newApprovalDTO(ap))
 }
 
 // countPendingFor counts the open requests of a requester.
@@ -294,7 +314,7 @@ func (a *agentsCore) loadApproval(w http.ResponseWriter, r *http.Request) *store
 
 func (a *agentsCore) handleGetApproval(w http.ResponseWriter, r *http.Request) {
 	if ap := a.loadApproval(w, r); ap != nil {
-		httpx.WriteJSON(w, http.StatusOK, newApprovalDTO(ap, a.d.Store.Now()))
+		httpx.WriteJSON(w, http.StatusOK, a.newApprovalDTO(ap))
 	}
 }
 
@@ -311,10 +331,9 @@ func (a *agentsCore) handleListApprovals(w http.ResponseWriter, r *http.Request)
 		a.fail500(w, r, "list approvals", err)
 		return
 	}
-	now := a.d.Store.Now()
 	out := make([]approvalDTO, 0, len(rows))
 	for _, ap := range rows {
-		out = append(out, newApprovalDTO(ap, now))
+		out = append(out, a.newApprovalDTO(ap))
 	}
 	httpx.WriteJSON(w, http.StatusOK, newPagedList(out, total, p))
 }
@@ -371,7 +390,7 @@ func (a *agentsCore) handleDecideApproval(w http.ResponseWriter, r *http.Request
 	a.audit(ctx, r, "approval."+req.Decision, "approval", ap.ID, map[string]any{"summary": ap.Summary,
 		"level": ap.Level, "requester": ap.RequesterName, "targets": len(ap.Targets), "reason": req.Reason})
 	a.publishApproval(events.ApprovalChanged, ap)
-	httpx.WriteJSON(w, http.StatusOK, newApprovalDTO(ap, a.d.Store.Now()))
+	httpx.WriteJSON(w, http.StatusOK, a.newApprovalDTO(ap))
 }
 
 type consumeRequest struct {
@@ -434,7 +453,7 @@ func (a *agentsCore) handleConsumeApproval(w http.ResponseWriter, r *http.Reques
 	}
 	a.audit(ctx, r, "approval.consume", "approval", ap.ID, map[string]any{"approved_by": ap.DecidedByName})
 	a.publishApproval(events.ApprovalChanged, ap)
-	httpx.WriteJSON(w, http.StatusOK, newApprovalDTO(ap, a.d.Store.Now()))
+	httpx.WriteJSON(w, http.StatusOK, a.newApprovalDTO(ap))
 }
 
 // ---- agent audit ----

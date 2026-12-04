@@ -173,7 +173,8 @@ out everywhere.
 Before a risky action an agent asks a person:
 
 - `POST /approvals` (`connect` or `write` token): `summary` (what a person reads,
-  up to 2000 characters), `level`, `targets` (device ids), `targets_sha256`,
+  up to 2000 characters), `level` (up to 128 characters), optional `actor` (the agent's
+  client, shown to the admin), `targets` (device ids), `targets_sha256`,
   `args_sha256` (sha256 hex of the exact command or arguments, computed by the agent),
   optional `why` (reasons) and `ttl_seconds` (60-3600, default 600). `targets_sha256` is the
   sha256 hex of the sorted, de-duplicated device ids joined with `\n`; the panel checks it
@@ -183,11 +184,14 @@ Before a risky action an agent asks a person:
   and in Telegram (`approval.requested`, with a link). `POST /approvals/{id}/decision`
   (`{"decision": "approve"|"deny", "reason"}`) needs a signed-in admin in the browser (not
   an API token) who is not the requester (403 `self_approval`).
+- Every answer carries `url`, the request in the panel, to show a person.
 - The agent polls `GET /approvals/{id}` (only the requester and admins see a request) and,
   right before it acts, calls `POST /approvals/{id}/consume` with the same `args_sha256`
   and `targets_sha256`. That works once: 409 `approval_pending`, `approval_denied`,
   `approval_expired` or `approval_consumed`; 422 `approval_mismatch` if the command or
-  the device set differs (audited; the approval stays usable for the real command).
+  the device set differs (audited; the approval stays usable for the real command). A
+  request of someone else, or none at all, answers 404. The answer names the admin who
+  approved in `decided_by.name`.
 
 Every step is in the admin audit log (`approval.request`, `approval.approve`,
 `approval.deny`, `approval.consume`, `approval.mismatch`). Requests that nobody decides

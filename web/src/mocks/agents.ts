@@ -13,6 +13,8 @@ export function seedApprovals(): S["Approval"][] {
     {
       id: "apr_9f1c2d3e4b5a69788796a5b4c3d2e1f0",
       status: "pending",
+      actor: "claude-code",
+      url: "/approvals?approval=apr_9f1c2d3e4b5a69788796a5b4c3d2e1f0",
       summary: "fleet_exec on 3 devices:\nRestart-Service Spooler",
       level: "write",
       targets: ["123456789", "234567890", "345678901"],
@@ -30,6 +32,8 @@ export function seedApprovals(): S["Approval"][] {
     {
       id: "apr_0a1b2c3d4e5f60718293a4b5c6d7e8f9",
       status: "consumed",
+      actor: "",
+      url: "/approvals?approval=apr_0a1b2c3d4e5f60718293a4b5c6d7e8f9",
       summary: "fleet_exec on 1 device:\nwinget upgrade --all",
       level: "dangerous",
       targets: ["123456789"],
