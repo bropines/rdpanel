@@ -121,6 +121,7 @@ See [deploy.md → Passkeys](deploy.md#passkeys) for how the RP id and origins a
 | `RDPANEL_WEBHOOK_SECRET` (`webhook.secret`) | empty | optional HMAC-SHA256 secret: requests are signed over timestamp and body (`X-RDPanel-Timestamp`, `X-Signature-256`; [verifying](#webhooks)). Default only, like `RDPANEL_WEBHOOK_URL`; a secret saved in the panel is stored encrypted and never shown again |
 | `RDPANEL_TELEGRAM_BOT_TOKEN` (`telegram.bot_token`) | empty | Telegram bot (from @BotFather) that posts the same alerts as the webhook, approval requests included; notifications only ([Telegram](#telegram)). Default only: Settings → General → Monitoring and alerts overrides token and chat once saved; a token saved there is stored encrypted |
 | `RDPANEL_TELEGRAM_CHAT_ID` (`telegram.chat_id`) | empty | chat to post to: a numeric id (`-1001234567890`) or `@channel`; both token and chat are needed |
+| `RDPANEL_TELEGRAM_THREAD_ID` (`telegram.thread_id`) | empty | topic of a forum group to post to (`message_thread_id`, the `42` of a topic link `t.me/c/1234567890/42`); empty = the chat itself, which is the General topic in a forum group. Default only, like the chat |
 
 ### Federation
 
@@ -173,6 +174,10 @@ to the chat (or make it an admin of the channel) and set the bot token and chat 
 text with a link to the panel (an approval request links to its card in Approvals); the bot
 has no buttons and reads nothing, so decisions are always made in the panel. The token is
 stored encrypted, never shown again and redacted from logs.
+
+In a forum group, set **Topic ID** (or `RDPANEL_TELEGRAM_THREAD_ID`) to post into one topic
+instead of General: it is the last number of a link to the topic, `42` in
+`t.me/c/1234567890/42`.
 
 ## Example YAML
 

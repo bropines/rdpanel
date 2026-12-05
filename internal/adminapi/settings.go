@@ -173,6 +173,7 @@ type webhookSettings struct {
 // telegramSettings never carries the bot token, only whether one is set.
 type telegramSettings struct {
 	ChatID   string `json:"chat_id"`
+	ThreadID string `json:"thread_id"`
 	HasToken bool   `json:"has_token"`
 }
 
@@ -348,8 +349,8 @@ func (a *resources) loadSettings(ctx context.Context) (panelSettingsDTO, error) 
 	errs(e)
 	whURL, whSecret := rt.Webhook(ctx)
 	s.Webhook = webhookSettings{URL: whURL, HasSecret: whSecret != ""}
-	tgToken, tgChat := rt.Telegram(ctx)
-	s.Telegram = telegramSettings{ChatID: tgChat, HasToken: tgToken != ""}
+	tgToken, tgChat, tgThread := rt.Telegram(ctx)
+	s.Telegram = telegramSettings{ChatID: tgChat, ThreadID: tgThread, HasToken: tgToken != ""}
 	s.Monitoring.MetricsPerDevice = rt.MetricsPerDevice(ctx)
 	s.Clients.SysinfoPresets = rt.SysinfoPresets(ctx)
 	s.Agents.AccessWindowsEnforce = rt.AgentWindowsEnforced(ctx)
@@ -442,6 +443,7 @@ type panelSettingsPatch struct {
 	} `json:"webhook"`
 	Telegram *struct {
 		ChatID   *string     `json:"chat_id"`
+		ThreadID *string     `json:"thread_id"`
 		BotToken opt[string] `json:"bot_token"`
 	} `json:"telegram"`
 	Monitoring *struct {
@@ -652,13 +654,19 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 		set[runtimecfg.KeyWebhook] = wh
 		webhookSecrets = append(webhook.URLSecrets(wh.URL), secret)
 	}
-	if p := in.Telegram; p != nil && (p.ChatID != nil || p.BotToken.Set) {
-		curToken, curChat := a.d.rt().Telegram(ctx)
-		tg := runtimecfg.Telegram{ChatID: curChat}
+	if p := in.Telegram; p != nil && (p.ChatID != nil || p.ThreadID != nil || p.BotToken.Set) {
+		curToken, curChat, curThread := a.d.rt().Telegram(ctx)
+		tg := runtimecfg.Telegram{ChatID: curChat, ThreadID: curThread}
 		if p.ChatID != nil {
 			tg.ChatID = strings.TrimSpace(*p.ChatID)
 			if tg.ChatID != "" && !config.TelegramChatIDRe.MatchString(tg.ChatID) {
 				f["telegram.chat_id"] = "must be a numeric chat id (negative for groups) or @channel"
+			}
+		}
+		if p.ThreadID != nil {
+			tg.ThreadID = strings.TrimSpace(*p.ThreadID)
+			if tg.ThreadID != "" && !config.TelegramThreadIDRe.MatchString(tg.ThreadID) {
+				f["telegram.thread_id"] = "must be a numeric topic id"
 			}
 		}
 		token := curToken
@@ -981,7 +989,7 @@ func (a *resources) handleDeleteLogo(w http.ResponseWriter, r *http.Request) {
 
 // TelegramSender sends one Telegram message (telegram.Service).
 type TelegramSender interface {
-	Send(ctx context.Context, token, chatID, text string) error
+	Send(ctx context.Context, token, chatID, threadID, text string) error
 }
 
 // handleTestTelegram sends a test message with the saved bot token and chat.
@@ -991,12 +999,12 @@ func (a *resources) handleTestTelegram(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusServiceUnavailable, "telegram_unavailable", "Telegram notifications are not available")
 		return
 	}
-	token, chat := a.d.rt().Telegram(ctx)
+	token, chat, thread := a.d.rt().Telegram(ctx)
 	if token == "" || chat == "" {
 		conflict(w, "telegram_not_configured", "save a bot token and a chat id first")
 		return
 	}
-	if err := a.d.Telegram.Send(ctx, token, chat, "RD Panel: test message. Approval requests and alerts will arrive here."); err != nil {
+	if err := a.d.Telegram.Send(ctx, token, chat, thread, "RD Panel: test message. Approval requests and alerts will arrive here."); err != nil {
 		httpx.WriteError(w, http.StatusBadGateway, "telegram_failed", err.Error())
 		return
 	}

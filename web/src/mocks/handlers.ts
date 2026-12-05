@@ -1871,6 +1871,7 @@ export const handlers = [
     }
     if (b.telegram) {
       if (b.telegram.chat_id !== undefined) s.telegram.chat_id = b.telegram.chat_id;
+      if (b.telegram.thread_id !== undefined) s.telegram.thread_id = b.telegram.thread_id;
       if (b.telegram.bot_token !== undefined) s.telegram.has_token = !!b.telegram.bot_token;
     }
     if (b.auth) Object.assign(s.auth, b.auth);

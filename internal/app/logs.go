@@ -55,7 +55,7 @@ func (a *App) initLogs() {
 	if u, sec := a.Runtime.Webhook(context.Background()); u != "" || sec != "" {
 		secrets = append(append(secrets, webhook.URLSecrets(u)...), sec)
 	}
-	if tok, _ := a.Runtime.Telegram(context.Background()); tok != "" {
+	if tok, _, _ := a.Runtime.Telegram(context.Background()); tok != "" {
 		secrets = append(secrets, tok)
 	}
 	secrets = append(secrets, a.keySecrets...)

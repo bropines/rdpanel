@@ -248,6 +248,7 @@ describe("panel settings form", () => {
     punch_requests_days: "30",
     agent_audit_days: "365",
     telegram_chat_id: "",
+    telegram_thread_id: "",
     telegram_token: "",
     telegram_token_clear: false,
   };
@@ -294,6 +295,16 @@ describe("panel settings form", () => {
     expect(settingsSchema.safeParse({ ...values, access_window_default_minutes: "90" }).success).toBe(false);
     expect(settingsSchema.safeParse({ ...values, access_window_max_minutes: "1441" }).success).toBe(false);
     expect(p.share_links).toEqual({ enabled: true, page_title: "Connect to Acme", description: "Call IT" });
+    // the forum topic is optional and numeric; the bot token stays write-only
+    expect(p.telegram).toEqual({ chat_id: "", thread_id: "" });
+    expect(toPatch({ ...values, telegram_chat_id: "-1001234567890", telegram_thread_id: " 42 " }).telegram).toEqual({
+      chat_id: "-1001234567890",
+      thread_id: "42",
+    });
+    expect(issues(settingsSchema.safeParse({ ...values, telegram_thread_id: "general" }))).toEqual({
+      telegram_thread_id: "settings.rt.telegramThreadInvalid",
+    });
+    expect(settingsSchema.safeParse({ ...values, telegram_thread_id: "0" }).success).toBe(false);
     expect(p.auth?.client_token_lifetime_hours).toBe(4380);
     expect(p.retention?.admin_audit_days).toBe(0);
   });

@@ -60,6 +60,7 @@ type Webhook struct {
 // crypto.TelegramTokenAD.
 type Telegram struct {
 	ChatID   string `json:"chat_id"`
+	ThreadID string `json:"thread_id,omitempty"`
 	TokenEnc []byte `json:"token_enc,omitempty"`
 }
 
@@ -245,19 +246,20 @@ func (r *Runtime) TelegramFromConfig(ctx context.Context) bool {
 	return errors.Is(err, store.ErrNotFound)
 }
 
-// Telegram is the bot token and chat id (either "" = off).
-func (r *Runtime) Telegram(ctx context.Context) (token, chatID string) {
+// Telegram is the bot token and chat id (either "" = off) and the topic of
+// a forum group ("" = none).
+func (r *Runtime) Telegram(ctx context.Context) (token, chatID, threadID string) {
 	c := r.Config().Telegram
 	if r.TelegramFromConfig(ctx) {
-		return c.BotToken.Reveal(), c.ChatID
+		return c.BotToken.Reveal(), c.ChatID, c.ThreadID
 	}
-	t := get(ctx, r, KeyTelegram, Telegram{ChatID: c.ChatID}, nil)
+	t := get(ctx, r, KeyTelegram, Telegram{ChatID: c.ChatID, ThreadID: c.ThreadID}, nil)
 	if len(t.TokenEnc) > 0 && r.aead != nil {
 		if s, err := r.aead.OpenString(t.TokenEnc, crypto.TelegramTokenAD()); err == nil {
 			token = s
 		}
 	}
-	return token, t.ChatID
+	return token, t.ChatID, t.ThreadID
 }
 
 // SealTelegramToken seals token for Telegram.TokenEnc.
