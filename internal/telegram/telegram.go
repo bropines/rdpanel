@@ -24,9 +24,10 @@ const DefaultAPIBase = "https://api.telegram.org"
 
 // Config configures the notifier.
 type Config struct {
-	// Resolve returns the bot token and chat id for each message ("" = off):
-	// the panel setting can change them at runtime.
-	Resolve func(context.Context) (token, chatID string)
+	// Resolve returns the bot token and chat id for each message ("" = off)
+	// and the topic of a forum group ("" = none): the panel setting can
+	// change them at runtime.
+	Resolve func(context.Context) (token, chatID, threadID string)
 	Bus     *events.Bus
 	Log     *slog.Logger
 	Client  *http.Client
@@ -65,7 +66,7 @@ func (s *Service) Run(ctx context.Context) {
 		if err != nil {
 			return
 		}
-		token, chat := s.cfg.Resolve(ctx)
+		token, chat, thread := s.cfg.Resolve(ctx)
 		if token == "" || chat == "" {
 			continue
 		}
@@ -73,7 +74,7 @@ func (s *Service) Run(ctx context.Context) {
 		if text == "" {
 			continue
 		}
-		if err := s.Send(ctx, token, chat, text); err != nil {
+		if err := s.Send(ctx, token, chat, thread, text); err != nil {
 			s.cfg.Log.Warn("telegram: send error", slog.String("err", err.Error()))
 		}
 	}
@@ -102,12 +103,16 @@ func Format(ev events.Event) string {
 	return ""
 }
 
-// Send posts text to chat. Errors never contain the token.
-func (s *Service) Send(ctx context.Context, token, chat, text string) error {
+// Send posts text to chat, into the forum topic thread when it is not "".
+// Errors never contain the token.
+func (s *Service) Send(ctx context.Context, token, chat, thread, text string) error {
 	if len(text) > 4000 {
 		text = text[:4000]
 	}
 	form := url.Values{"chat_id": {chat}, "text": {text}, "disable_web_page_preview": {"true"}}
+	if thread != "" {
+		form.Set("message_thread_id", thread)
+	}
 	endpoint := strings.TrimRight(s.cfg.APIBase, "/") + "/bot" + token + "/sendMessage"
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(form.Encode()))
 	if err != nil {

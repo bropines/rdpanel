@@ -341,26 +341,31 @@ func TestTelegramSettings(t *testing.T) {
 	e := newTEnv(t)
 	admin, _ := e.loggedIn("root", store.RoleAdmin)
 	tok := "123456:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-	for _, bad := range []map[string]any{{"chat_id": "chat"}, {"bot_token": "nope"}} {
+	for _, bad := range []map[string]any{{"chat_id": "chat"}, {"bot_token": "nope"}, {"thread_id": "general"}, {"thread_id": "-5"}} {
 		if code, m, _ := admin.do(http.MethodPatch, "/settings", map[string]any{"telegram": bad}); code != http.StatusBadRequest {
 			t.Errorf("%v: %d %v", bad, code, m)
 		}
 	}
-	code, m, _ := admin.do(http.MethodPatch, "/settings", map[string]any{"telegram": map[string]any{"chat_id": "-100123", "bot_token": tok}})
+	code, m, _ := admin.do(http.MethodPatch, "/settings", map[string]any{"telegram": map[string]any{"chat_id": "-100123", "thread_id": "42", "bot_token": tok}})
 	if code != 200 {
 		t.Fatalf("save: %d %v", code, m)
 	}
 	tg := m["telegram"].(map[string]any)
-	if tg["chat_id"] != "-100123" || tg["has_token"] != true || strings.Contains(fmt.Sprint(m), tok) {
+	if tg["chat_id"] != "-100123" || tg["thread_id"] != "42" || tg["has_token"] != true || strings.Contains(fmt.Sprint(m), tok) {
 		t.Fatalf("telegram: %v", tg)
 	}
-	if got, chat := runtimecfg.New(e.st.Settings, e.deps.Config, e.aead).Telegram(t.Context()); got != tok || chat != "-100123" {
-		t.Fatalf("runtime: %q %q", got, chat)
+	if got, chat, thread := runtimecfg.New(e.st.Settings, e.deps.Config, e.aead).Telegram(t.Context()); got != tok || chat != "-100123" || thread != "42" {
+		t.Fatalf("runtime: %q %q %q", got, chat, thread)
 	}
-	// The chat changes, the token stays.
+	// The chat changes, the token and the topic stay.
 	_, m, _ = admin.do(http.MethodPatch, "/settings", map[string]any{"telegram": map[string]any{"chat_id": "@rdpanel_alerts"}})
-	if tg := m["telegram"].(map[string]any); tg["chat_id"] != "@rdpanel_alerts" || tg["has_token"] != true {
+	if tg := m["telegram"].(map[string]any); tg["chat_id"] != "@rdpanel_alerts" || tg["thread_id"] != "42" || tg["has_token"] != true {
 		t.Fatalf("chat change: %v", tg)
+	}
+	// An empty topic posts to the chat itself.
+	_, m, _ = admin.do(http.MethodPatch, "/settings", map[string]any{"telegram": map[string]any{"thread_id": ""}})
+	if tg := m["telegram"].(map[string]any); tg["chat_id"] != "@rdpanel_alerts" || tg["thread_id"] != "" || tg["has_token"] != true {
+		t.Fatalf("topic removal: %v", tg)
 	}
 	// No sender wired in this test: the test message is unavailable.
 	if code, _, _ := admin.do(http.MethodPost, "/settings/telegram/test", nil); code != http.StatusServiceUnavailable {

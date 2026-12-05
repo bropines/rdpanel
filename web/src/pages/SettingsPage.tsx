@@ -59,6 +59,8 @@ const webhookUrl = z
 
 /** Telegram chat: a numeric id (negative for groups) or @channel. Exported for tests. */
 export const TELEGRAM_CHAT_RE = /^(-?d{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$/;
+/** Telegram topic of a forum group (message_thread_id). Exported for tests. */
+export const TELEGRAM_THREAD_RE = /^[1-9][0-9]{0,9}$/;
 /** A bot token from @BotFather. */
 export const TELEGRAM_TOKEN_RE = /^d{3,20}:[A-Za-z0-9_-]{30,64}$/;
 
@@ -101,6 +103,7 @@ export const settingsSchema = z.object({
   webhook_secret: z.string().max(256, "validation.tooLong"),
   webhook_secret_clear: z.boolean(),
   telegram_chat_id: z.string().trim().refine((v) => !v || TELEGRAM_CHAT_RE.test(v), "settings.rt.telegramChatInvalid"),
+  telegram_thread_id: z.string().trim().refine((v) => !v || TELEGRAM_THREAD_RE.test(v), "settings.rt.telegramThreadInvalid"),
   telegram_token: z.string().trim().refine((v) => !v || TELEGRAM_TOKEN_RE.test(v), "settings.rt.telegramTokenInvalid"),
   telegram_token_clear: z.boolean(),
   share_page_title: z.string().trim().max(80, "validation.tooLong"),
@@ -169,6 +172,7 @@ function toValues(s: PanelSettings): SettingsValues {
     webhook_secret: "",
     webhook_secret_clear: false,
     telegram_chat_id: s.telegram.chat_id,
+    telegram_thread_id: s.telegram.thread_id,
     telegram_token: "",
     telegram_token_clear: false,
     share_page_title: s.share_links.page_title,
@@ -219,6 +223,7 @@ export function toPatch(v: SettingsValues): PanelSettingsPatch {
     },
     telegram: {
       chat_id: v.telegram_chat_id.trim(),
+      thread_id: v.telegram_thread_id.trim(),
       ...(v.telegram_token_clear ? { bot_token: null } : v.telegram_token.trim() ? { bot_token: v.telegram_token.trim() } : {}),
     },
     share_links: { enabled: v.share_links_enabled, page_title: v.share_page_title.trim(), description: v.share_description.trim() },
@@ -405,23 +410,35 @@ function LogoUploader({ hasLogo }: { hasLogo: boolean }) {
   );
 }
 
-/** Settings → Monitoring and alerts: Telegram chat, bot token (write-only) and a test message. */
+/** Settings → Monitoring and alerts: Telegram chat, forum topic, bot token (write-only) and a test message. */
 function TelegramFields({ form, settings }: { form: ReturnType<typeof useForm<SettingsValues>>; settings: PanelSettings }) {
   const { t } = useTranslation();
   const toastError = useToastError();
   const errors = form.formState.errors;
-  const msg = (k: "telegram_chat_id" | "telegram_token") => (errors[k]?.message ? t(errors[k]!.message!) : undefined);
+  const msg = (k: "telegram_chat_id" | "telegram_thread_id" | "telegram_token") => (errors[k]?.message ? t(errors[k]!.message!) : undefined);
   const test = useMutation({
     mutationFn: settingsApi.testTelegram,
     onSuccess: () => toast.success(t("settings.rt.telegramTestSent")),
     onError: toastError,
   });
   const saved = settings.telegram;
-  const dirty = !!form.formState.dirtyFields.telegram_chat_id || !!form.watch("telegram_token") || form.watch("telegram_token_clear");
+  const dirty =
+    !!form.formState.dirtyFields.telegram_chat_id ||
+    !!form.formState.dirtyFields.telegram_thread_id ||
+    !!form.watch("telegram_token") ||
+    form.watch("telegram_token_clear");
   return (
     <>
       <Field label={t("settings.rt.telegramChat")} htmlFor="s-telegram_chat_id" error={msg("telegram_chat_id")} hint={t("settings.rt.telegramChatHint")}>
         <Input id="s-telegram_chat_id" className="max-w-72" placeholder="-1001234567890" {...form.register("telegram_chat_id")} />
+      </Field>
+      <Field
+        label={t("settings.rt.telegramThread")}
+        htmlFor="s-telegram_thread_id"
+        error={msg("telegram_thread_id")}
+        hint={t("settings.rt.telegramThreadHint")}
+      >
+        <Input id="s-telegram_thread_id" className="max-w-72" inputMode="numeric" placeholder="42" {...form.register("telegram_thread_id")} />
       </Field>
       <Field label={t("settings.rt.telegramToken")} htmlFor="s-telegram_token" error={msg("telegram_token")} hint={t("settings.rt.telegramTokenHint")}>
         <div className="flex flex-wrap items-center gap-2">

@@ -5639,10 +5639,12 @@ export interface components {
                 /** @description Requests are signed (X-Signature-256). */
                 has_secret: boolean;
             };
-            /** @description Approval requests and critical alerts to a Telegram chat through a bot (notifications only). Defaults RDPANEL_TELEGRAM_BOT_TOKEN and RDPANEL_TELEGRAM_CHAT_ID. The token is never returned. */
+            /** @description Approval requests and critical alerts to a Telegram chat through a bot (notifications only). Defaults RDPANEL_TELEGRAM_BOT_TOKEN, RDPANEL_TELEGRAM_CHAT_ID and RDPANEL_TELEGRAM_THREAD_ID. The token is never returned. */
             telegram: {
                 /** @description Empty = off. */
                 chat_id: string;
+                /** @description Topic of a forum group (message_thread_id); empty = the chat itself. */
+                thread_id: string;
                 has_token: boolean;
             };
             monitoring: {
@@ -5758,6 +5760,8 @@ export interface components {
             telegram?: {
                 /** @description Numeric chat id (negative for groups) or @channel; empty = off. */
                 chat_id?: string;
+                /** @description Numeric topic id of a forum group; empty = the chat itself. */
+                thread_id?: string;
                 /** @description From @BotFather. Absent = keep; null or empty = off. Stored encrypted. */
                 bot_token?: string | null;
             };
