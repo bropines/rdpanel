@@ -91,7 +91,9 @@
     "enabled": "Enabled",
     "disabled": "Disabled",
     "saving": "Saving…",
-    "evaluating": "Evaluating…"
+    "evaluating": "Evaluating…",
+    "removeTag": "Remove tag {{name}}",
+    "groupId": "Group #{{id}}"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -116,7 +118,31 @@
     "passkey_limit": "You have too many passkeys. Remove one first.",
     "reauth_failed": "The password or code is wrong.",
     "reauth_required": "For your security, sign in again and retry.",
-    "role_in_use": "This control role is used by access rules. Change or delete those rules first."
+    "role_in_use": "This control role is used by access rules. Change or delete those rules first.",
+    "already_verified": "This e-mail address is already verified.",
+    "api_token_limit": "Too many API tokens. Revoke unused ones first.",
+    "approval_not_pending": "This request is no longer pending.",
+    "approval_window_closed": "This approval has no open access window.",
+    "self_approval": "You cannot decide your own request.",
+    "client_unavailable": "The RustDesk installer could not be fetched. Try again later.",
+    "email_not_configured": "E-mail is not configured on this server.",
+    "email_not_verified": "Verify your e-mail address first.",
+    "no_email": "The account has no e-mail address.",
+    "no_server_key": "The server public key is not available yet.",
+    "not_service_account": "API tokens can be issued here only for service accounts.",
+    "service_account": "This is not allowed for a service account.",
+    "user_disabled": "The account is disabled.",
+    "share_link_limit": "Too many open share links. Revoke some first.",
+    "telegram_not_configured": "Save a bot token and a chat id first.",
+    "telegram_unavailable": "Telegram notifications are not available.",
+    "logs_disabled": "The log buffer is turned off.",
+    "too_large": "The request is too large.",
+    "totp_enrollment_required": "Set up two-factor authentication first.",
+    "service_unavailable": "The service is not available right now.",
+    "gone": "This link is no longer valid.",
+    "insufficient_scope": "The access of this API token does not allow this.",
+    "federation_disabled": "Federation is turned off.",
+    "password_reset_unavailable": "Password reset by e-mail is not available."
   },
   "validation": {
     "required": "Required",
@@ -618,7 +644,8 @@
     "noPasskeys": "This account has no passkey yet",
     "personalOwnerOnly": "Only the owner can share a personal book. You can remove its shares.",
     "sharedPersonalHint": "{{name}} shared this personal book with you read-only.",
-    "passwordPlaceholder": "Your password"
+    "passwordPlaceholder": "Your password",
+    "tagsPlaceholder": "office, linux"
   },
   "audit": {
     "description": "Connections, file transfers, alarms, sign-ins and admin actions.",
@@ -693,7 +720,31 @@
       "invalid_credentials": "wrong credentials",
       "totp_invalid": "wrong 2FA code",
       "rate_limited": "rate limited",
-      "disabled": "account disabled"
+      "disabled": "account disabled",
+      "bad_credentials": "wrong credentials",
+      "unknown_user": "unknown user",
+      "no_password": "no password set",
+      "password_login_disabled": "password sign-in turned off",
+      "email_code_invalid": "wrong e-mail code",
+      "bad_tfa_code": "wrong 2FA code",
+      "bad_challenge": "invalid passkey challenge",
+      "passkey_invalid": "passkey not accepted",
+      "passkey_expired": "passkey prompt expired",
+      "passkey_replayed": "passkey response replayed",
+      "passkey_clone_warning": "passkey possibly cloned",
+      "oidc_expired": "identity provider: link expired",
+      "oidc_denied": "identity provider: cancelled there",
+      "oidc_failed": "identity provider: failed",
+      "oidc_no_account": "identity provider: no linked account",
+      "oidc_disabled": "identity provider: account disabled",
+      "oidc_ambiguous": "identity provider: several accounts match",
+      "oidc_already_linked": "identity provider: already linked",
+      "oidc_session_mismatch": "identity provider: started in another browser",
+      "oidc_email_unverified": "identity provider: e-mail not verified",
+      "oidc_cancelled": "identity provider: cancelled",
+      "oidc_code_invalid": "identity provider: wrong code",
+      "oidc_email_factor": "identity provider: account needs e-mail codes",
+      "oidc_rate_limited": "identity provider: too many attempts"
     },
     "method": "Method",
     "methods": {
@@ -717,7 +768,12 @@
     "tool": "Tool",
     "decision": "Decision",
     "approvedBy": "approved by {{name}}",
-    "targets": "Devices"
+    "targets": "Devices",
+    "decisions": {
+      "allow": "Allowed",
+      "deny": "Denied",
+      "approval_required": "Approval required"
+    }
   },
   "idp": {
     "description": "OAuth and OpenID Connect sign-in for the panel and RustDesk clients.",
@@ -897,7 +953,8 @@
         "testing": "Testing...",
         "success": "All tested ICE servers are reachable",
         "someFailed": "Some ICE servers failed or timed out",
-        "reachableCount": "reachable"
+        "reachableOf": "{{ok}}/{{total}} reachable",
+        "failed": "failed"
       },
       "ice153": {
         "notice": "RustDesk 1.5.3 and later ignore ice-servers sent by the panel and keep their own value; older clients still take it from here.",
@@ -1206,7 +1263,8 @@
       "windowDefaultHint": "How long a consumed approval lets the agent connect when it asks for no length. 1–1440.",
       "windowMax": "Longest access window, min",
       "windowMaxHint": "The longest window an agent may ask for. Up to 1440 (a day).",
-      "windowDefaultTooLong": "Must not be longer than the longest window"
+      "windowDefaultTooLong": "Must not be longer than the longest window",
+      "downloadsVersionPlaceholder": "latest"
     },
     "clientServers": {
       "title": "Addresses for clients",
@@ -1216,7 +1274,8 @@
       "auto": "Empty: {{value}}",
       "invalid": "Enter host or host:port, without http://",
       "env": "Defaults until saved here:"
-    }
+    },
+    "ldapTestUsernamePlaceholder": "johndoe"
   },
   "security": {
     "description": "Your profile, password, two-factor authentication and linked accounts.",
@@ -1687,7 +1746,10 @@
       "restarts_one": "{{count}} restart",
       "restarts_other": "{{count}} restarts",
       "keyMismatch": "key differs from hbbs",
-      "load": "Load"
+      "load": "Load",
+      "range24h": "24h",
+      "range7d": "7d",
+      "loadAvg": "load {{value}}"
     },
     "overrides": {
       "title": "Limits and lists",
@@ -1832,7 +1894,13 @@
       "makeDefault": "Set as default"
     },
     "badges": {
-      "default": "Default policy"
+      "default": "Default policy",
+      "clipboard": "Clipboard",
+      "files": "Files",
+      "configEditable": "Local config editable",
+      "configLocked": "Config locked",
+      "lockOnExit": "Lock on exit",
+      "directLan": "Direct LAN"
     },
     "sections": {
       "auth": "Access & Permissions",
@@ -1853,7 +1921,8 @@
     },
     "whitelist": {
       "label": "IP whitelist",
-      "hint": "Comma-separated IPs or CIDRs allowed to connect to this device (empty = any IP)."
+      "hint": "Comma-separated IPs or CIDRs allowed to connect to this device (empty = any IP).",
+      "placeholder": "e.g. 203.0.113.7, 198.51.100.0/24"
     },
     "features": {
       "keyboard": "Remote keyboard & mouse",
@@ -1894,7 +1963,14 @@
     },
     "ignored153_one": "{{count}} option ignored by 1.5.3+",
     "ignored153_other": "{{count}} options ignored by 1.5.3+",
-    "ignored153Hint": "RustDesk 1.5.3 and later do not take these options from strategies: {{keys}}. Older clients still apply them."
+    "ignored153Hint": "RustDesk 1.5.3 and later do not take these options from strategies: {{keys}}. Older clients still apply them.",
+    "templateNotes": {
+      "standard": "Balanced policy for typical workstations: password or click confirmation, clipboard and files enabled, local config changes blocked.",
+      "strict": "Strict policy for sensitive hosts: temporary passwords only, clipboard and file transfers disabled, automatic screen lock on disconnect.",
+      "server": "Policy for unattended servers: permanent password only, audio disabled, screen locked on disconnect."
+    },
+    "namePlaceholder": "e.g. Standard Office",
+    "copyName": "{{name}} (Copy)"
   },
   "acl": {
     "title": "Connection ACL & Control Roles",
@@ -2015,7 +2091,8 @@
       "expected": "Expected",
       "actual": "Actual"
     },
-    "roleName": "Role name"
+    "roleName": "Role name",
+    "enableRule": "Enable rule {{name}}"
   },
   "webclient": {
     "title": "Web remote desktop",
@@ -2215,7 +2292,8 @@
       "title": "Token for this agent:",
       "create": "Generate token",
       "hint": "A personal API token named \"MCP agent <date>\" with the lifetime you set. It is filled into the commands below.",
-      "shownOnce": "Copy it now: \"{{name}}\" is shown only this once. Revoke it under API tokens to cut the agent off."
+      "shownOnce": "Copy it now: \"{{name}}\" is shown only this once. Revoke it under API tokens to cut the agent off.",
+      "defaultName": "MCP agent {{date}}"
     },
     "secret": {
       "label": "Where the token lives",

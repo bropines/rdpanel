@@ -134,7 +134,7 @@ export function DeviceBulkDialog({
                 }} />
               </Field>
               <Field label={t("books.tags")} htmlFor="bulk-tags" hint={t("books.tagsHint")}>
-                <Input id="bulk-tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="office, linux" />
+                <Input id="bulk-tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder={t("books.tagsPlaceholder")} />
               </Field>
             </>
           )}

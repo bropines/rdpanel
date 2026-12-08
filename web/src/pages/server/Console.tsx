@@ -105,7 +105,12 @@ export function Console() {
                         {byTarget(target).map((c) => (
                           <SelectItem key={c.cmd} value={`${c.target}:${c.cmd}`}>
                             <span className="font-mono">{c.cmd}</span>
-                            {c.mutating && <span className="ml-1 text-amber-600">•</span>}
+                            {c.mutating && (
+                              <span className="ml-1 text-amber-600" title={t("server.console.mutating")}>
+                                <span aria-hidden="true">•</span>
+                                <span className="sr-only">{t("server.console.mutating")}</span>
+                              </span>
+                            )}
                           </SelectItem>
                         ))}
                       </SelectGroup>

@@ -443,7 +443,7 @@ function useAuditColumns(kind: Kind): ColumnDef<never, unknown>[] {
               if (!r.decision) return <span className="text-muted-foreground">—</span>;
               return (
                 <span>
-                  <Badge variant={r.decision === "allow" ? "secondary" : r.decision === "deny" ? "destructive" : "outline"}>{r.decision}</Badge>
+                  <Badge variant={r.decision === "allow" ? "secondary" : r.decision === "deny" ? "destructive" : "outline"}>{t(`audit.decisions.${r.decision}`, { defaultValue: r.decision })}</Badge>
                   {r.approved_by && <span className="text-xs text-muted-foreground"> · {t("audit.approvedBy", { name: r.approved_by })}</span>}
                   {r.error && <div className="line-clamp-1 text-xs text-destructive" title={r.error}>{r.error}</div>}
                 </span>
@@ -602,7 +602,7 @@ function AuditTable({ kind }: { kind: Kind }) {
             value={sel("decision")}
             onChange={(v) => update({ filters: { decision: v } })}
             placeholder={t("audit.decision")}
-            options={["allow", "deny", "approval_required"].map((d) => ({ value: d, label: d }))}
+            options={["allow", "deny", "approval_required"].map((d) => ({ value: d, label: t(`audit.decisions.${d}`) }))}
           />
         )}
       </div>

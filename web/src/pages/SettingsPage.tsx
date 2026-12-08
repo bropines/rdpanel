@@ -740,7 +740,7 @@ export function SettingsPage() {
                     className="flex-wrap"
                     value={field.value}
                     onChange={field.onChange}
-                    options={(["debug", "info", "warn", "error"] as const).map((m) => ({ value: m, label: m }))}
+                    options={(["debug", "info", "warn", "error"] as const).map((m) => ({ value: m, label: t(`server.logs.levels.${m}`) }))}
                   />
                 )}
               />

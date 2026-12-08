@@ -126,7 +126,7 @@ function EnrollDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
             }}
           >
             <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
-              <QrCanvas value={enrollment.otpauth_uri} />
+              <QrCanvas value={enrollment.otpauth_uri} label={t("share.card.qr")} />
               <div className="min-w-0 space-y-2 text-sm">
                 <ol className="list-decimal space-y-1 pl-4 text-muted-foreground">
                   <li>{t("security.step1")}</li>

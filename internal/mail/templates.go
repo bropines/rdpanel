@@ -27,6 +27,7 @@ const (
 	LocaleEN      = "en"
 	LocaleRU      = "ru"
 	LocaleDE      = "de"
+	LocaleES      = "es"
 	DefaultLocale = LocaleEN
 )
 
@@ -157,6 +158,32 @@ var templates = map[string]map[Kind]tmpl{
 			"{{link .Link}}",
 			"Der Link funktioniert einmal und ist {{.Minutes}} Minuten gültig. Nach dem Zurücksetzen werden alle Sitzungen abgemeldet.",
 			"Haben Sie das nicht angefordert, ignorieren Sie diese Nachricht: Ihr Passwort bleibt unverändert.",
+		}},
+	},
+	LocaleES: {
+		KindTest: {"Correo de prueba de {{.Title}}", []string{
+			"Este es un mensaje de prueba de {{.Title}}.",
+			"Si lo ha recibido, el correo saliente está configurado correctamente.",
+		}},
+		KindVerifyEmail: {"{{.Code}} es su código de verificación de {{.Title}}", []string{
+			"Hola, {{.Username}}:",
+			"Use este código para verificar su dirección de correo:",
+			"{{code .Code}}",
+			"El código caduca en {{.Minutes}} minutos. Si no lo ha solicitado, ignore este mensaje.",
+		}},
+		KindLoginCode: {"{{.Code}} es su código de inicio de sesión en {{.Title}}", []string{
+			"Hola, {{.Username}}:",
+			"Su código de inicio de sesión:",
+			"{{code .Code}}",
+			"El código caduca en {{.Minutes}} minutos.{{if .IP}} Solicitado desde {{.IP}}.{{end}}",
+			"Si no ha sido usted, cambie su contraseña: alguien la conoce.",
+		}},
+		KindPasswordReset: {"Restablezca su contraseña de {{.Title}}", []string{
+			"Hola, {{.Username}}:",
+			"Alguien (esperamos que usted) ha pedido restablecer la contraseña de su cuenta{{if .IP}} desde {{.IP}}{{end}}. Abra este enlace para elegir una contraseña nueva:",
+			"{{link .Link}}",
+			"El enlace funciona una sola vez y caduca en {{.Minutes}} minutos. Tras el restablecimiento se cerrarán todas las sesiones.",
+			"Si no lo ha pedido usted, ignore este mensaje: su contraseña no cambia.",
 		}},
 	},
 }

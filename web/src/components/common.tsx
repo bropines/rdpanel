@@ -258,6 +258,7 @@ export function TagChip({
   onRemove?: () => void;
   className?: string;
 }) {
+  const { t } = useTranslation();
   return (
     <span
       className={cn("inline-flex max-w-[12rem] items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", className)}
@@ -265,7 +266,7 @@ export function TagChip({
     >
       <span className="truncate">{name}</span>
       {onRemove && (
-        <button type="button" onClick={onRemove} className="-mr-0.5 rounded-full px-0.5 opacity-70 hover:opacity-100" aria-label={`× ${name}`}>
+        <button type="button" onClick={onRemove} className="-mr-0.5 rounded-full px-0.5 opacity-70 hover:opacity-100" aria-label={t("common.removeTag", { name })}>
           ×
         </button>
       )}

@@ -75,7 +75,7 @@ function TokenCreator({ created, onCreated }: { created: ApiTokenCreated | null;
   const days = expiryDays(expiry);
   const create = useMutation({
     mutationFn: () =>
-      security.createApiToken({ name: `MCP agent ${new Date().toISOString().slice(0, 10)}`, scope, expires_in_days: days ?? null }),
+      security.createApiToken({ name: t("mcpConnect.token.defaultName", { date: new Date().toISOString().slice(0, 10) }), scope, expires_in_days: days ?? null }),
     onSuccess: (res) => {
       onCreated(res);
       void qc.invalidateQueries({ queryKey: apiTokenKeys.mine });

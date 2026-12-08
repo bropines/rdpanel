@@ -117,6 +117,16 @@ var pageLangs = map[string]pageLang{
 			CodeLabel: "Code aus Ihrer Authenticator-App", Approve: "Anmelden", Cancel: "Abbrechen"},
 		confirmHint: "Wenn Sie das nicht waren, brechen Sie ab. Diese Anfrage läuft in %d Min. ab.",
 	},
+	"es": {
+		result: resultPageData{Lang: "es", Title: "Sesión iniciada", Body: "Ha iniciado sesión en RustDesk.",
+			Button: "Volver a RustDesk", Hint: "Puede cerrar esta pestaña."},
+		failTitle: "No se pudo iniciar sesión", failHint: "Vuelva a RustDesk e inténtelo de nuevo.",
+		confirm: confirmPageData{Lang: "es", Title: "¿Iniciar sesión en RustDesk?",
+			Intro:        "Un cliente RustDesk ha pedido iniciar sesión con su cuenta. Continúe solo si ha empezado usted mismo este inicio de sesión en este dispositivo.",
+			AccountLabel: "Cuenta", DeviceLabel: "Dispositivo", IDLabel: "ID de RustDesk",
+			CodeLabel: "Código de su aplicación de autenticación", Approve: "Iniciar sesión", Cancel: "Cancelar"},
+		confirmHint: "Si no ha sido usted, cancele. Esta solicitud caduca en %d min.",
+	},
 }
 
 // page renders the client-login result page. errMsg is shown verbatim

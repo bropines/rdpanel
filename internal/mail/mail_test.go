@@ -89,7 +89,7 @@ func TestSendErrors(t *testing.T) {
 }
 
 func TestRenderTemplates(t *testing.T) {
-	if got := strings.Join(mail.Locales(), ","); got != "de,en,ru" {
+	if got := strings.Join(mail.Locales(), ","); got != "de,en,es,ru" {
 		t.Errorf("Locales() = %s", got)
 	}
 	if !mail.IsLocale("de") || mail.IsLocale("de-DE") || mail.IsLocale("") {
@@ -115,6 +115,13 @@ func TestRenderTemplates(t *testing.T) {
 	m, err := mail.Render(mail.KindLoginCode, "de", mail.Data{Title: "Panel", Username: "u", Code: "123456", Minutes: 10})
 	if err != nil || !strings.Contains(m.Subject, "Anmeldecode") {
 		t.Errorf("de login code subject %q (%v)", m.Subject, err)
+	}
+	if mail.NormalizeLocale("es-ES") != "es" {
+		t.Error("NormalizeLocale es-ES")
+	}
+	m, err = mail.Render(mail.KindLoginCode, "es", mail.Data{Title: "Panel", Username: "u", Code: "123456", Minutes: 10})
+	if err != nil || !strings.Contains(m.Subject, "código de inicio de sesión") || !strings.Contains(m.Text, "Hola, u:") {
+		t.Errorf("es login code %q (%v)", m.Subject, err)
 	}
 }
 

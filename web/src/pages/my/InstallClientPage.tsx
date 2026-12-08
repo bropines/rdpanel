@@ -117,7 +117,7 @@ function DownloadsAdmin() {
           <span className="flex gap-2">
             <Input
               className="h-8 w-32"
-              placeholder="latest"
+              placeholder={t("settings.rt.downloadsVersionPlaceholder")}
               value={version}
               aria-invalid={!valid}
               onChange={(e) => setDraft(e.target.value)}
@@ -322,7 +322,7 @@ function MobileCard({ d, platform }: { d: ClientDownloads; platform: "android" |
     <PlatformCard icon={<Smartphone className="h-4 w-4" />} title={t(`install.platforms.${platform}`)} description={platform === "ios" ? t("install.mobile.iosNote") : undefined}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <div className="shrink-0 self-center sm:self-start">
-          <QrCanvas value={qrValue(d.config_string)} size={208} />
+          <QrCanvas value={qrValue(d.config_string)} size={208} label={t("share.card.qr")} />
         </div>
         <div className="min-w-0 space-y-3">
           <div className="flex flex-wrap gap-2">
