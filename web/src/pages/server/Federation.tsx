@@ -97,7 +97,7 @@ function AddPeerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-[480px]" closeLabel={t("common.close")}>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>{t("federation.addDialog.title")}</DialogTitle>
@@ -386,7 +386,7 @@ export function FederationTab() {
                       <TableCell>
                         <Badge variant="success" className="gap-1">
                           <CheckCircle2 className="h-3 w-3" />
-                          {r.health}
+                          {t(`relays.health.${r.health}`, { defaultValue: r.health })}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right text-xs text-muted-foreground">

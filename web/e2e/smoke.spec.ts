@@ -294,6 +294,30 @@ test.describe("Simplified Chinese", () => {
   });
 });
 
+test.describe("Spanish", () => {
+  test.use({ locale: "es-ES" });
+
+  test("detects es-ES, pluralises and keeps the selected language after reload", async ({ page }) => {
+    await start(page, "1", null);
+    await page.goto("/devices");
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.getByRole("heading", { name: "Dispositivos", exact: true })).toBeVisible();
+    await page.getByRole("checkbox", { name: "Seleccionar fila" }).first().check();
+    await expect(page.getByText("1 seleccionado", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Idioma" }).click();
+    await page.getByRole("menuitemradio", { name: "English" }).click();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Devices", exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Language" }).click();
+    await page.getByRole("menuitemradio", { name: "Español" }).click();
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.getByRole("heading", { name: "Dispositivos", exact: true })).toBeVisible();
+  });
+});
+
 test("passkeys: add on profile, usernameless sign-in, second factor, admin revoke", async ({ page }) => {
   const errors = watchErrors(page);
   await start(page);

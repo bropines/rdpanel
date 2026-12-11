@@ -292,7 +292,7 @@ function RulesTab({
                       ) : r.user_group_id ? (
                         <div className="flex items-center gap-1.5 font-medium">
                           <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                          <span>{r.user_group_name || `Group #${r.user_group_id}`}</span>
+                          <span>{r.user_group_name || t("common.groupId", { id: r.user_group_id })}</span>
                         </div>
                       ) : (
                         <Badge variant="secondary" className="text-xs">
@@ -309,7 +309,7 @@ function RulesTab({
                       ) : r.device_group_id ? (
                         <div className="flex items-center gap-1.5 font-medium">
                           <FolderTree className="h-3.5 w-3.5 text-muted-foreground" />
-                          <span>{r.device_group_name || `Group #${r.device_group_id}`}</span>
+                          <span>{r.device_group_name || t("common.groupId", { id: r.device_group_id })}</span>
                         </div>
                       ) : (
                         <Badge variant="secondary" className="text-xs">
@@ -341,6 +341,7 @@ function RulesTab({
                     </td>
                     <td className="px-4 py-3 text-center">
                       <Switch
+                        aria-label={t("acl.enableRule", { name: r.name })}
                         checked={r.enabled}
                         onCheckedChange={(checked) => toggleMutation.mutate({ id: r.id, enabled: checked })}
                       />
@@ -348,7 +349,7 @@ function RulesTab({
                     <td className="px-4 py-3 text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t("common.more")}>
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -483,7 +484,7 @@ function RolesTab({
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 -mr-2 -mt-2">
+                    <Button variant="ghost" size="icon" className="h-8 w-8 -mr-2 -mt-2" aria-label={t("common.more")}>
                       <MoreHorizontal className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
@@ -849,8 +850,10 @@ function CapabilityBadge({
   allowed: boolean;
   icon: React.ElementType;
 }) {
+  const { t } = useTranslation();
   return (
     <div
+      title={label}
       className={cn(
         "flex items-center gap-1.5 rounded px-2 py-1 border transition-colors",
         allowed
@@ -860,10 +863,11 @@ function CapabilityBadge({
     >
       <Icon className="h-3 w-3 shrink-0" />
       <span className="truncate">{label}</span>
+      <span className="sr-only">{allowed ? t("common.yes") : t("common.no")}</span>
       {allowed ? (
-        <Check className="ml-auto h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <Check className="ml-auto h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
       ) : (
-        <X className="ml-auto h-3 w-3 shrink-0" />
+        <X className="ml-auto h-3 w-3 shrink-0" aria-hidden="true" />
       )}
     </div>
   );
@@ -998,7 +1002,7 @@ function RuleDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto" closeLabel={t("common.close")}>
         <DialogHeader>
           <DialogTitle>{rule ? t("acl.editRule") : t("acl.newRule")}</DialogTitle>
           <DialogDescription>{t("acl.ruleDialogDesc")}</DialogDescription>
@@ -1327,7 +1331,7 @@ function RoleDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md" closeLabel={t("common.close")}>
         <DialogHeader>
           <DialogTitle>{role ? t("acl.editRole") : t("acl.newRole")}</DialogTitle>
           <DialogDescription>{t("acl.roleDialogDesc")}</DialogDescription>
@@ -1487,7 +1491,7 @@ function TestAccessDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg" closeLabel={t("common.close")}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FlaskConical className="h-5 w-5 text-primary" />

@@ -3462,7 +3462,7 @@ export interface components {
              * @description Language of e-mails; null = panel default.
              * @enum {string|null}
              */
-            locale?: "en" | "ru" | "de" | null;
+            locale?: "en" | "ru" | "de" | "es" | null;
         };
         AuthOptions: {
             /** @description "Forgot password?" is available (SMTP and the panel URL are configured). */
@@ -3500,7 +3500,7 @@ export interface components {
             encryption: components["schemas"]["EmailEncryption"];
             insecure_skip_verify: boolean;
             /** @enum {string} */
-            default_locale: "en" | "ru" | "de";
+            default_locale: "en" | "ru" | "de" | "es";
             password_reset_available: boolean;
         };
         EmailSettingsInput: {
@@ -3516,13 +3516,13 @@ export interface components {
             encryption?: components["schemas"]["EmailEncryption"];
             insecure_skip_verify?: boolean;
             /** @enum {string} */
-            default_locale?: "en" | "ru" | "de";
+            default_locale?: "en" | "ru" | "de" | "es";
         };
         TestEmailRequest: {
             /** @description Recipient (default: my address). */
             to?: string;
             /** @enum {string} */
-            locale?: "en" | "ru" | "de";
+            locale?: "en" | "ru" | "de" | "es";
         };
         TestEmailResult: {
             to: string;
@@ -3642,7 +3642,7 @@ export interface components {
             /** @description SMTP is configured. */
             email_available: boolean;
             /** @enum {string|null} */
-            locale: "en" | "ru" | "de" | null;
+            locale: "en" | "ru" | "de" | "es" | null;
         };
         PasskeyCeremony: {
             /** @description Opaque single-use id to post back to the matching finish call. */

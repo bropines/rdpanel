@@ -242,7 +242,7 @@ export function ClientOptionsCard() {
               </div>
               {probeResults && probeResults.length > 0 && (
                 <span className="text-xs text-muted-foreground font-mono">
-                  {probeResults.filter((r) => r.reachable).length}/{probeResults.length} {t("server.clientOptions.probe.reachableCount")}
+                  {t("server.clientOptions.probe.reachableOf", { ok: probeResults.filter((r) => r.reachable).length, total: probeResults.length })}
                 </span>
               )}
             </div>
@@ -255,7 +255,7 @@ export function ClientOptionsCard() {
                     className={`text-[11px] font-mono font-normal ${r.reachable ? "border-emerald-500/50 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10" : ""}`}
                   >
                     {r.server}
-                    {r.reachable ? ` · ${r.rtt_ms} ms ✓` : ` · ${r.error || "failed"} ✗`}
+                    {r.reachable ? ` · ${r.rtt_ms} ms ✓` : ` · ${r.error || t("server.clientOptions.probe.failed")} ✗`}
                   </Badge>
                 ))}
               </div>

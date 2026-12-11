@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -28,10 +29,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton, Switch, Textarea } from "@/components/ui/misc";
 import { ignoredStrategyKeys } from "@/lib/strategyOptions";
 
-const TEMPLATES: Record<string, { name: string; note: string; options: Record<string, string> }> = {
+/** Preset option sets; their names and notes are strategies.templates.<key> and strategies.templateNotes.<key>. */
+const TEMPLATES: Record<string, { options: Record<string, string> }> = {
   standard: {
-    name: "Standard Office",
-    note: "Balanced policy for typical workstations: password or click confirmation, clipboard and files enabled, local config changes blocked.",
     options: {
       "approve-mode": "both",
       "verification-method": "both",
@@ -48,8 +48,6 @@ const TEMPLATES: Record<string, { name: string; note: string; options: Record<st
     },
   },
   strict: {
-    name: "Strict Security",
-    note: "Strict policy for sensitive hosts: temporary passwords only, clipboard and file transfers disabled, automatic screen lock on disconnect.",
     options: {
       "approve-mode": "password",
       "verification-method": "use-temporary-password",
@@ -66,8 +64,6 @@ const TEMPLATES: Record<string, { name: string; note: string; options: Record<st
     },
   },
   server: {
-    name: "Unattended Server",
-    note: "Policy for unattended servers: permanent password only, audio disabled, screen locked on disconnect.",
     options: {
       "approve-mode": "password",
       "verification-method": "use-permanent-password",
@@ -84,6 +80,13 @@ const TEMPLATES: Record<string, { name: string; note: string; options: Record<st
     },
   },
 };
+
+/** The approve-mode option as the dialog's select names it ("both" when unset). */
+function approveModeLabel(t: TFunction, mode: string | undefined): string {
+  if (mode === "password") return t("strategies.approveMode.password");
+  if (mode === "click") return t("strategies.approveMode.click");
+  return t("strategies.approveMode.both");
+}
 
 function StrategyDialog({
   open,
@@ -124,8 +127,8 @@ function StrategyDialog({
     const tmpl = TEMPLATES[key];
     if (!tmpl) return;
     if (!strategy) {
-      setName(tmpl.name);
-      setNote(tmpl.note);
+      setName(t(`strategies.templates.${key}`));
+      setNote(t(`strategies.templateNotes.${key}`));
     }
     setApproveMode(tmpl.options["approve-mode"] ?? "both");
     setVerifyMethod(tmpl.options["verification-method"] ?? "both");
@@ -184,7 +187,7 @@ function StrategyDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" closeLabel={t("common.close")}>
         <DialogHeader>
           <DialogTitle>{strategy ? t("strategies.editStrategy") : t("strategies.createStrategy")}</DialogTitle>
           <DialogDescription>{t("strategies.strategyDialogDesc")}</DialogDescription>
@@ -212,7 +215,7 @@ function StrategyDialog({
                 id="strat-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Standard Office"
+                placeholder={t("strategies.namePlaceholder")}
                 maxLength={64}
                 required
               />
@@ -276,7 +279,7 @@ function StrategyDialog({
               <Input
                 value={whitelist}
                 onChange={(e) => setWhitelist(e.target.value)}
-                placeholder="e.g. 123456789, 987654321"
+                placeholder={t("strategies.whitelist.placeholder")}
               />
             </Field>
 
@@ -285,7 +288,7 @@ function StrategyDialog({
                 <p className="text-sm font-medium">{t("strategies.directServer.title")}</p>
                 <p className="text-xs text-muted-foreground">{t("strategies.directServer.desc")}</p>
               </div>
-              <Switch checked={directServer} onCheckedChange={setDirectServer} />
+              <Switch aria-label={t("strategies.directServer.title")} checked={directServer} onCheckedChange={setDirectServer} />
             </div>
           </div>
 
@@ -299,34 +302,34 @@ function StrategyDialog({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
               <div className="flex items-center justify-between py-1">
                 <span className="text-sm">{t("strategies.features.keyboard")}</span>
-                <Switch checked={enableKeyboard} onCheckedChange={setEnableKeyboard} />
+                <Switch aria-label={t("strategies.features.keyboard")} checked={enableKeyboard} onCheckedChange={setEnableKeyboard} />
               </div>
               <div className="flex items-center justify-between py-1">
                 <span className="text-sm">{t("strategies.features.clipboard")}</span>
-                <Switch checked={enableClipboard} onCheckedChange={setEnableClipboard} />
+                <Switch aria-label={t("strategies.features.clipboard")} checked={enableClipboard} onCheckedChange={setEnableClipboard} />
               </div>
               <div className="flex items-center justify-between py-1">
                 <span className="text-sm">{t("strategies.features.fileTransfer")}</span>
-                <Switch checked={enableFileTransfer} onCheckedChange={setEnableFileTransfer} />
+                <Switch aria-label={t("strategies.features.fileTransfer")} checked={enableFileTransfer} onCheckedChange={setEnableFileTransfer} />
               </div>
               <div className="flex items-center justify-between py-1">
                 <span className="text-sm">{t("strategies.features.audio")}</span>
-                <Switch checked={enableAudio} onCheckedChange={setEnableAudio} />
+                <Switch aria-label={t("strategies.features.audio")} checked={enableAudio} onCheckedChange={setEnableAudio} />
               </div>
               <div className="flex items-center justify-between py-1">
                 <span className="text-sm">{t("strategies.features.tunnel")}</span>
-                <Switch checked={enableTunnel} onCheckedChange={setEnableTunnel} />
+                <Switch aria-label={t("strategies.features.tunnel")} checked={enableTunnel} onCheckedChange={setEnableTunnel} />
               </div>
               <div className="flex items-center justify-between py-1">
                 <span className="text-sm">{t("strategies.features.remoteRestart")}</span>
-                <Switch checked={enableRestart} onCheckedChange={setEnableRestart} />
+                <Switch aria-label={t("strategies.features.remoteRestart")} checked={enableRestart} onCheckedChange={setEnableRestart} />
               </div>
               <div className="flex items-center justify-between py-1 sm:col-span-2 border-t pt-2 mt-1">
                 <div>
                   <span className="text-sm font-medium">{t("strategies.features.recordSession")}</span>
                   <p className="text-xs text-muted-foreground">{t("strategies.features.recordSessionDesc")}</p>
                 </div>
-                <Switch checked={enableRecording} onCheckedChange={setEnableRecording} />
+                <Switch aria-label={t("strategies.features.recordSession")} checked={enableRecording} onCheckedChange={setEnableRecording} />
               </div>
             </div>
           </div>
@@ -344,7 +347,7 @@ function StrategyDialog({
                   <p className="text-sm font-medium">{t("strategies.security.allowConfigMod.title")}</p>
                   <p className="text-xs text-muted-foreground">{t("strategies.security.allowConfigMod.desc")}</p>
                 </div>
-                <Switch checked={allowConfigMod} onCheckedChange={setAllowConfigMod} />
+                <Switch aria-label={t("strategies.security.allowConfigMod.title")} checked={allowConfigMod} onCheckedChange={setAllowConfigMod} />
               </div>
 
               <div className="flex items-center justify-between">
@@ -352,7 +355,7 @@ function StrategyDialog({
                   <p className="text-sm font-medium">{t("strategies.security.lockAfterSession.title")}</p>
                   <p className="text-xs text-muted-foreground">{t("strategies.security.lockAfterSession.desc")}</p>
                 </div>
-                <Switch checked={lockAfterSession} onCheckedChange={setLockAfterSession} />
+                <Switch aria-label={t("strategies.security.lockAfterSession.title")} checked={lockAfterSession} onCheckedChange={setLockAfterSession} />
               </div>
             </div>
           </div>
@@ -490,7 +493,7 @@ export function StrategiesTab() {
 
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 -mr-2">
+                        <Button variant="ghost" size="icon" className="h-8 w-8 -mr-2" aria-label={t("common.more")}>
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -509,7 +512,7 @@ export function StrategiesTab() {
                             setEditingStrat({
                               ...strat,
                               id: 0,
-                              name: `${strat.name} (Copy)`,
+                              name: t("strategies.copyName", { name: strat.name }),
                               is_default: false,
                             });
                             setDialogOpen(true);
@@ -542,7 +545,7 @@ export function StrategiesTab() {
                   <div className="space-y-1.5 p-2.5 rounded-md bg-muted/40 border">
                     <div className="flex justify-between py-0.5">
                       <span className="text-muted-foreground">{t("strategies.summary.mode")}:</span>
-                      <span className="font-medium capitalize">{opts["approve-mode"] ?? "both"}</span>
+                      <span className="font-medium">{approveModeLabel(t, opts["approve-mode"])}</span>
                     </div>
                     <div className="flex justify-between py-0.5">
                       <span className="text-muted-foreground">{t("strategies.summary.auth")}:</span>
@@ -558,22 +561,22 @@ export function StrategiesTab() {
 
                   <div className="flex flex-wrap gap-1">
                     <Badge variant={opts["enable-clipboard"] === "N" ? "outline" : "secondary"} className="text-[10px]">
-                      {opts["enable-clipboard"] === "N" ? "✕ Clipboard" : "✓ Clipboard"}
+                      {opts["enable-clipboard"] === "N" ? "✕" : "✓"} {t("strategies.badges.clipboard")}
                     </Badge>
                     <Badge variant={opts["enable-file-transfer"] === "N" ? "outline" : "secondary"} className="text-[10px]">
-                      {opts["enable-file-transfer"] === "N" ? "✕ Files" : "✓ Files"}
+                      {opts["enable-file-transfer"] === "N" ? "✕" : "✓"} {t("strategies.badges.files")}
                     </Badge>
                     <Badge variant={opts["allow-remote-config-modification"] === "Y" ? "destructive" : "secondary"} className="text-[10px]">
-                      {opts["allow-remote-config-modification"] === "Y" ? "⚠️ Local config editable" : "🔒 Config locked"}
+                      {opts["allow-remote-config-modification"] === "Y" ? `⚠️ ${t("strategies.badges.configEditable")}` : `🔒 ${t("strategies.badges.configLocked")}`}
                     </Badge>
                     {opts["lock-after-session-end"] === "Y" && (
                       <Badge variant="secondary" className="text-[10px]">
-                        🔒 Lock on exit
+                        🔒 {t("strategies.badges.lockOnExit")}
                       </Badge>
                     )}
                     {opts["direct-server"] === "Y" && (
                       <Badge variant="secondary" className="text-[10px]">
-                        ⚡ Direct LAN
+                        ⚡ {t("strategies.badges.directLan")}
                       </Badge>
                     )}
                   </div>

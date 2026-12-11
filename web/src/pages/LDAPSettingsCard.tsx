@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton, Switch } from "@/components/ui/misc";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatDateTime } from "@/lib/format";
 
 export interface LDAPDraft {
   enabled: boolean;
@@ -87,7 +88,7 @@ export function ldapInput(d: LDAPDraft): LDAPSettingsInput {
 }
 
 export function LDAPSettingsCard() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const toastError = useToastError();
 
@@ -187,6 +188,7 @@ export function LDAPSettingsCard() {
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium">{d.enabled ? t("common.enabled") : t("common.disabled")}</span>
             <Switch
+              aria-label={t("settings.ldapTitle")}
               checked={d.enabled}
               onCheckedChange={(enabled) => updateDraft({ enabled })}
             />
@@ -199,7 +201,7 @@ export function LDAPSettingsCard() {
                 <span className="text-muted-foreground">{t("settings.ldapLastSync")}: </span>
                 <span className="font-medium">
                   {q.data.last_sync_at
-                    ? new Date(q.data.last_sync_at).toLocaleString()
+                    ? formatDateTime(q.data.last_sync_at, i18n.language)
                     : t("settings.ldapNeverSynced")}
                 </span>
               </div>
@@ -302,6 +304,7 @@ export function LDAPSettingsCard() {
                   <div className="text-xs text-muted-foreground">{t("settings.ldapStartTlsHint")}</div>
                 </div>
                 <Switch
+                  aria-label={t("settings.ldapStartTls")}
                   checked={d.start_tls}
                   disabled={d.server_url.startsWith("ldaps://")}
                   onCheckedChange={(start_tls) => updateDraft({ start_tls })}
@@ -314,6 +317,7 @@ export function LDAPSettingsCard() {
                   <div className="text-xs text-muted-foreground">{t("settings.ldapInsecureSkipVerifyHint")}</div>
                 </div>
                 <Switch
+                  aria-label={t("settings.ldapInsecureSkipVerify")}
                   checked={d.insecure_skip_verify}
                   onCheckedChange={(insecure_skip_verify) => updateDraft({ insecure_skip_verify })}
                 />
@@ -412,6 +416,7 @@ export function LDAPSettingsCard() {
               </div>
               <div className="pt-3">
                 <Switch
+                  aria-label={t("settings.ldapAutoRegister")}
                   checked={d.auto_register}
                   onCheckedChange={(auto_register) => updateDraft({ auto_register })}
                 />
@@ -467,7 +472,9 @@ export function LDAPSettingsCard() {
                   <TableRow>
                     <TableHead>{t("settings.ldapGroupDnOrCn")}</TableHead>
                     <TableHead>{t("settings.ldapMappedRdGroup")}</TableHead>
-                    <TableHead className="w-16"></TableHead>
+                    <TableHead className="w-16">
+                      <span className="sr-only">{t("common.actions")}</span>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -484,7 +491,7 @@ export function LDAPSettingsCard() {
                         <TableRow key={groupName}>
                           <TableCell className="font-mono text-xs">{groupName}</TableCell>
                           <TableCell>
-                            <Badge variant="outline">{localGrp ? localGrp.name : `ID #${localId}`}</Badge>
+                            <Badge variant="outline">{localGrp ? localGrp.name : t("common.groupId", { id: localId })}</Badge>
                           </TableCell>
                           <TableCell>
                             <Button
@@ -492,6 +499,7 @@ export function LDAPSettingsCard() {
                               variant="ghost"
                               size="sm"
                               className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10"
+                              aria-label={t("common.delete")}
                               onClick={() => handleRemoveMapping(groupName)}
                             >
                               <Trash2 className="h-4 w-4" />
@@ -587,6 +595,17 @@ export function LDAPSettingsCard() {
   );
 }
 
+/** ✓ or ✗ for a test step, with the answer spelled out for screen readers. */
+function CheckMark({ ok }: { ok: boolean | undefined }) {
+  const { t } = useTranslation();
+  return (
+    <span className="font-medium">
+      <span aria-hidden="true">{ok ? "✓" : "✗"}</span>
+      <span className="sr-only">{ok ? t("common.yes") : t("common.no")}</span>
+    </span>
+  );
+}
+
 function LDAPTestDialog({
   open,
   onOpenChange,
@@ -636,7 +655,7 @@ function LDAPTestDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="max-w-xl" closeLabel={t("common.close")}>
         <DialogHeader>
           <DialogTitle>{t("settings.ldapTestTitle")}</DialogTitle>
           <DialogDescription>{t("settings.ldapTestDesc")}</DialogDescription>
@@ -646,7 +665,7 @@ function LDAPTestDialog({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label={t("settings.ldapTestUsername")} hint={t("settings.ldapTestUsernameHint")}>
               <Input
-                placeholder="johndoe"
+                placeholder={t("settings.ldapTestUsernamePlaceholder")}
                 value={testUser}
                 onChange={(e) => setTestUser(e.target.value)}
               />
@@ -676,22 +695,22 @@ function LDAPTestDialog({
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">
                 <div className="flex items-center justify-between border-b pb-1">
                   <span className="text-muted-foreground">{t("settings.ldapServerConnected")}:</span>
-                  <span className="font-medium">{result.connected ? "✓" : "✗"}</span>
+                  <CheckMark ok={result.connected} />
                 </div>
                 <div className="flex items-center justify-between border-b pb-1">
                   <span className="text-muted-foreground">{t("settings.ldapAdminBound")}:</span>
-                  <span className="font-medium">{result.bound ? "✓" : "✗"}</span>
+                  <CheckMark ok={result.bound} />
                 </div>
                 {testUser && (
                   <>
                     <div className="flex items-center justify-between border-b pb-1">
                       <span className="text-muted-foreground">{t("settings.ldapUserFound")}:</span>
-                      <span className="font-medium">{result.user_found ? "✓" : "✗"}</span>
+                      <CheckMark ok={result.user_found} />
                     </div>
                     {testPassword && (
                       <div className="flex items-center justify-between border-b pb-1">
                         <span className="text-muted-foreground">{t("settings.ldapUserPasswordValid")}:</span>
-                        <span className="font-medium">{result.user_bound ? "✓" : "✗"}</span>
+                        <CheckMark ok={result.user_bound} />
                       </div>
                     )}
                   </>
@@ -710,7 +729,7 @@ function LDAPTestDialog({
                   <span className="text-muted-foreground">{t("settings.ldapResolvedGroup")}: </span>
                   <Badge variant="outline">
                     {userGroups.find((g) => g.id === result.mapped_group_id)?.name ??
-                      `ID #${result.mapped_group_id}`}
+                      t("common.groupId", { id: result.mapped_group_id })}
                   </Badge>
                 </div>
               )}

@@ -172,7 +172,7 @@ function AddServerDialog({ open, onClose, onAdd }: { open: boolean; onClose: () 
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md">
+      <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md" closeLabel={t("common.close")}>
         <form
           className="space-y-3"
           onSubmit={(e) => {

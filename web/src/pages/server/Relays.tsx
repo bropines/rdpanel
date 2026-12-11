@@ -958,11 +958,11 @@ function OverridesSection({ r }: { r: Relay }) {
 }
 
 function UsageSection({ r }: { r: Relay }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const q = useQuery({ queryKey: relayKeys.usage(r.id), queryFn: () => relaysApi.usage(r.id), refetchInterval: 10_000, retry: false });
   return (
     <div className="space-y-2">
-      <SectionTitle actions={<Button variant="ghost" size="sm" onClick={() => void q.refetch()}><RefreshCw className={cn(q.isFetching && "animate-spin")} /></Button>}>
+      <SectionTitle actions={<Button variant="ghost" size="sm" aria-label={t("common.refresh")} onClick={() => void q.refetch()}><RefreshCw className={cn(q.isFetching && "animate-spin")} /></Button>}>
         {t("relays.drawer.usage")}
       </SectionTitle>
       {q.isError ? (
@@ -987,7 +987,7 @@ function UsageSection({ r }: { r: Relay }) {
                   <TableCell>
                     <RelayPeer peer={u.peer} devices={u.devices} total={u.devices_total} />
                   </TableCell>
-                  <TableCell className="text-right">{u.total_mb.toFixed(1)}</TableCell>
+                  <TableCell className="text-right">{formatNumber(u.total_mb, i18n.language, 1)}</TableCell>
                   <TableCell className="text-right">{u.current_kbps}</TableCell>
                 </TableRow>
               ))}
@@ -1075,16 +1075,16 @@ function LiveSessionsCard() {
   );
 }
 
-function formatBytes(b: number): string {
+function formatBytes(b: number, lang: string): string {
   if (b <= 0) return "0 B";
-  if (b < 1024) return `${b} B`;
-  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
-  if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  if (b < 1024) return `${formatNumber(b, lang)} B`;
+  if (b < 1024 * 1024) return `${formatNumber(b / 1024, lang, 1)} KB`;
+  if (b < 1024 * 1024 * 1024) return `${formatNumber(b / (1024 * 1024), lang, 1)} MB`;
+  return `${formatNumber(b / (1024 * 1024 * 1024), lang, 2)} GB`;
 }
 
 function TrafficSection({ r }: { r: Relay }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [hours, setHours] = useState<number>(24);
   const q = useQuery({
     queryKey: relayKeys.traffic(r.id, hours),
@@ -1108,14 +1108,15 @@ function TrafficSection({ r }: { r: Relay }) {
               value={String(hours)}
               onChange={(v) => setHours(Number(v))}
               options={[
-                { value: "24", label: "24h" },
-                { value: "168", label: "7d" },
+                { value: "24", label: t("relays.drawer.range24h") },
+                { value: "168", label: t("relays.drawer.range7d") },
               ]}
             />
             <Button
               variant="ghost"
               size="sm"
               className="h-7 w-7 p-0"
+              aria-label={t("common.refresh")}
               onClick={() => void q.refetch()}
             >
               <RefreshCw className={cn("h-3.5 w-3.5", q.isFetching && "animate-spin")} />
@@ -1135,7 +1136,7 @@ function TrafficSection({ r }: { r: Relay }) {
           <div className="grid grid-cols-3 gap-2 text-center">
             <div>
               <div className="text-xs text-muted-foreground">{t("relays.drawer.totalTraffic")}</div>
-              <div className="text-sm font-semibold tabular-nums">{formatBytes(q.data.total_bytes)}</div>
+              <div className="text-sm font-semibold tabular-nums">{formatBytes(q.data.total_bytes, i18n.language)}</div>
             </div>
             <div>
               <div className="text-xs text-muted-foreground">{t("relays.drawer.totalSessions")}</div>
@@ -1158,7 +1159,7 @@ function TrafficSection({ r }: { r: Relay }) {
 }
 
 function RelayDrawer({ r, onClose }: { r: Relay | undefined; onClose: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const a = r?.agent;
   const st = a?.status;
   return (
@@ -1198,7 +1199,7 @@ function RelayDrawer({ r, onClose }: { r: Relay | undefined; onClose: () => void
             <SheetBody className="space-y-6">
               <KeyValue
                 items={[
-                  [t("relays.drawer.lastProbe"), <span key="p">{r.last_probe_at ? <RelativeTime iso={r.last_probe_at} /> : "—"}{r.last_probe_ms != null && ` · ${r.last_probe_ms.toFixed(1)} ms`}</span>],
+                  [t("relays.drawer.lastProbe"), <span key="p">{r.last_probe_at ? <RelativeTime iso={r.last_probe_at} /> : "—"}{r.last_probe_ms != null && ` · ${formatNumber(r.last_probe_ms, i18n.language, 1)} ms`}</span>],
                   ...(r.last_probe_error ? ([[t("relays.drawer.probeError"), <span key="e" className="text-destructive">{r.last_probe_error}</span>]] as [ReactNode, ReactNode][]) : []),
                   [t("relays.drawer.healthSince"), <RelativeTime key="h" iso={r.health_since} />],
                   [t("relays.rotationCol"), r.rotation_weight ? `×${r.rotation_weight}` : t("relays.notInRotation")],
@@ -1231,7 +1232,7 @@ function RelayDrawer({ r, onClose }: { r: Relay | undefined; onClose: () => void
                                 )}
                               </span>,
                             ],
-                            [t("relays.drawer.load"), `${st.relays_active} ${t("relays.sessions")} · ↓${mbps(st.rx_bps)} ↑${mbps(st.tx_bps)} Mb/s · load ${st.load1.toFixed(2)}`],
+                            [t("relays.drawer.load"), `${st.relays_active} ${t("relays.sessions")} · ↓${mbps(st.rx_bps)} ↑${mbps(st.tx_bps)} Mb/s · ${t("relays.drawer.loadAvg", { value: formatNumber(st.load1, i18n.language, 2) })}`],
                           ] as [ReactNode, ReactNode][])
                         : []),
                     ]}
@@ -1262,7 +1263,7 @@ function RelayDrawer({ r, onClose }: { r: Relay | undefined; onClose: () => void
 /* ── tab ──────────────────────────────────────────────────────────────── */
 
 export function RelaysTab() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const onError = useRelayError();
   const q = useQuery({ queryKey: relayKeys.list, queryFn: relaysApi.list, refetchInterval: 15_000 });
@@ -1293,7 +1294,7 @@ export function RelaysTab() {
       invalidate();
       if (v.op === "probe") {
         if (r.last_probe_error) toast.warning(t("relays.probeFailed", { error: r.last_probe_error }));
-        else toast.success(t("relays.probeOk", { ms: r.last_probe_ms?.toFixed(1) ?? "?" }));
+        else toast.success(t("relays.probeOk", { ms: r.last_probe_ms != null ? formatNumber(r.last_probe_ms, i18n.language, 1) : "?" }));
       } else toast.success(t("common.saved"));
     },
     onError,
@@ -1399,7 +1400,7 @@ export function RelaysTab() {
                   <TableCell>
                     <HealthBadge health={r.health} />
                     <div className="mt-0.5 max-w-[16rem] truncate text-xs text-muted-foreground" title={r.last_probe_error ?? undefined}>
-                      {r.last_probe_error ? r.last_probe_error : r.last_probe_ms != null ? `${r.last_probe_ms.toFixed(1)} ms` : ""}
+                      {r.last_probe_error ? r.last_probe_error : r.last_probe_ms != null ? `${formatNumber(r.last_probe_ms, i18n.language, 1)} ms` : ""}
                     </div>
                   </TableCell>
                   <TableCell className="hidden text-sm md:table-cell">

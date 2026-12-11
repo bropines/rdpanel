@@ -63,7 +63,7 @@ describe("language list", () => {
   it("is discovered from the locale files, English first", () => {
     expect(SUPPORTED_LANGUAGES).toEqual(Object.keys(resources).sort((a, b) => (a === "en" ? -1 : b === "en" ? 1 : a.localeCompare(b))));
     expect(SUPPORTED_LANGUAGES[0]).toBe("en");
-    expect(SUPPORTED_LANGUAGES).toEqual(expect.arrayContaining(["en", "ru", "de", "zh"]));
+    expect(SUPPORTED_LANGUAGES).toEqual(expect.arrayContaining(["en", "ru", "de", "es", "zh"]));
   });
 
   it.each(LANGUAGES.map((l) => l.code))("%s names itself and has a valid html lang", (code) => {
@@ -76,6 +76,8 @@ describe("language list", () => {
   it("maps browser tags to a file", () => {
     expect(findLanguage("zh-CN")).toBe("zh");
     expect(findLanguage("DE-at")).toBe("de");
+    expect(findLanguage("es-ES")).toBe("es");
+    expect(findLanguage("es-419")).toBe("es");
     expect(findLanguage("fr")).toBeUndefined();
     expect(matchLanguage(null, "fr-FR", "ru")).toBe("ru");
     expect(matchLanguage("xx")).toBe("en");

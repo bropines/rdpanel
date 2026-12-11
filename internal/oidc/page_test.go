@@ -22,6 +22,8 @@ func TestResultPage(t *testing.T) {
 			[]string{`lang="ru"`, "Вход выполнен", "Вернуться в RustDesk"}, nil},
 		{"success de", "de-DE,de;q=0.9,en;q=0.8", "", 200,
 			[]string{`lang="de"`, "Angemeldet", "Zurück zu RustDesk"}, nil},
+		{"success es", "es-ES,es;q=0.9,en;q=0.8", "", 200,
+			[]string{`lang="es"`, "Sesión iniciada", "Volver a RustDesk"}, nil},
 		{"failure de", "de", "nope", 400,
 			[]string{`lang="de"`, "Anmeldung fehlgeschlagen", "nope"}, nil},
 		{"unsupported language falls back to en", "fr-FR,fr;q=0.9", "", 200,

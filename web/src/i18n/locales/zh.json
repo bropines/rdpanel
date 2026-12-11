@@ -90,7 +90,9 @@
     "enabled": "启用",
     "disabled": "已禁用",
     "saving": "正在保存…",
-    "evaluating": "正在评估…"
+    "evaluating": "正在评估…",
+    "removeTag": "移除标签 {{name}}",
+    "groupId": "组 #{{id}}"
   },
   "errors": {
     "generic": "出了点问题。请重试。",
@@ -115,7 +117,31 @@
     "passkey_limit": "通行密钥已达上限，请先移除一个。",
     "reauth_failed": "密码或验证码错误。",
     "reauth_required": "为了您的安全，请重新登录并重试。",
-    "role_in_use": "此控制角色正被访问规则使用，请先修改或删除相关规则。"
+    "role_in_use": "此控制角色正被访问规则使用，请先修改或删除相关规则。",
+    "already_verified": "此电子邮件地址已验证。",
+    "api_token_limit": "API 令牌过多。请先撤销不用的令牌。",
+    "approval_not_pending": "此请求已不再待处理。",
+    "approval_window_closed": "此审批没有已打开的访问窗口。",
+    "self_approval": "您不能审批自己的请求。",
+    "client_unavailable": "无法获取 RustDesk 安装程序，请稍后重试。",
+    "email_not_configured": "此服务器未配置电子邮件。",
+    "email_not_verified": "请先验证您的电子邮件地址。",
+    "no_email": "该账户没有电子邮件地址。",
+    "no_server_key": "服务器公钥尚不可用。",
+    "not_service_account": "此处只能为服务账户签发 API 令牌。",
+    "service_account": "服务账户不允许此操作。",
+    "user_disabled": "该账户已禁用。",
+    "share_link_limit": "打开的分享链接过多。请先撤销一些。",
+    "telegram_not_configured": "请先保存机器人令牌和聊天 ID。",
+    "telegram_unavailable": "Telegram 通知不可用。",
+    "logs_disabled": "日志缓冲区已关闭。",
+    "too_large": "请求过大。",
+    "totp_enrollment_required": "请先设置双重身份验证。",
+    "service_unavailable": "该服务暂时不可用。",
+    "gone": "此链接已失效。",
+    "insufficient_scope": "此 API 令牌的权限不允许此操作。",
+    "federation_disabled": "联邦功能已关闭。",
+    "password_reset_unavailable": "无法通过电子邮件重置密码。"
   },
   "validation": {
     "required": "必填",
@@ -598,7 +624,8 @@
     "noPasskeys": "此账户还没有通行密钥",
     "personalOwnerOnly": "只有所有者可以共享个人通讯录。您可以移除共享。",
     "sharedPersonalHint": "{{name}} 以只读方式与您共享了此个人通讯录。",
-    "passwordPlaceholder": "您的密码"
+    "passwordPlaceholder": "您的密码",
+    "tagsPlaceholder": "办公室, linux"
   },
   "audit": {
     "description": "连接、文件传输、警报、登录和管理操作。",
@@ -673,7 +700,31 @@
       "invalid_credentials": "凭据错误",
       "totp_invalid": "2FA 验证码错误",
       "rate_limited": "请求过于频繁",
-      "disabled": "账户已禁用"
+      "disabled": "账户已禁用",
+      "bad_credentials": "凭据错误",
+      "unknown_user": "未知用户",
+      "no_password": "未设置密码",
+      "password_login_disabled": "密码登录已关闭",
+      "email_code_invalid": "邮件验证码错误",
+      "bad_tfa_code": "2FA 验证码错误",
+      "bad_challenge": "通行密钥质询无效",
+      "passkey_invalid": "通行密钥未被接受",
+      "passkey_expired": "通行密钥请求已过期",
+      "passkey_replayed": "通行密钥响应被重放",
+      "passkey_clone_warning": "通行密钥可能被克隆",
+      "oidc_expired": "身份提供商：链接已过期",
+      "oidc_denied": "身份提供商：已在提供商处取消",
+      "oidc_failed": "身份提供商：失败",
+      "oidc_no_account": "身份提供商：没有关联账户",
+      "oidc_disabled": "身份提供商：账户已禁用",
+      "oidc_ambiguous": "身份提供商：匹配到多个账户",
+      "oidc_already_linked": "身份提供商：已关联",
+      "oidc_session_mismatch": "身份提供商：在其他浏览器中发起",
+      "oidc_email_unverified": "身份提供商：电子邮件未验证",
+      "oidc_cancelled": "身份提供商：已取消",
+      "oidc_code_invalid": "身份提供商：验证码错误",
+      "oidc_email_factor": "身份提供商：账户需要邮件验证码",
+      "oidc_rate_limited": "身份提供商：尝试次数过多"
     },
     "method": "方法",
     "methods": {
@@ -697,7 +748,12 @@
     "tool": "工具",
     "decision": "决定",
     "approvedBy": "批准人 {{name}}",
-    "targets": "设备"
+    "targets": "设备",
+    "decisions": {
+      "allow": "允许",
+      "deny": "拒绝",
+      "approval_required": "需要审批"
+    }
   },
   "idp": {
     "description": "面板和 RustDesk 客户端的 OAuth 和 OpenID Connect 登录。",
@@ -874,7 +930,8 @@
         "testing": "测试…",
         "success": "所有测试的 ICE 服务器均可访问",
         "someFailed": "某些 ICE 服务器出现故障或超时",
-        "reachableCount": "可达的"
+        "reachableOf": "{{ok}}/{{total}} 可达",
+        "failed": "失败"
       },
       "ice153": {
         "notice": "RustDesk 1.5.3 及更新版本会忽略面板发送的 ice-servers，继续使用本地设置。旧版客户端仍会应用此处的设置。",
@@ -1179,7 +1236,8 @@
       "windowDefaultHint": "代理未指定时长时，已使用的审批允许连接的时长。1–1440。",
       "windowMax": "最长访问窗口（分钟）",
       "windowMaxHint": "代理可申请的最长窗口。最多 1440（一天）。",
-      "windowDefaultTooLong": "不能超过最长窗口"
+      "windowDefaultTooLong": "不能超过最长窗口",
+      "downloadsVersionPlaceholder": "最新"
     },
     "clientServers": {
       "title": "客户端地址",
@@ -1189,7 +1247,8 @@
       "auto": "留空时：{{value}}",
       "invalid": "请输入主机或 主机:端口，不带 http://",
       "env": "在此保存之前的默认值："
-    }
+    },
+    "ldapTestUsernamePlaceholder": "zhangsan"
   },
   "security": {
     "description": "您的个人资料、密码、双因素身份验证和关联账户。",
@@ -1655,7 +1714,10 @@
       "hbbrDown": "未运行",
       "restarts_other": "已重启 {{count}} 次",
       "keyMismatch": "密钥与 hbbs 不匹配",
-      "load": "负载"
+      "load": "负载",
+      "range24h": "24 小时",
+      "range7d": "7 天",
+      "loadAvg": "负载 {{value}}"
     },
     "overrides": {
       "title": "限制和列表",
@@ -1797,7 +1859,13 @@
       "makeDefault": "设置为默认值"
     },
     "badges": {
-      "default": "默认策略"
+      "default": "默认策略",
+      "clipboard": "剪贴板",
+      "files": "文件",
+      "configEditable": "可修改本地配置",
+      "configLocked": "配置已锁定",
+      "lockOnExit": "断开时锁定",
+      "directLan": "局域网直连"
     },
     "sections": {
       "auth": "访问和权限",
@@ -1818,7 +1886,8 @@
     },
     "whitelist": {
       "label": "IP白名单",
-      "hint": "允许连接到此设备的以逗号分隔的 IP 或 CIDR（空 = 任何 IP）。"
+      "hint": "允许连接到此设备的以逗号分隔的 IP 或 CIDR（空 = 任何 IP）。",
+      "placeholder": "例如：203.0.113.7, 198.51.100.0/24"
     },
     "features": {
       "keyboard": "远程键盘和鼠标",
@@ -1858,7 +1927,14 @@
       "deleted": "策略已删除"
     },
     "ignored153_other": "1.5.3+ 忽略 {{count}} 个选项",
-    "ignored153Hint": "RustDesk 1.5.3 及更新版本不会应用策略中的以下选项：{{keys}}。旧版客户端仍会应用。"
+    "ignored153Hint": "RustDesk 1.5.3 及更新版本不会应用策略中的以下选项：{{keys}}。旧版客户端仍会应用。",
+    "templateNotes": {
+      "standard": "适用于普通工作站的均衡策略：通过密码或点击确认，允许剪贴板和文件，禁止更改本地配置。",
+      "strict": "适用于敏感主机的严格策略：仅限临时密码，禁用剪贴板和文件传输，断开时自动锁屏。",
+      "server": "适用于无人值守服务器的策略：仅限永久密码，禁用音频，断开时锁屏。"
+    },
+    "namePlaceholder": "例如：标准办公室",
+    "copyName": "{{name}}（副本）"
   },
   "acl": {
     "title": "连接 ACL 和控制角色",
@@ -1978,7 +2054,8 @@
       "expected": "预期",
       "actual": "实际"
     },
-    "roleName": "角色名称"
+    "roleName": "角色名称",
+    "enableRule": "启用规则 {{name}}"
   },
   "webclient": {
     "title": "网页远程桌面",
@@ -2178,7 +2255,8 @@
       "title": "此代理的令牌：",
       "create": "生成令牌",
       "hint": "名为“MCP agent <日期>”的个人 API 令牌，有效期按您的设置，会自动填入下面的命令。",
-      "shownOnce": "请立即复制：“{{name}}”只显示这一次。在 API 令牌中撤销它即可断开代理。"
+      "shownOnce": "请立即复制：“{{name}}”只显示这一次。在 API 令牌中撤销它即可断开代理。",
+      "defaultName": "MCP agent {{date}}"
     },
     "secret": {
       "label": "令牌存放位置",

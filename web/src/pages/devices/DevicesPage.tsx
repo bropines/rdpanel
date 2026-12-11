@@ -242,7 +242,7 @@ function DevicesView({ my }: { my: boolean }) {
           ]}
         />
         {admin && (
-          <div className="w-40">
+          <div className="min-w-40 max-w-60">
             <AsyncCombobox
               value={ownerFilter && ownerFilter !== "none" && ownerFilter !== "me" ? Number(ownerFilter) : ownerFilter === "none" ? -1 : null}
               valueLabel={ownerFilter === "none" ? t("devices.unassigned") : userLabel(ownerNames.data?.items.find((u) => String(u.id) === ownerFilter)) }
@@ -259,7 +259,7 @@ function DevicesView({ my }: { my: boolean }) {
           </div>
         )}
         {admin && (
-          <div className="w-40">
+          <div className="min-w-40 max-w-60">
             <AsyncCombobox
               value={groupFilter === "none" ? -1 : groupFilter ? Number(groupFilter) : null}
               valueLabel={groupFilter === "none" ? t("pickers.noGroup") : (groupNames.data?.items.find((g) => String(g.id) === groupFilter)?.name ?? `#${groupFilter}`)}

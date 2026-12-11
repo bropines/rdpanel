@@ -91,7 +91,9 @@
     "enabled": "Aktiviert",
     "disabled": "Deaktiviert",
     "saving": "Wird gespeichert…",
-    "evaluating": "Wird ausgewertet…"
+    "evaluating": "Wird ausgewertet…",
+    "removeTag": "Tag {{name}} entfernen",
+    "groupId": "Gruppe #{{id}}"
   },
   "errors": {
     "generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
@@ -116,7 +118,31 @@
     "passkey_limit": "Sie haben zu viele Passkeys. Entfernen Sie zuerst einen.",
     "reauth_failed": "Das Passwort oder der Code ist falsch.",
     "reauth_required": "Melden Sie sich zu Ihrer Sicherheit erneut an und versuchen Sie es noch einmal.",
-    "role_in_use": "Diese Steuerungsrolle wird von Zugriffsregeln verwendet. Ändern oder löschen Sie zuerst diese Regeln."
+    "role_in_use": "Diese Steuerungsrolle wird von Zugriffsregeln verwendet. Ändern oder löschen Sie zuerst diese Regeln.",
+    "already_verified": "Diese E-Mail-Adresse ist bereits bestätigt.",
+    "api_token_limit": "Zu viele API-Tokens. Widerrufen Sie zuerst ungenutzte.",
+    "approval_not_pending": "Diese Anfrage wartet nicht mehr auf eine Entscheidung.",
+    "approval_window_closed": "Diese Freigabe hat kein offenes Zugriffsfenster.",
+    "self_approval": "Sie können nicht über Ihre eigene Anfrage entscheiden.",
+    "client_unavailable": "Das RustDesk-Installationsprogramm konnte nicht geladen werden. Versuchen Sie es später erneut.",
+    "email_not_configured": "E-Mail ist auf diesem Server nicht eingerichtet.",
+    "email_not_verified": "Bestätigen Sie zuerst Ihre E-Mail-Adresse.",
+    "no_email": "Das Konto hat keine E-Mail-Adresse.",
+    "no_server_key": "Der öffentliche Schlüssel des Servers ist noch nicht verfügbar.",
+    "not_service_account": "API-Tokens können hier nur für Dienstkonten ausgestellt werden.",
+    "service_account": "Für ein Dienstkonto ist das nicht erlaubt.",
+    "user_disabled": "Das Konto ist deaktiviert.",
+    "share_link_limit": "Zu viele offene Freigabelinks. Widerrufen Sie zuerst einige.",
+    "telegram_not_configured": "Speichern Sie zuerst ein Bot-Token und eine Chat-ID.",
+    "telegram_unavailable": "Telegram-Benachrichtigungen sind nicht verfügbar.",
+    "logs_disabled": "Der Log-Puffer ist ausgeschaltet.",
+    "too_large": "Die Anfrage ist zu groß.",
+    "totp_enrollment_required": "Richten Sie zuerst die Zwei-Faktor-Authentifizierung ein.",
+    "service_unavailable": "Der Dienst ist gerade nicht verfügbar.",
+    "gone": "Dieser Link ist nicht mehr gültig.",
+    "insufficient_scope": "Der Zugriff dieses API-Tokens erlaubt das nicht.",
+    "federation_disabled": "Die Föderation ist ausgeschaltet.",
+    "password_reset_unavailable": "Das Zurücksetzen des Passworts per E-Mail ist nicht verfügbar."
   },
   "validation": {
     "required": "Pflichtfeld",
@@ -618,7 +644,8 @@
     "noPasskeys": "Dieses Konto hat noch keinen Passkey",
     "personalOwnerOnly": "Nur der Besitzer kann ein persönliches Buch teilen. Sie können Freigaben entfernen.",
     "sharedPersonalHint": "{{name}} hat dieses persönliche Buch nur lesend mit Ihnen geteilt.",
-    "passwordPlaceholder": "Ihr Passwort"
+    "passwordPlaceholder": "Ihr Passwort",
+    "tagsPlaceholder": "büro, linux"
   },
   "audit": {
     "description": "Verbindungen, Dateiübertragungen, Alarme, Anmeldungen und Admin-Aktionen.",
@@ -693,7 +720,31 @@
       "invalid_credentials": "falsche Anmeldedaten",
       "totp_invalid": "falscher 2FA-Code",
       "rate_limited": "Ratenlimit erreicht",
-      "disabled": "Konto deaktiviert"
+      "disabled": "Konto deaktiviert",
+      "bad_credentials": "falsche Anmeldedaten",
+      "unknown_user": "unbekannter Benutzer",
+      "no_password": "kein Passwort gesetzt",
+      "password_login_disabled": "Passwort-Anmeldung ausgeschaltet",
+      "email_code_invalid": "falscher E-Mail-Code",
+      "bad_tfa_code": "falscher 2FA-Code",
+      "bad_challenge": "ungültige Passkey-Challenge",
+      "passkey_invalid": "Passkey nicht akzeptiert",
+      "passkey_expired": "Passkey-Anfrage abgelaufen",
+      "passkey_replayed": "Passkey-Antwort wiederholt",
+      "passkey_clone_warning": "Passkey möglicherweise geklont",
+      "oidc_expired": "Identitätsanbieter: Link abgelaufen",
+      "oidc_denied": "Identitätsanbieter: dort abgebrochen",
+      "oidc_failed": "Identitätsanbieter: fehlgeschlagen",
+      "oidc_no_account": "Identitätsanbieter: kein verknüpftes Konto",
+      "oidc_disabled": "Identitätsanbieter: Konto deaktiviert",
+      "oidc_ambiguous": "Identitätsanbieter: mehrere Konten passen",
+      "oidc_already_linked": "Identitätsanbieter: bereits verknüpft",
+      "oidc_session_mismatch": "Identitätsanbieter: in anderem Browser begonnen",
+      "oidc_email_unverified": "Identitätsanbieter: E-Mail nicht bestätigt",
+      "oidc_cancelled": "Identitätsanbieter: abgebrochen",
+      "oidc_code_invalid": "Identitätsanbieter: falscher Code",
+      "oidc_email_factor": "Identitätsanbieter: Konto braucht E-Mail-Codes",
+      "oidc_rate_limited": "Identitätsanbieter: zu viele Versuche"
     },
     "method": "Methode",
     "methods": {
@@ -717,7 +768,12 @@
     "tool": "Werkzeug",
     "decision": "Entscheidung",
     "approvedBy": "freigegeben von {{name}}",
-    "targets": "Geräte"
+    "targets": "Geräte",
+    "decisions": {
+      "allow": "Erlaubt",
+      "deny": "Abgelehnt",
+      "approval_required": "Freigabe erforderlich"
+    }
   },
   "idp": {
     "description": "Anmeldung per OAuth und OpenID Connect für das Panel und RustDesk-Clients.",
@@ -897,7 +953,8 @@
         "testing": "Teste...",
         "success": "Alle getesteten ICE-Server sind erreichbar",
         "someFailed": "Einige ICE-Server sind fehlgeschlagen oder haben nicht rechtzeitig geantwortet",
-        "reachableCount": "erreichbar"
+        "reachableOf": "{{ok}}/{{total}} erreichbar",
+        "failed": "fehlgeschlagen"
       },
       "ice153": {
         "notice": "RustDesk 1.5.3 und neuer ignorieren vom Panel gesendete ice-servers und behalten ihren eigenen Wert; ältere Clients übernehmen ihn weiterhin von hier.",
@@ -1206,7 +1263,8 @@
       "windowDefaultHint": "Wie lange eine verwendete Freigabe Verbindungen erlaubt, wenn der Agent keine Länge angibt. 1–1440.",
       "windowMax": "Längstes Zugriffsfenster, Min.",
       "windowMaxHint": "Das längste Fenster, das ein Agent anfordern darf. Bis 1440 (ein Tag).",
-      "windowDefaultTooLong": "Darf nicht länger als das längste Fenster sein"
+      "windowDefaultTooLong": "Darf nicht länger als das längste Fenster sein",
+      "downloadsVersionPlaceholder": "neueste"
     },
     "clientServers": {
       "title": "Adressen für Clients",
@@ -1216,7 +1274,8 @@
       "auto": "Wenn leer: {{value}}",
       "invalid": "Host oder Host:Port angeben, ohne http://",
       "env": "Standardwerte, solange hier nichts gespeichert ist:"
-    }
+    },
+    "ldapTestUsernamePlaceholder": "mmustermann"
   },
   "security": {
     "description": "Ihr Profil, Ihr Passwort, die Zwei-Faktor-Authentifizierung und verknüpfte Konten.",
@@ -1687,7 +1746,10 @@
       "restarts_one": "{{count}} Neustart",
       "restarts_other": "{{count}} Neustarts",
       "keyMismatch": "Schlüssel weicht von hbbs ab",
-      "load": "Last"
+      "load": "Last",
+      "range24h": "24 Std.",
+      "range7d": "7 T.",
+      "loadAvg": "Last {{value}}"
     },
     "overrides": {
       "title": "Limits und Listen",
@@ -1832,7 +1894,13 @@
       "makeDefault": "Als Standard festlegen"
     },
     "badges": {
-      "default": "Standardrichtlinie"
+      "default": "Standardrichtlinie",
+      "clipboard": "Zwischenablage",
+      "files": "Dateien",
+      "configEditable": "Lokale Konfiguration änderbar",
+      "configLocked": "Konfiguration gesperrt",
+      "lockOnExit": "Sperre beim Trennen",
+      "directLan": "Direkt im LAN"
     },
     "sections": {
       "auth": "Zugriff & Berechtigungen",
@@ -1853,7 +1921,8 @@
     },
     "whitelist": {
       "label": "IP-Whitelist",
-      "hint": "Kommagetrennte IPs oder CIDRs, die sich mit diesem Gerät verbinden dürfen (leer = jede IP)."
+      "hint": "Kommagetrennte IPs oder CIDRs, die sich mit diesem Gerät verbinden dürfen (leer = jede IP).",
+      "placeholder": "z. B. 203.0.113.7, 198.51.100.0/24"
     },
     "features": {
       "keyboard": "Tastatur & Maus fernsteuern",
@@ -1894,7 +1963,14 @@
     },
     "ignored153_one": "{{count}} Option wird von 1.5.3+ ignoriert",
     "ignored153_other": "{{count}} Optionen werden von 1.5.3+ ignoriert",
-    "ignored153Hint": "RustDesk 1.5.3 und neuer übernehmen diese Optionen nicht aus Strategien: {{keys}}. Ältere Clients wenden sie weiterhin an."
+    "ignored153Hint": "RustDesk 1.5.3 und neuer übernehmen diese Optionen nicht aus Strategien: {{keys}}. Ältere Clients wenden sie weiterhin an.",
+    "templateNotes": {
+      "standard": "Ausgewogene Richtlinie für typische Arbeitsplätze: Bestätigung per Passwort oder Klick, Zwischenablage und Dateien erlaubt, lokale Konfigurationsänderungen gesperrt.",
+      "strict": "Strenge Richtlinie für sensible Hosts: nur temporäre Passwörter, Zwischenablage und Dateiübertragung deaktiviert, automatische Bildschirmsperre beim Trennen.",
+      "server": "Richtlinie für unbeaufsichtigte Server: nur permanentes Passwort, Audio deaktiviert, Bildschirmsperre beim Trennen."
+    },
+    "namePlaceholder": "z. B. Standardbüro",
+    "copyName": "{{name}} (Kopie)"
   },
   "acl": {
     "title": "Zugriffsregeln & Steuerungsrollen",
@@ -2015,7 +2091,8 @@
       "expected": "Erwartet",
       "actual": "Tatsächlich"
     },
-    "roleName": "Rollenname"
+    "roleName": "Rollenname",
+    "enableRule": "Regel {{name}} aktivieren"
   },
   "webclient": {
     "title": "Fernzugriff im Browser",
@@ -2215,7 +2292,8 @@
       "title": "Token für diesen Agenten:",
       "create": "Token generieren",
       "hint": "Ein persönliches API-Token „MCP agent <Datum>“ mit der angegebenen Laufzeit. Es wird in die Befehle unten eingesetzt.",
-      "shownOnce": "Jetzt kopieren: „{{name}}“ wird nur dieses eine Mal angezeigt. Widerrufen Sie es unter API-Tokens, um den Agenten zu trennen."
+      "shownOnce": "Jetzt kopieren: „{{name}}“ wird nur dieses eine Mal angezeigt. Widerrufen Sie es unter API-Tokens, um den Agenten zu trennen.",
+      "defaultName": "MCP agent {{date}}"
     },
     "secret": {
       "label": "Wo das Token liegt",
