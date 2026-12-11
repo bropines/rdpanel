@@ -302,6 +302,7 @@ Thanks to everyone who contributed to RD Panel:
 - [@Musiker15](https://github.com/Musiker15) — German locale, active relay sessions, RustDesk client theme, community health files
 - [@denystoneone1](https://github.com/denystoneone1) — argon2id concurrency limit and reset token check
 - [@Infinifar](https://github.com/Infinifar) — Simplified Chinese locale
+- [@ALERTua](https://github.com/ALERTua) — Telegram forum topic alerts
 
 ## License
 
