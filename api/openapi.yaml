@@ -7232,10 +7232,11 @@ components:
             has_secret: { type: boolean, description: "Requests are signed (X-Signature-256)." }
         telegram:
           type: object
-          description: "Approval requests and critical alerts to a Telegram chat through a bot (notifications only). Defaults RDPANEL_TELEGRAM_BOT_TOKEN and RDPANEL_TELEGRAM_CHAT_ID. The token is never returned."
-          required: [chat_id, has_token]
+          description: "Approval requests and critical alerts to a Telegram chat through a bot (notifications only). Defaults RDPANEL_TELEGRAM_BOT_TOKEN, RDPANEL_TELEGRAM_CHAT_ID and RDPANEL_TELEGRAM_THREAD_ID. The token is never returned."
+          required: [chat_id, thread_id, has_token]
           properties:
             chat_id: { type: string, description: "Empty = off." }
+            thread_id: { type: string, description: "Topic of a forum group (message_thread_id); empty = the chat itself." }
             has_token: { type: boolean }
         monitoring:
           type: object
@@ -7363,6 +7364,7 @@ components:
           additionalProperties: false
           properties:
             chat_id: { type: string, description: "Numeric chat id (negative for groups) or @channel; empty = off." }
+            thread_id: { type: string, description: "Numeric topic id of a forum group; empty = the chat itself." }
             bot_token: { type: [string, "null"], description: "From @BotFather. Absent = keep; null or empty = off. Stored encrypted." }
         monitoring:
           type: object

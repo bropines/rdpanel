@@ -43,7 +43,7 @@ func TestRunForwardsAlertsOnly(t *testing.T) {
 	bus := events.NewBus(nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	svc := New(Config{APIBase: srv.URL, Bus: bus, Resolve: func(context.Context) (string, string) { return testToken, "-100123" }})
+	svc := New(Config{APIBase: srv.URL, Bus: bus, Resolve: func(context.Context) (string, string, string) { return testToken, "-100123", "" }})
 	go svc.Run(ctx)
 	time.Sleep(50 * time.Millisecond) // subscribed
 
@@ -68,7 +68,7 @@ func TestRunForwardsAlertsOnly(t *testing.T) {
 	if len(api.got) != 1 {
 		t.Fatalf("sent %d messages, want 1", len(api.got))
 	}
-	if api.path[0] != "/bot"+testToken+"/sendMessage" || api.got[0].Get("chat_id") != "-100123" {
+	if api.path[0] != "/bot"+testToken+"/sendMessage" || api.got[0].Get("chat_id") != "-100123" || api.got[0].Has("message_thread_id") {
 		t.Fatalf("request %s %v", api.path[0], api.got[0])
 	}
 	text := api.got[0].Get("text")
@@ -84,15 +84,29 @@ func TestSendErrorsHideTheToken(t *testing.T) {
 	srv := api.server(t, http.StatusBadRequest)
 	var logs strings.Builder
 	svc := New(Config{APIBase: srv.URL, Log: slog.New(slog.NewTextHandler(&logs, nil))})
-	err := svc.Send(context.Background(), testToken, "1", "x")
+	err := svc.Send(context.Background(), testToken, "1", "", "x")
 	if err == nil || !strings.Contains(err.Error(), "chat not found") || strings.Contains(err.Error(), testToken) {
 		t.Fatalf("err: %v", err)
 	}
 	// Unreachable API: the url.Error would carry the token.
 	svc = New(Config{APIBase: "http://127.0.0.1:1"})
-	err = svc.Send(context.Background(), testToken, "1", "x")
+	err = svc.Send(context.Background(), testToken, "1", "", "x")
 	if err == nil || strings.Contains(err.Error(), testToken) || strings.Contains(err.Error(), "AAAA") {
 		t.Fatalf("err: %v", err)
+	}
+}
+
+func TestSendToForumTopic(t *testing.T) {
+	api := &botAPI{}
+	srv := api.server(t, http.StatusOK)
+	svc := New(Config{APIBase: srv.URL})
+	if err := svc.Send(context.Background(), testToken, "-100123", "42", "x"); err != nil {
+		t.Fatal(err)
+	}
+	api.mu.Lock()
+	defer api.mu.Unlock()
+	if len(api.got) != 1 || api.got[0].Get("chat_id") != "-100123" || api.got[0].Get("message_thread_id") != "42" {
+		t.Fatalf("request %v", api.got)
 	}
 }
 

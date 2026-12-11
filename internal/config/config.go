@@ -180,11 +180,17 @@ func (w WebhookConfig) Enabled() bool { return w.URL != "" }
 type TelegramConfig struct {
 	BotToken Secret `yaml:"bot_token"`
 	ChatID   string `yaml:"chat_id"`
+	// ThreadID is the topic of a forum group to post to ("" = the chat itself,
+	// which is the General topic in a forum group).
+	ThreadID string `yaml:"thread_id"`
 }
 
 // TelegramChatIDRe matches a chat id: a number (negative for groups) or a
 // public @channel name.
 var TelegramChatIDRe = regexp.MustCompile(`^(-?[0-9]{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$`)
+
+// TelegramThreadIDRe matches a topic id of a forum group (message_thread_id).
+var TelegramThreadIDRe = regexp.MustCompile(`^[1-9][0-9]{0,9}$`)
 
 // TelegramBotTokenRe matches a bot token as issued by @BotFather.
 var TelegramBotTokenRe = regexp.MustCompile(`^[0-9]{3,20}:[A-Za-z0-9_-]{30,64}$`)
@@ -598,6 +604,7 @@ func (c *Config) envVars() []envVar {
 		{"RDPANEL_WEBHOOK_SECRET", sec(&c.Webhook.Secret)},
 		{"RDPANEL_TELEGRAM_BOT_TOKEN", sec(&c.Telegram.BotToken)},
 		{"RDPANEL_TELEGRAM_CHAT_ID", str(&c.Telegram.ChatID)},
+		{"RDPANEL_TELEGRAM_THREAD_ID", str(&c.Telegram.ThreadID)},
 		{"RDPANEL_WEBCLIENT_ENABLED", boolean(&c.WebClient.Enabled)},
 		{"RDPANEL_WEBCLIENT_ADMIN_ONLY", boolean(&c.WebClient.AdminOnly)},
 		{"RDPANEL_WEBCLIENT_ID_URL", str(&c.WebClient.IDURL)},
@@ -871,6 +878,9 @@ func (c *Config) Validate() error {
 	}
 	if c.Telegram.ChatID != "" && !TelegramChatIDRe.MatchString(c.Telegram.ChatID) {
 		add("telegram.chat_id %q: must be a numeric chat id or @channel", c.Telegram.ChatID)
+	}
+	if c.Telegram.ThreadID != "" && !TelegramThreadIDRe.MatchString(c.Telegram.ThreadID) {
+		add("telegram.thread_id %q: must be a numeric topic id", c.Telegram.ThreadID)
 	}
 	if c.Federation.Enabled {
 		if tok := c.Federation.Token.Reveal(); strings.TrimSpace(tok) != tok || len(tok) < MinFederationTokenLen {
