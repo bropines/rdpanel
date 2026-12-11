@@ -262,7 +262,7 @@ export function AboutPage() {
             <CardContent className="space-y-3 text-sm">
               <KeyValue
                 items={[
-                  [t("about.licenses.panel"), <Ext key="mit" href={`${PANEL_REPO}/blob/HEAD/LICENSE`}>MIT</Ext>],
+                  [t("about.licenses.panel"), <Ext key="agpl-panel" href={`${PANEL_REPO}/blob/HEAD/LICENSE`}>AGPL-3.0</Ext>],
                   [t("about.licenses.hbb"), <Ext key="agpl" href={`${SERVER_FORK}/blob/HEAD/LICENSE`}>AGPL-3.0</Ext>],
                 ]}
               />

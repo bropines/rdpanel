@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 #
 # RD Panel all-in-one image: hbbs + hbbr (bropines/rustdesk-server, AGPL-3.0)
-# and rdpanel (this repo, MIT) supervised by s6-overlay v3 on Alpine.
+# and rdpanel (this repo, AGPL-3.0) supervised by s6-overlay v3 on Alpine.
 # With RDPANEL_MODE=agent the same image is a relay host: s6 runs only
 # `rdpanel agent`, which supervises hbbr (docs/relay-agents.md).
 #
@@ -117,7 +117,7 @@ RUN set -eu; \
 LABEL org.opencontainers.image.title="rdpanel" \
       org.opencontainers.image.description="RD Panel: rdpanel API server and admin panel with hbbs/hbbr, for RustDesk clients (s6-overlay). Not affiliated with RustDesk." \
       org.opencontainers.image.source="https://github.com/bropines/rdpanel" \
-      org.opencontainers.image.licenses="MIT AND AGPL-3.0-only" \
+      org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.version="${VERSION}" \
       io.github.bropines.rustdesk-server.ref="${HBB_REF}"
 

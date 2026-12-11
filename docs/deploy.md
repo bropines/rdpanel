@@ -83,7 +83,7 @@ linux/arm64). It runs three services under
 |---|---|---|---|
 | `hbbs` | ID/rendezvous server | 21115/tcp (NAT test + loopback admin), 21116/tcp+udp, 21118/tcp (WebSocket) | [bropines/rustdesk-server](https://github.com/bropines/rustdesk-server), branch `rdpanel` (AGPL-3.0) |
 | `hbbr` | relay server | 21117/tcp (+ loopback admin), 21119/tcp (WebSocket) | same |
-| `panel` | `rdpanel serve`: client API + admin UI | 21114/tcp (`RDPANEL_LISTEN`) | this repository (MIT) |
+| `panel` | `rdpanel serve`: client API + admin UI | 21114/tcp (`RDPANEL_LISTEN`) | this repository (AGPL-3.0) |
 
 All three share one container because the hbbs/hbbr admin channel only accepts loopback
 connections (see `docs/research/hbbs-integration.md` §1.5). Start-up, shutdown,

@@ -10,7 +10,7 @@ Formerly `rustdesk-panel`.
 [![release](https://img.shields.io/github/v/release/bropines/rdpanel?sort=semver)](https://github.com/bropines/rdpanel/releases/latest)
 [![ci](https://github.com/bropines/rdpanel/actions/workflows/ci.yml/badge.svg)](https://github.com/bropines/rdpanel/actions/workflows/ci.yml)
 [![image](https://github.com/bropines/rdpanel/actions/workflows/image.yml/badge.svg)](https://github.com/bropines/rdpanel/pkgs/container/rdpanel)
-[![license](https://img.shields.io/badge/license-MIT%20%2B%20AGPL--3.0%20(hbbs%2Fhbbr)-blue)](#license)
+[![license](https://img.shields.io/badge/license-AGPL--3.0-blue)](#license)
 
 A Go backend + React UI for [RustDesk](https://rustdesk.com), and a drop-in replacement for
 [lejianwen/rustdesk-api](https://github.com/lejianwen/rustdesk-api) and the
@@ -296,9 +296,16 @@ The database schema is documented in [`docs/schema.md`](docs/schema.md).
 - Prior art: [lejianwen/rustdesk-api](https://github.com/lejianwen/rustdesk-api),
   [lejianwen/rustdesk-server](https://github.com/lejianwen/rustdesk-server)
 
+## Contributors
+
+Thanks to everyone who contributed to RD Panel:
+- [@Musiker15](https://github.com/Musiker15) — German locale, active relay sessions, RustDesk client theme, community health files
+- [@denystoneone1](https://github.com/denystoneone1) — argon2id concurrency limit and reset token check
+- [@Infinifar](https://github.com/Infinifar) — Simplified Chinese locale
+
 ## License
 
-The panel is MIT — see [LICENSE](LICENSE) and [NOTICE](NOTICE). The hbbs/hbbr binaries
+The panel is AGPL-3.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). The hbbs/hbbr binaries
 bundled in the container image are AGPL-3.0 (source:
 [bropines/rustdesk-server](https://github.com/bropines/rustdesk-server)). RD Panel is an
 independent project, not affiliated with or endorsed by RustDesk / Purslane Ltd.

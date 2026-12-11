@@ -76,8 +76,8 @@ info:
     Every `/api/v1/admin` route is listed here; `internal/app/openapi_test.go`
     walks the real router and fails on any difference.
   license:
-    name: MIT
-    identifier: MIT
+    name: AGPL-3.0
+    identifier: AGPL-3.0-only
 servers:
   - url: /api/v1/admin
 security:

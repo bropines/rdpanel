@@ -93,5 +93,5 @@ add the code to the e-mail locale enums in `api/openapi.yaml` and to `EMAIL_LANG
 - Keep a pull request to one topic and link the issue it closes.
 - Say how you tested it. For UI changes, screenshots in light and dark help a lot.
 
-By contributing you agree that your contribution is licensed under the MIT licence of this
+By contributing you agree that your contribution is licensed under the AGPL-3.0 licence of this
 repository (see [LICENSE](LICENSE)).
