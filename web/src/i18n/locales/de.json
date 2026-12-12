@@ -1219,6 +1219,18 @@
       "auto": "Wenn leer: {{value}}",
       "invalid": "Host oder Host:Port angeben, ohne http://",
       "env": "Standardwerte, solange hier nichts gespeichert ist:"
+    },
+    "ldapTestResult": {
+      "connected": "Mit dem LDAP-Server verbunden und authentifiziert",
+      "success": "LDAP-Test erfolgreich abgeschlossen",
+      "decrypt_failed": "Das gespeicherte Bind-Kennwort konnte nicht gelesen werden",
+      "connection_failed": "Verbindung oder Bindung zum LDAP-Server fehlgeschlagen",
+      "search_failed": "Die Suche im LDAP-Verzeichnis ist fehlgeschlagen",
+      "user_not_found": "Der Benutzer wurde im Verzeichnis nicht gefunden",
+      "ambiguous_user": "Die Suche ergab mehrere Treffer. Verwenden Sie einen Filter, der genau einen Benutzer findet.",
+      "user_bind_connection_failed": "Zur Prüfung der Benutzerdaten konnte keine Verbindung hergestellt werden",
+      "invalid_credentials": "Der LDAP-Server hat die Benutzerdaten abgelehnt",
+      "failed": "LDAP-Test fehlgeschlagen"
     }
   },
   "security": {
@@ -1805,7 +1817,14 @@
     "pageHint": "„Try it out“ nutzt Ihre aktuelle Sitzung; „Authorize“ akzeptiert ein persönliches API-Token (rdp_…).",
     "tokensHint": "Alle Endpunkte in der interaktiven API-Dokumentation erkunden und ausprobieren.",
     "csrfAuto": "Wird automatisch aus dem Cookie rdpanel_csrf ausgefüllt; mit einem Bearer-API-Token nicht nötig.",
-    "loadFailed": "Die API-Beschreibung (/api/v1/openapi.json) konnte nicht geladen werden."
+    "loadFailed": "Die API-Beschreibung (/api/v1/openapi.json) konnte nicht geladen werden.",
+    "controls": {
+      "authorize": "Autorisieren",
+      "tryOut": "Ausprobieren",
+      "cancel": "Abbrechen",
+      "reset": "Zurücksetzen",
+      "execute": "Ausführen"
+    }
   },
   "strategies": {
     "title": "Client-Strategien",
@@ -1835,7 +1854,13 @@
       "makeDefault": "Als Standard festlegen"
     },
     "badges": {
-      "default": "Standardrichtlinie"
+      "default": "Standardrichtlinie",
+      "clipboard": "Zwischenablage",
+      "files": "Dateien",
+      "localConfigEditable": "Lokale Einstellungen änderbar",
+      "configLocked": "Einstellungen gesperrt",
+      "lockOnExit": "Beim Beenden sperren",
+      "directLan": "Direktes LAN"
     },
     "sections": {
       "auth": "Zugriff & Berechtigungen",
@@ -1897,7 +1922,8 @@
     },
     "ignored153_one": "{{count}} Option wird von 1.5.3+ ignoriert",
     "ignored153_other": "{{count}} Optionen werden von 1.5.3+ ignoriert",
-    "ignored153Hint": "RustDesk 1.5.3 und neuer übernehmen diese Optionen nicht aus Strategien: {{keys}}. Ältere Clients wenden sie weiterhin an."
+    "ignored153Hint": "RustDesk 1.5.3 und neuer übernehmen diese Optionen nicht aus Strategien: {{keys}}. Ältere Clients wenden sie weiterhin an.",
+    "nameExample": "z. B. Standardbüro"
   },
   "acl": {
     "title": "Zugriffsregeln & Steuerungsrollen",

@@ -82,7 +82,7 @@ export function htmlLang(code: string): string {
  * translation does not bring e-mail templates with it.
  */
 export type EmailLanguage = components["schemas"]["EmailSettings"]["default_locale"];
-export const EMAIL_LANGUAGES = ["en", "ru", "de"] as const satisfies readonly EmailLanguage[];
+export const EMAIL_LANGUAGES = ["en", "ru", "de", "zh"] as const satisfies readonly EmailLanguage[];
 // Fails to compile when api/openapi.yaml gains an e-mail locale this list lacks.
 const emailLanguagesComplete: Exclude<EmailLanguage, (typeof EMAIL_LANGUAGES)[number]> extends never ? true : never = true;
 void emailLanguagesComplete;

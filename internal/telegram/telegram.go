@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/bropines/rdpanel/internal/events"
 	"github.com/bropines/rdpanel/internal/webhook"
@@ -28,6 +29,7 @@ type Config struct {
 	// and the topic of a forum group ("" = none): the panel setting can
 	// change them at runtime.
 	Resolve func(context.Context) (token, chatID, threadID string)
+	Locale  string
 	Bus     *events.Bus
 	Log     *slog.Logger
 	Client  *http.Client
@@ -70,7 +72,7 @@ func (s *Service) Run(ctx context.Context) {
 		if token == "" || chat == "" {
 			continue
 		}
-		text := Format(ev)
+		text := format(ev, s.cfg.Locale)
 		if text == "" {
 			continue
 		}
@@ -82,6 +84,47 @@ func (s *Service) Run(ctx context.Context) {
 
 // Format renders an event as a plain-text message ("" = not sent).
 func Format(ev events.Event) string {
+	return format(ev, "en")
+}
+
+// TestMessage returns the test notification sent to the configured chat.
+func TestMessage(locale string) string {
+	if locale == "zh" {
+		return "RD Panel 测试消息。审批请求和告警将发送到此处。"
+	}
+	return "RD Panel: test message. Approval requests and alerts will arrive here."
+}
+
+var chineseRelayStates = map[string]string{
+	"active": "正常", "offline": "离线", "pending": "待探测", "degraded": "性能下降",
+}
+
+func format(ev events.Event, locale string) string {
+	if locale == "zh" {
+		switch d := ev.Data.(type) {
+		case events.Approval:
+			var b strings.Builder
+			fmt.Fprintf(&b, "%s 发起了审批请求（%s）\n%s\n", d.Requester, d.Level, d.Summary)
+			fmt.Fprintf(&b, "涉及 %d 台设备，截止时间：%s UTC。", d.Targets, d.ExpiresAt.UTC().Format("2006-01-02 15:04"))
+			if d.URL != "" {
+				b.WriteString("\n在面板中审批：" + d.URL)
+			}
+			return b.String()
+		case events.Health:
+			msg := d.Component + " 已停止运行"
+			if d.Error != "" {
+				msg += "：" + d.Error
+			}
+			return msg
+		case events.RelayState:
+			health := chineseRelayStates[d.Health]
+			if health == "" {
+				health = d.Health
+			}
+			return fmt.Sprintf("中继 %s 的状态：%s", d.Name, health)
+		}
+		return ""
+	}
 	switch d := ev.Data.(type) {
 	case events.Approval:
 		var b strings.Builder
@@ -107,7 +150,11 @@ func Format(ev events.Event) string {
 // Errors never contain the token.
 func (s *Service) Send(ctx context.Context, token, chat, thread, text string) error {
 	if len(text) > 4000 {
-		text = text[:4000]
+		end := 4000
+		for !utf8.RuneStart(text[end]) {
+			end--
+		}
+		text = text[:end]
 	}
 	form := url.Values{"chat_id": {chat}, "text": {text}, "disable_web_page_preview": {"true"}}
 	if thread != "" {

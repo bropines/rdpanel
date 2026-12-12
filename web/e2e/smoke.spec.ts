@@ -122,10 +122,10 @@ test("users, groups, identity providers", async ({ page }) => {
   await page.getByRole("button", { name: "New user" }).click();
   let dialog = page.getByRole("dialog");
   await dialog.getByLabel("Username").fill("smoke.user");
-  await dialog.getByLabel("Password").fill("short");
+  await dialog.getByLabel("Password", { exact: true }).fill("short");
   await dialog.getByRole("button", { name: "Create" }).click();
   await expect(dialog.getByText("At least 8 characters")).toBeVisible();
-  await dialog.getByLabel("Password").fill("long-enough-pass");
+  await dialog.getByLabel("Password", { exact: true }).fill("long-enough-pass");
   await dialog.getByRole("button", { name: "Create" }).click();
   await toast(page, "User smoke.user created");
   const drawer = page.getByRole("dialog");
@@ -291,6 +291,41 @@ test.describe("Simplified Chinese", () => {
     await page.getByRole("menuitemradio", { name: "简体中文" }).click();
     await page.reload();
     await expect(page.getByRole("heading", { name: "设备", exact: true })).toBeVisible();
+  });
+
+  test("localizes client strategies and embedded connection settings", async ({ page }) => {
+    await start(page, "1", null);
+    await page.goto("/server");
+    await page.getByRole("tab", { name: "客户端策略" }).click();
+    await expect(page.getByText("配置已锁定").first()).toBeVisible();
+    await expect(page.getByText("断开后锁定").first()).toBeVisible();
+    await page.getByRole("button", { name: "新建策略" }).click();
+    await expect(page.getByPlaceholder("例如：标准办公")).toBeVisible();
+
+    await page.goto("/connect");
+    await page.getByRole("button", { name: "连接设置" }).click();
+    await expect(page.getByRole("heading", { name: "默认连接设置" })).toBeVisible();
+  });
+
+  test("localizes the API docs authorization and request controls", async ({ page }) => {
+    await page.route("**/openapi.json", (route) =>
+      route.fulfill({
+        json: {
+          openapi: "3.0.3",
+          info: { title: "Test API", version: "1.0.0" },
+          components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } } },
+          security: [{ bearer: [] }],
+          paths: { "/status": { get: { responses: { "200": { description: "OK" } } } } },
+        },
+      }),
+    );
+    await page.goto("/api-docs.html");
+    await expect(page.getByRole("button", { name: "授权", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "GET /status", exact: true }).click();
+    await page.getByRole("button", { name: "试用", exact: true }).click();
+    await expect(page.getByRole("button", { name: "执行", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "取消", exact: true }).click();
+    await expect(page.getByRole("button", { name: "试用", exact: true })).toBeVisible();
   });
 });
 

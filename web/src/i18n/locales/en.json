@@ -1219,6 +1219,18 @@
       "auto": "Empty: {{value}}",
       "invalid": "Enter host or host:port, without http://",
       "env": "Defaults until saved here:"
+    },
+    "ldapTestResult": {
+      "connected": "Connected and authenticated to the LDAP server",
+      "success": "LDAP test completed successfully",
+      "decrypt_failed": "Could not read the saved bind password",
+      "connection_failed": "Could not connect or bind to the LDAP server",
+      "search_failed": "Could not search the LDAP directory",
+      "user_not_found": "The user was not found in the directory",
+      "ambiguous_user": "The search matched several users. Use a filter that matches exactly one.",
+      "user_bind_connection_failed": "Could not connect to verify the user's credentials",
+      "invalid_credentials": "The LDAP server rejected the user's credentials",
+      "failed": "LDAP test failed"
     }
   },
   "security": {
@@ -1805,7 +1817,14 @@
     "pageHint": "Try it out uses your current session; Authorize accepts a personal API token (rdp_…).",
     "tokensHint": "Explore and try every endpoint in the interactive API docs.",
     "csrfAuto": "Filled in automatically from the rdpanel_csrf cookie; not needed with a Bearer API token.",
-    "loadFailed": "Could not load the API description (/api/v1/openapi.json)."
+    "loadFailed": "Could not load the API description (/api/v1/openapi.json).",
+    "controls": {
+      "authorize": "Authorize",
+      "tryOut": "Try it out",
+      "cancel": "Cancel",
+      "reset": "Reset",
+      "execute": "Execute"
+    }
   },
   "strategies": {
     "title": "Client Strategies",
@@ -1835,7 +1854,13 @@
       "makeDefault": "Set as default"
     },
     "badges": {
-      "default": "Default policy"
+      "default": "Default policy",
+      "clipboard": "Clipboard",
+      "files": "Files",
+      "localConfigEditable": "Local config editable",
+      "configLocked": "Config locked",
+      "lockOnExit": "Lock on exit",
+      "directLan": "Direct LAN"
     },
     "sections": {
       "auth": "Access & Permissions",
@@ -1897,7 +1922,8 @@
     },
     "ignored153_one": "{{count}} option ignored by 1.5.3+",
     "ignored153_other": "{{count}} options ignored by 1.5.3+",
-    "ignored153Hint": "RustDesk 1.5.3 and later do not take these options from strategies: {{keys}}. Older clients still apply them."
+    "ignored153Hint": "RustDesk 1.5.3 and later do not take these options from strategies: {{keys}}. Older clients still apply them.",
+    "nameExample": "e.g. Standard Office"
   },
   "acl": {
     "title": "Connection ACL & Control Roles",

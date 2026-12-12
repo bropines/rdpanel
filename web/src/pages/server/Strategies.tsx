@@ -212,7 +212,7 @@ function StrategyDialog({
                 id="strat-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Standard Office"
+                placeholder={t("strategies.nameExample")}
                 maxLength={64}
                 required
               />
@@ -558,22 +558,24 @@ export function StrategiesTab() {
 
                   <div className="flex flex-wrap gap-1">
                     <Badge variant={opts["enable-clipboard"] === "N" ? "outline" : "secondary"} className="text-[10px]">
-                      {opts["enable-clipboard"] === "N" ? "✕ Clipboard" : "✓ Clipboard"}
+                      {opts["enable-clipboard"] === "N" ? "✕" : "✓"} {t("strategies.badges.clipboard")}
                     </Badge>
                     <Badge variant={opts["enable-file-transfer"] === "N" ? "outline" : "secondary"} className="text-[10px]">
-                      {opts["enable-file-transfer"] === "N" ? "✕ Files" : "✓ Files"}
+                      {opts["enable-file-transfer"] === "N" ? "✕" : "✓"} {t("strategies.badges.files")}
                     </Badge>
                     <Badge variant={opts["allow-remote-config-modification"] === "Y" ? "destructive" : "secondary"} className="text-[10px]">
-                      {opts["allow-remote-config-modification"] === "Y" ? "⚠️ Local config editable" : "🔒 Config locked"}
+                      {opts["allow-remote-config-modification"] === "Y"
+                        ? `⚠️ ${t("strategies.badges.localConfigEditable")}`
+                        : `🔒 ${t("strategies.badges.configLocked")}`}
                     </Badge>
                     {opts["lock-after-session-end"] === "Y" && (
                       <Badge variant="secondary" className="text-[10px]">
-                        🔒 Lock on exit
+                        🔒 {t("strategies.badges.lockOnExit")}
                       </Badge>
                     )}
                     {opts["direct-server"] === "Y" && (
                       <Badge variant="secondary" className="text-[10px]">
-                        ⚡ Direct LAN
+                        ⚡ {t("strategies.badges.directLan")}
                       </Badge>
                     )}
                   </div>

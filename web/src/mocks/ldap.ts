@@ -97,6 +97,7 @@ export const ldapHandlers = [
     const res: S["LDAPTestResult"] = {
       ok: true,
       message: "LDAP connection and authentication succeeded",
+      result_code: username ? "success" : "connected",
       connected: true,
       bound: true,
       user_found: !!username,

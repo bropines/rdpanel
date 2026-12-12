@@ -1192,6 +1192,18 @@
       "auto": "留空时：{{value}}",
       "invalid": "请输入主机或 主机:端口，不带 http://",
       "env": "在此保存之前的默认值："
+    },
+    "ldapTestResult": {
+      "connected": "已连接 LDAP 服务器并通过身份验证",
+      "success": "LDAP 测试通过",
+      "decrypt_failed": "无法读取已保存的绑定密码",
+      "connection_failed": "无法连接 LDAP 服务器或完成绑定",
+      "search_failed": "无法搜索 LDAP 目录",
+      "user_not_found": "目录中未找到该用户",
+      "ambiguous_user": "搜索匹配到多个用户。请使用仅匹配一个用户的筛选条件。",
+      "user_bind_connection_failed": "无法建立连接以验证用户凭据",
+      "invalid_credentials": "LDAP 服务器拒绝了该用户的凭据",
+      "failed": "LDAP 测试失败"
     }
   },
   "security": {
@@ -1771,7 +1783,14 @@
     "pageHint": "您可以使用当前会话试用接口，也可以在授权对话框中输入个人 API 令牌（rdp_…）。",
     "tokensHint": "探索并尝试交互式 API 文档中的每个端点。",
     "csrfAuto": "从 rdpanel_csrf Cookie 自动填充，使用 Bearer API 令牌时无需提供。",
-    "loadFailed": "无法加载 API 描述 (/api/v1/openapi.json)。"
+    "loadFailed": "无法加载 API 描述 (/api/v1/openapi.json)。",
+    "controls": {
+      "authorize": "授权",
+      "tryOut": "试用",
+      "cancel": "取消",
+      "reset": "重置",
+      "execute": "执行"
+    }
   },
   "strategies": {
     "title": "客户端策略",
@@ -1800,7 +1819,13 @@
       "makeDefault": "设置为默认值"
     },
     "badges": {
-      "default": "默认策略"
+      "default": "默认策略",
+      "clipboard": "剪贴板",
+      "files": "文件传输",
+      "localConfigEditable": "允许修改本地配置",
+      "configLocked": "配置已锁定",
+      "lockOnExit": "断开后锁定",
+      "directLan": "局域网直连"
     },
     "sections": {
       "auth": "访问和权限",
@@ -1861,7 +1886,8 @@
       "deleted": "策略已删除"
     },
     "ignored153_other": "1.5.3+ 忽略 {{count}} 个选项",
-    "ignored153Hint": "RustDesk 1.5.3 及更新版本不会应用策略中的以下选项：{{keys}}。旧版客户端仍会应用。"
+    "ignored153Hint": "RustDesk 1.5.3 及更新版本不会应用策略中的以下选项：{{keys}}。旧版客户端仍会应用。",
+    "nameExample": "例如：标准办公"
   },
   "acl": {
     "title": "连接 ACL 和控制角色",

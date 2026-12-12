@@ -181,6 +181,7 @@ func New(ctx context.Context, cfg *config.Config, log *slog.Logger, opts ...Opti
 	})
 	a.Telegram = telegram.New(telegram.Config{
 		Resolve: a.Runtime.Telegram,
+		Locale:  cfg.Telegram.Locale,
 		Bus:     a.Events,
 		Log:     log.With("component", "telegram"),
 	})
