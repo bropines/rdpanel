@@ -12,21 +12,26 @@ import (
 func TestResultPage(t *testing.T) {
 	s := &Service{log: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	cases := []struct {
-		name, lang, msg string
-		status          int
-		want, notWant   []string
+		name, lang    string
+		failure       *flowError
+		status        int
+		want, notWant []string
 	}{
-		{"success en", "en-US,en;q=0.9", "", 200,
+		{"success en", "en-US,en;q=0.9", nil, 200,
 			[]string{`lang="en"`, "Signed in", `href="rustdesk://"`, "Return to RustDesk"}, []string{"<script"}},
-		{"success ru", "ru-RU,ru;q=0.9,en;q=0.8", "", 200,
+		{"success ru", "ru-RU,ru;q=0.9,en;q=0.8", nil, 200,
 			[]string{`lang="ru"`, "Вход выполнен", "Вернуться в RustDesk"}, nil},
-		{"success de", "de-DE,de;q=0.9,en;q=0.8", "", 200,
+		{"success de", "de-DE,de;q=0.9,en;q=0.8", nil, 200,
 			[]string{`lang="de"`, "Angemeldet", "Zurück zu RustDesk"}, nil},
-		{"failure de", "de", "nope", 400,
+		{"success zh", "zh-CN,zh;q=0.9,en;q=0.8", nil, 200,
+			[]string{`lang="zh-Hans"`, "登录成功", "返回 RustDesk"}, nil},
+		{"failure zh", "zh-CN", errExpired, 400,
+			[]string{"登录失败", "登录链接已过期"}, []string{errExpired.Msg}},
+		{"failure de", "de", &flowError{"example", "nope"}, 400,
 			[]string{`lang="de"`, "Anmeldung fehlgeschlagen", "nope"}, nil},
-		{"unsupported language falls back to en", "fr-FR,fr;q=0.9", "", 200,
+		{"unsupported language falls back to en", "fr-FR,fr;q=0.9", nil, 200,
 			[]string{`lang="en"`, "Signed in"}, nil},
-		{"failure escapes message", "en", `<img src=x onerror=alert(1)>`, 400,
+		{"failure escapes message", "en", &flowError{"example", `<img src=x onerror=alert(1)>`}, 400,
 			[]string{"Sign-in failed", "&lt;img src=x onerror=alert(1)&gt;"}, []string{"<img"}},
 	}
 	for _, c := range cases {
@@ -34,7 +39,7 @@ func TestResultPage(t *testing.T) {
 			r := httptest.NewRequest(http.MethodGet, "/api/oidc/callback", nil)
 			r.Header.Set("Accept-Language", c.lang)
 			w := httptest.NewRecorder()
-			s.page(w, r, c.status, c.msg)
+			s.page(w, r, c.status, c.failure)
 			body := w.Body.String()
 			if w.Code != c.status || w.Header().Get("Cache-Control") != "no-store" {
 				t.Fatalf("status %d cache %q", w.Code, w.Header().Get("Cache-Control"))
@@ -69,7 +74,7 @@ func TestPageLangsComplete(t *testing.T) {
 				t.Errorf("%s: %s is empty", code, name)
 			}
 		}
-		if l.result.Lang != code || l.confirm.Lang != code {
+		if !(l.result.Lang == code || strings.HasPrefix(l.result.Lang, code+"-")) || l.confirm.Lang != l.result.Lang {
 			t.Errorf("%s: Lang = %q/%q", code, l.result.Lang, l.confirm.Lang)
 		}
 		if strings.Count(l.confirmHint, "%d") != 1 {

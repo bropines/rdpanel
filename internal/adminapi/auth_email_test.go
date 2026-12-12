@@ -126,7 +126,7 @@ func TestEmailSettingsFromConfigAreReadOnly(t *testing.T) {
 func TestEmailVerificationAndSecondFactor(t *testing.T) {
 	e := newTEnv(t)
 	srv := withMail(t, e)
-	e.emailUser("alice", "alice-password", "alice@example.test", false)
+	u := e.emailUser("alice", "alice-password", "alice@example.test", false)
 	c := e.client()
 	if code, m := c.login("alice", "alice-password"); code != 200 || m["mfa_required"] != false {
 		t.Fatalf("login: %d %v", code, m)
@@ -200,9 +200,16 @@ func TestEmailVerificationAndSecondFactor(t *testing.T) {
 		t.Fatalf("disable without reauth: %d %v", code, m)
 	}
 	// Changing the address clears verification and the factor.
-	if code, m, _ = c2.do(http.MethodPatch, "/me", map[string]any{"email": "alice2@example.test", "locale": "ru"}); code != 200 ||
+	if code, m, _ = c2.do(http.MethodPatch, "/me", map[string]any{"email": "alice2@example.test", "locale": "zh"}); code != 200 ||
 		m["email_verified"] != false || m["email_2fa_enabled"] != false {
 		t.Fatalf("change email: %d %v", code, m)
+	}
+	me, err := e.st.Users.GetByID(context.Background(), u.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if me.Locale != "zh" {
+		t.Fatalf("persisted locale = %q, want zh", me.Locale)
 	}
 	if code, m = e.client().login("alice", "alice-password"); code != 200 || m["mfa_required"] != false {
 		t.Fatalf("login after address change: %d %v", code, m)

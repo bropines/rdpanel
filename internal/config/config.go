@@ -183,6 +183,7 @@ type TelegramConfig struct {
 	// ThreadID is the topic of a forum group to post to ("" = the chat itself,
 	// which is the General topic in a forum group).
 	ThreadID string `yaml:"thread_id"`
+	Locale   string `yaml:"locale"`
 }
 
 // TelegramChatIDRe matches a chat id: a number (negative for groups) or a
@@ -605,6 +606,7 @@ func (c *Config) envVars() []envVar {
 		{"RDPANEL_TELEGRAM_BOT_TOKEN", sec(&c.Telegram.BotToken)},
 		{"RDPANEL_TELEGRAM_CHAT_ID", str(&c.Telegram.ChatID)},
 		{"RDPANEL_TELEGRAM_THREAD_ID", str(&c.Telegram.ThreadID)},
+		{"RDPANEL_TELEGRAM_LOCALE", str(&c.Telegram.Locale)},
 		{"RDPANEL_WEBCLIENT_ENABLED", boolean(&c.WebClient.Enabled)},
 		{"RDPANEL_WEBCLIENT_ADMIN_ONLY", boolean(&c.WebClient.AdminOnly)},
 		{"RDPANEL_WEBCLIENT_ID_URL", str(&c.WebClient.IDURL)},
@@ -881,6 +883,9 @@ func (c *Config) Validate() error {
 	}
 	if c.Telegram.ThreadID != "" && !TelegramThreadIDRe.MatchString(c.Telegram.ThreadID) {
 		add("telegram.thread_id %q: must be a numeric topic id", c.Telegram.ThreadID)
+	}
+	if c.Telegram.Locale != "" && c.Telegram.Locale != "en" && c.Telegram.Locale != "zh" {
+		add("telegram.locale %q: must be en or zh", c.Telegram.Locale)
 	}
 	if c.Federation.Enabled {
 		if tok := c.Federation.Token.Reveal(); strings.TrimSpace(tok) != tok || len(tok) < MinFederationTokenLen {

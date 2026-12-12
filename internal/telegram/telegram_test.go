@@ -11,6 +11,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/bropines/rdpanel/internal/events"
 )
@@ -107,6 +108,27 @@ func TestSendToForumTopic(t *testing.T) {
 	defer api.mu.Unlock()
 	if len(api.got) != 1 || api.got[0].Get("chat_id") != "-100123" || api.got[0].Get("message_thread_id") != "42" {
 		t.Fatalf("request %v", api.got)
+	}
+}
+
+func TestChineseNotifications(t *testing.T) {
+	ev := events.Event{Data: events.RelayState{Name: "Tokyo", Health: "degraded"}}
+	if got := format(ev, "zh"); got != "中继 Tokyo 的状态：性能下降" {
+		t.Fatalf("relay: %q", got)
+	}
+	if got := TestMessage("zh"); !strings.Contains(got, "测试消息") {
+		t.Fatalf("test message: %q", got)
+	}
+
+	api := &botAPI{}
+	svc := New(Config{APIBase: api.server(t, http.StatusOK).URL})
+	if err := svc.Send(context.Background(), testToken, "1", "", strings.Repeat("中", 1400)); err != nil {
+		t.Fatal(err)
+	}
+	api.mu.Lock()
+	defer api.mu.Unlock()
+	if got := api.got[0].Get("text"); len(got) != 3999 || !utf8.ValidString(got) {
+		t.Fatalf("length %d, valid UTF-8 %t", len(got), utf8.ValidString(got))
 	}
 }
 

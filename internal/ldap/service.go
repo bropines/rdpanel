@@ -43,6 +43,7 @@ type TestRequest struct {
 type TestResult struct {
 	OK            bool              `json:"ok"`
 	Message       string            `json:"message"`
+	ResultCode    string            `json:"result_code"`
 	Connected     bool              `json:"connected"`
 	Bound         bool              `json:"bound"`
 	UserFound     bool              `json:"user_found"`
@@ -334,8 +335,9 @@ func (s *Service) Test(ctx context.Context, req TestRequest) (*TestResult, error
 		bindPw, err = s.decryptBindPassword(cfg)
 		if err != nil {
 			return &TestResult{
-				OK:      false,
-				Message: fmt.Sprintf("failed to decrypt bind password: %v", err),
+				OK:         false,
+				ResultCode: "decrypt_failed",
+				Message:    fmt.Sprintf("failed to decrypt bind password: %v", err),
 			}, nil
 		}
 	}
@@ -347,6 +349,7 @@ func (s *Service) Test(ctx context.Context, req TestRequest) (*TestResult, error
 	conn, err := s.dialer(cfg, bindPw)
 	if err != nil {
 		res.OK = false
+		res.ResultCode = "connection_failed"
 		res.Message = fmt.Sprintf("Connection failed: %v", err)
 		return res, nil
 	}
@@ -358,6 +361,7 @@ func (s *Service) Test(ctx context.Context, req TestRequest) (*TestResult, error
 	testUser := strings.TrimSpace(req.TestUsername)
 	if testUser == "" {
 		res.OK = true
+		res.ResultCode = "connected"
 		res.Message = "Connected and authenticated to LDAP server successfully"
 		return res, nil
 	}
@@ -393,16 +397,19 @@ func (s *Service) Test(ctx context.Context, req TestRequest) (*TestResult, error
 	sr, err := conn.Search(searchReq)
 	if err != nil {
 		res.OK = false
+		res.ResultCode = "search_failed"
 		res.Message = fmt.Sprintf("User search query failed: %v", err)
 		return res, nil
 	}
 	if len(sr.Entries) == 0 {
 		res.OK = false
+		res.ResultCode = "user_not_found"
 		res.Message = fmt.Sprintf("User %q not found in directory with filter %s", testUser, userFilter)
 		return res, nil
 	}
 	if len(sr.Entries) > 1 {
 		res.OK = false
+		res.ResultCode = "ambiguous_user"
 		res.Message = fmt.Sprintf("Search returned %d entries; filter must match exactly one user", len(sr.Entries))
 		return res, nil
 	}
@@ -429,6 +436,7 @@ func (s *Service) Test(ctx context.Context, req TestRequest) (*TestResult, error
 		userConn, err := s.dialUnbound(cfg)
 		if err != nil {
 			res.OK = false
+			res.ResultCode = "user_bind_connection_failed"
 			res.Message = fmt.Sprintf("Dial for user bind failed: %v", err)
 			return res, nil
 		}
@@ -436,6 +444,7 @@ func (s *Service) Test(ctx context.Context, req TestRequest) (*TestResult, error
 
 		if err := userConn.Bind(entry.DN, req.TestPassword); err != nil {
 			res.OK = false
+			res.ResultCode = "invalid_credentials"
 			res.Message = fmt.Sprintf("User credentials invalid: %v", err)
 			return res, nil
 		}
@@ -443,6 +452,7 @@ func (s *Service) Test(ctx context.Context, req TestRequest) (*TestResult, error
 	}
 
 	res.OK = true
+	res.ResultCode = "success"
 	res.Message = "LDAP test completed successfully"
 	return res, nil
 }

@@ -27,6 +27,7 @@ const (
 	LocaleEN      = "en"
 	LocaleRU      = "ru"
 	LocaleDE      = "de"
+	LocaleZH      = "zh"
 	DefaultLocale = LocaleEN
 )
 
@@ -157,6 +158,32 @@ var templates = map[string]map[Kind]tmpl{
 			"{{link .Link}}",
 			"Der Link funktioniert einmal und ist {{.Minutes}} Minuten gültig. Nach dem Zurücksetzen werden alle Sitzungen abgemeldet.",
 			"Haben Sie das nicht angefordert, ignorieren Sie diese Nachricht: Ihr Passwort bleibt unverändert.",
+		}},
+	},
+	LocaleZH: {
+		KindTest: {"{{.Title}} 测试邮件", []string{
+			"这是一封由 {{.Title}} 发送的测试邮件。",
+			"收到此邮件即表明发送设置有效。",
+		}},
+		KindVerifyEmail: {"{{.Title}} 邮箱验证码：{{.Code}}", []string{
+			"{{.Username}}，您好！",
+			"请使用以下验证码验证您的邮箱地址：",
+			"{{code .Code}}",
+			"验证码在 {{.Minutes}} 分钟内有效。如果您没有请求验证码，请忽略此邮件。",
+		}},
+		KindLoginCode: {"{{.Title}} 登录验证码：{{.Code}}", []string{
+			"{{.Username}}，您好！",
+			"您的登录验证码：",
+			"{{code .Code}}",
+			"验证码在 {{.Minutes}} 分钟内有效。{{if .IP}}请求来自 {{.IP}}。{{end}}",
+			"如果这不是您发起的登录，请立即修改密码，您的密码可能已泄露。",
+		}},
+		KindPasswordReset: {"重置您的 {{.Title}} 密码", []string{
+			"{{.Username}}，您好！",
+			"我们收到了您的账户密码重置请求{{if .IP}}（来自 {{.IP}}）{{end}}。请打开以下链接设置新密码：",
+			"{{link .Link}}",
+			"链接仅可使用一次，在 {{.Minutes}} 分钟内有效。重置后，所有会话都将退出登录。",
+			"如果您没有请求重置密码，请忽略此邮件，您的密码将保持不变。",
 		}},
 	},
 }

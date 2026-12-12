@@ -3462,7 +3462,7 @@ export interface components {
              * @description Language of e-mails; null = panel default.
              * @enum {string|null}
              */
-            locale?: "en" | "ru" | "de" | null;
+            locale?: "en" | "ru" | "de" | "zh" | null;
         };
         AuthOptions: {
             /** @description "Forgot password?" is available (SMTP and the panel URL are configured). */
@@ -3500,7 +3500,7 @@ export interface components {
             encryption: components["schemas"]["EmailEncryption"];
             insecure_skip_verify: boolean;
             /** @enum {string} */
-            default_locale: "en" | "ru" | "de";
+            default_locale: "en" | "ru" | "de" | "zh";
             password_reset_available: boolean;
         };
         EmailSettingsInput: {
@@ -3516,13 +3516,13 @@ export interface components {
             encryption?: components["schemas"]["EmailEncryption"];
             insecure_skip_verify?: boolean;
             /** @enum {string} */
-            default_locale?: "en" | "ru" | "de";
+            default_locale?: "en" | "ru" | "de" | "zh";
         };
         TestEmailRequest: {
             /** @description Recipient (default: my address). */
             to?: string;
             /** @enum {string} */
-            locale?: "en" | "ru" | "de";
+            locale?: "en" | "ru" | "de" | "zh";
         };
         TestEmailResult: {
             to: string;
@@ -3589,6 +3589,11 @@ export interface components {
         LDAPTestResult: {
             ok: boolean;
             message: string;
+            /**
+             * @description Stable code for localizing the test result. The message contains diagnostic details.
+             * @enum {string}
+             */
+            result_code?: "connected" | "success" | "decrypt_failed" | "connection_failed" | "search_failed" | "user_not_found" | "ambiguous_user" | "user_bind_connection_failed" | "invalid_credentials";
             connected: boolean;
             bound: boolean;
             user_found: boolean;
@@ -3642,7 +3647,7 @@ export interface components {
             /** @description SMTP is configured. */
             email_available: boolean;
             /** @enum {string|null} */
-            locale: "en" | "ru" | "de" | null;
+            locale: "en" | "ru" | "de" | "zh" | null;
         };
         PasskeyCeremony: {
             /** @description Opaque single-use id to post back to the matching finish call. */

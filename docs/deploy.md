@@ -355,6 +355,7 @@ Summary:
 | `RDPANEL_FEDERATION_ENABLED`, `RDPANEL_FEDERATION_TOKEN` | panel | off, — | opt-in panel federation; the token (≥ 16 characters) is what peers present to this panel (see [Panel federation](#panel-federation)) |
 | `RDPANEL_WEBHOOK_URL`, `_SECRET` | panel | off | alerts for critical events (relay degraded/offline, hbbs down, agent approval requests) sent via HTTP POST with optional HMAC-SHA256 signature over timestamp and body ([configuration.md → Webhooks](configuration.md#webhooks)). Default only: Settings → General → Monitoring and alerts overrides URL and secret once saved |
 | `RDPANEL_TELEGRAM_BOT_TOKEN`, `RDPANEL_TELEGRAM_CHAT_ID`, `RDPANEL_TELEGRAM_THREAD_ID` | panel | off | the same alerts in a Telegram chat (or one topic of a forum group), notifications only ([configuration.md → Telegram](configuration.md#telegram)). Default only: Settings → General → Monitoring and alerts overrides them once saved |
+| `RDPANEL_TELEGRAM_LOCALE` | panel | `en` | set to `zh` for Simplified Chinese Telegram notifications and test messages |
 | `RDPANEL_SMTP_HOST`, `_PORT`, `_ENCRYPTION`, `_USERNAME`, `_PASSWORD`, `_PASSWORD_FILE`, `_FROM`, `_INSECURE_SKIP_VERIFY` | panel | off | outgoing e-mail (see [E-mail](#e-mail-verification-codes-and-password-reset)); otherwise configurable in Settings → E-mail |
 | `HEALTHCHECK_PORTS` | healthcheck | `21115 21116 21117 21118 21119` | ports that must listen |
 
@@ -499,7 +500,7 @@ Details:
   login backoff applies to wrong codes.
 - Failed codes appear in the sign-in audit (`email_code_invalid`); the
   `rdpanel_auth_login_attempts_total` metric uses `method="email"`.
-- E-mails are plain text + minimal HTML, in English, Russian or German (the user's choice in the
+- E-mails are plain text + minimal HTML, in English, Russian, German or Simplified Chinese (the user's choice in the
   profile, else Settings → E-mail → default language).
 
 </details>

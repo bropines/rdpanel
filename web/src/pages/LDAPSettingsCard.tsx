@@ -670,8 +670,17 @@ function LDAPTestDialog({
                 ) : (
                   <XCircle className="h-5 w-5 text-destructive shrink-0" />
                 )}
-                <span className="font-semibold text-sm">{result.message}</span>
+                <span className="font-semibold text-sm">
+                  {t(`settings.ldapTestResult.${result.result_code ?? (result.ok ? "success" : "failed")}`)}
+                </span>
               </div>
+
+              {!result.ok && (
+                <details className="text-xs">
+                  <summary className="cursor-pointer">{t("common.details")}</summary>
+                  <p className="mt-1 break-words">{result.message}</p>
+                </details>
+              )}
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">
                 <div className="flex items-center justify-between border-b pb-1">

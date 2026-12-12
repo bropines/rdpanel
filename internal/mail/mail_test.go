@@ -89,7 +89,7 @@ func TestSendErrors(t *testing.T) {
 }
 
 func TestRenderTemplates(t *testing.T) {
-	if got := strings.Join(mail.Locales(), ","); got != "de,en,ru" {
+	if got := strings.Join(mail.Locales(), ","); got != "de,en,ru,zh" {
 		t.Errorf("Locales() = %s", got)
 	}
 	if !mail.IsLocale("de") || mail.IsLocale("de-DE") || mail.IsLocale("") {
@@ -109,12 +109,19 @@ func TestRenderTemplates(t *testing.T) {
 			}
 		}
 	}
-	if mail.NormalizeLocale("ru-RU") != "ru" || mail.NormalizeLocale("de-DE") != "de" || mail.NormalizeLocale("fr") != "" {
+	if mail.NormalizeLocale("ru-RU") != "ru" || mail.NormalizeLocale("de-DE") != "de" || mail.NormalizeLocale("zh-CN") != "zh" || mail.NormalizeLocale("fr") != "" {
 		t.Error("NormalizeLocale")
 	}
 	m, err := mail.Render(mail.KindLoginCode, "de", mail.Data{Title: "Panel", Username: "u", Code: "123456", Minutes: 10})
 	if err != nil || !strings.Contains(m.Subject, "Anmeldecode") {
 		t.Errorf("de login code subject %q (%v)", m.Subject, err)
+	}
+}
+
+func TestChineseLoginCode(t *testing.T) {
+	m, err := mail.Render(mail.KindLoginCode, "zh-CN", mail.Data{Title: "面板", Username: "用户", Code: "123456", Minutes: 10})
+	if err != nil || m.Subject != "面板 登录验证码：123456" || !strings.Contains(m.Text, "验证码在 10 分钟内有效") {
+		t.Fatalf("Chinese login code: subject %q, err %v", m.Subject, err)
 	}
 }
 

@@ -87,7 +87,7 @@ func (s *Service) askClientConfirmation(w http.ResponseWriter, r *http.Request, 
 	fail := func(fe *flowError) {
 		_ = s.st.OAuthStates.Complete(ctx, st.ID, nil, fe.Msg)
 		s.recordEvent(ctx, st, &user.ID, nil, user.Username, false, "oidc_"+fe.Code, r)
-		s.page(w, r, http.StatusForbidden, fe.Msg)
+		s.page(w, r, http.StatusForbidden, fe)
 	}
 	enrolled, err := s.totpEnrolled(ctx, user.ID)
 	if err != nil {
@@ -115,7 +115,7 @@ func (s *Service) askClientConfirmation(w http.ResponseWriter, r *http.Request, 
 	}
 	s.log.InfoContext(ctx, "oidc client login awaiting confirmation", slog.String("provider", prov.Slug),
 		slog.Int64("user_id", user.ID))
-	s.confirmPage(w, r, http.StatusOK, st, user, token, enrolled, "")
+	s.confirmPage(w, r, http.StatusOK, st, user, token, enrolled, nil)
 }
 
 // HandleConfirm serves POST /api/oidc/confirm, the confirmation form of a
@@ -125,13 +125,13 @@ func (s *Service) HandleConfirm(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 	if err := r.ParseForm(); err != nil {
-		s.page(w, r, http.StatusBadRequest, errExpired.Msg)
+		s.page(w, r, http.StatusBadRequest, errExpired)
 		return
 	}
 	token := r.PostForm.Get("token")
 	stateID, userID, ok := s.openConfirm(token)
 	if !ok {
-		s.page(w, r, http.StatusBadRequest, errExpired.Msg)
+		s.page(w, r, http.StatusBadRequest, errExpired)
 		return
 	}
 	st, err := s.st.OAuthStates.GetActiveByID(ctx, stateID)
@@ -140,51 +140,51 @@ func (s *Service) HandleConfirm(w http.ResponseWriter, r *http.Request) {
 		if err != nil && !errors.Is(err, store.ErrNotFound) {
 			s.log.ErrorContext(ctx, "oidc confirm: load state", slog.Any("err", err))
 		}
-		s.page(w, r, http.StatusBadRequest, errExpired.Msg)
+		s.page(w, r, http.StatusBadRequest, errExpired)
 		return
 	}
 	user, err := s.st.Users.GetByID(ctx, userID)
 	if err != nil || !user.CanSignIn() {
 		_ = s.st.OAuthStates.Complete(ctx, st.ID, nil, errDisabled.Msg)
-		s.page(w, r, http.StatusForbidden, errDisabled.Msg)
+		s.page(w, r, http.StatusForbidden, errDisabled)
 		return
 	}
 	if r.PostForm.Get("action") != "approve" {
 		_ = s.st.OAuthStates.Complete(ctx, st.ID, nil, errCancelled.Msg)
 		s.recordEvent(ctx, st, &user.ID, nil, user.Username, false, "oidc_"+errCancelled.Code, r)
-		s.page(w, r, http.StatusOK, errCancelled.Msg)
+		s.page(w, r, http.StatusOK, errCancelled)
 		return
 	}
 	enrolled, err := s.totpEnrolled(ctx, user.ID)
 	if err != nil {
 		s.log.ErrorContext(ctx, "oidc confirm: second factor", slog.Any("err", err))
-		s.page(w, r, http.StatusInternalServerError, errFailed.Msg)
+		s.page(w, r, http.StatusInternalServerError, errFailed)
 		return
 	}
 	if enrolled {
 		if ok, _ := auth.ReserveSecondFactor(s.limiter, user.ID); !ok {
-			s.confirmPage(w, r, http.StatusTooManyRequests, st, user, token, true, errTooMany.Msg)
+			s.confirmPage(w, r, http.StatusTooManyRequests, st, user, token, true, errTooMany)
 			return
 		}
 		valid, err := s.secondFactor.Verify(ctx, user.ID, strings.TrimSpace(r.PostForm.Get("code")))
 		if err != nil {
 			s.log.ErrorContext(ctx, "oidc confirm: verify code", slog.Any("err", err))
-			s.page(w, r, http.StatusInternalServerError, errFailed.Msg)
+			s.page(w, r, http.StatusInternalServerError, errFailed)
 			return
 		}
 		if !valid {
 			s.recordEvent(ctx, st, &user.ID, nil, user.Username, false, "totp_invalid", r)
-			s.confirmPage(w, r, http.StatusUnauthorized, st, user, token, true, errCode.Msg)
+			s.confirmPage(w, r, http.StatusUnauthorized, st, user, token, true, errCode)
 			return
 		}
 		auth.ReleaseSecondFactor(s.limiter, user.ID)
 	}
 	if err := s.st.OAuthStates.Complete(ctx, st.ID, &user.ID, ""); err != nil {
-		s.page(w, r, http.StatusBadRequest, errExpired.Msg)
+		s.page(w, r, http.StatusBadRequest, errExpired)
 		return
 	}
 	s.log.InfoContext(ctx, "oidc client login approved", slog.Int64("user_id", user.ID))
-	s.page(w, r, http.StatusOK, "")
+	s.page(w, r, http.StatusOK, nil)
 }
 
 // confirmExpiry is when st stops accepting the confirmation (for the page).

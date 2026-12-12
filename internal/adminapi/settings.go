@@ -23,6 +23,7 @@ import (
 	"github.com/bropines/rdpanel/internal/mailauth"
 	"github.com/bropines/rdpanel/internal/runtimecfg"
 	"github.com/bropines/rdpanel/internal/store"
+	"github.com/bropines/rdpanel/internal/telegram"
 	"github.com/bropines/rdpanel/internal/webhook"
 )
 
@@ -999,12 +1000,13 @@ func (a *resources) handleTestTelegram(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusServiceUnavailable, "telegram_unavailable", "Telegram notifications are not available")
 		return
 	}
-	token, chat, thread := a.d.rt().Telegram(ctx)
+	rt := a.d.rt()
+	token, chat, thread := rt.Telegram(ctx)
 	if token == "" || chat == "" {
 		conflict(w, "telegram_not_configured", "save a bot token and a chat id first")
 		return
 	}
-	if err := a.d.Telegram.Send(ctx, token, chat, thread, "RD Panel: test message. Approval requests and alerts will arrive here."); err != nil {
+	if err := a.d.Telegram.Send(ctx, token, chat, thread, telegram.TestMessage(rt.Config().Telegram.Locale)); err != nil {
 		httpx.WriteError(w, http.StatusBadGateway, "telegram_failed", err.Error())
 		return
 	}

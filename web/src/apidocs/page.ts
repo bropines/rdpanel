@@ -5,6 +5,7 @@
 import { DEFAULT_LANGUAGE, htmlLang, type Language, matchLanguage } from "@/i18n/languages";
 import { apiDocs as enStrings } from "@/i18n/locales/en.json";
 import { applyTheme, readStoredTheme } from "@/lib/theme";
+import { translateSwaggerControls } from "./controls";
 
 export type DocsStrings = typeof enStrings;
 
@@ -108,6 +109,7 @@ export async function mountApiDocs(SwaggerUI: SwaggerUIFactory, doc: Document = 
     displayRequestDuration: true,
     tryItOutEnabled: false,
     filter: true,
+    ...(lang === "en" ? {} : { plugins: [translateSwaggerControls(s.controls)] }),
     requestInterceptor: (req: SwaggerRequest) => csrfInterceptor(req),
   });
 }

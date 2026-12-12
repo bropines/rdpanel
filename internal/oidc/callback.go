@@ -58,17 +58,17 @@ func (s *Service) HandleCallback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	state := q.Get("state")
 	if state == "" || len(state) > 256 {
-		s.page(w, r, http.StatusBadRequest, errExpired.Msg)
+		s.page(w, r, http.StatusBadRequest, errExpired)
 		return
 	}
 	st, err := s.st.OAuthStates.GetActive(ctx, crypto.HashToken(state))
 	if errors.Is(err, store.ErrNotFound) {
-		s.page(w, r, http.StatusBadRequest, errExpired.Msg)
+		s.page(w, r, http.StatusBadRequest, errExpired)
 		return
 	}
 	if err != nil {
 		s.log.ErrorContext(ctx, "oidc callback: load state", slog.Any("err", err))
-		s.page(w, r, http.StatusInternalServerError, errFailed.Msg)
+		s.page(w, r, http.StatusInternalServerError, errFailed)
 		return
 	}
 
@@ -77,7 +77,7 @@ func (s *Service) HandleCallback(w http.ResponseWriter, r *http.Request) {
 			s.webFail(w, r, s.adminURL, st, errExpired)
 			return
 		}
-		s.page(w, r, http.StatusBadRequest, errExpired.Msg)
+		s.page(w, r, http.StatusBadRequest, errExpired)
 		return
 	}
 
@@ -102,7 +102,7 @@ func (s *Service) HandleCallback(w http.ResponseWriter, r *http.Request) {
 	if cerr := s.st.OAuthStates.Complete(ctx, st.ID, nil, fe.Msg); cerr != nil {
 		s.log.WarnContext(ctx, "oidc callback: complete state", slog.Any("err", cerr))
 	}
-	s.page(w, r, http.StatusOK, fe.Msg)
+	s.page(w, r, http.StatusOK, fe)
 }
 
 // failed logs and records a failed flow and returns its flowError.

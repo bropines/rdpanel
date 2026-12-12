@@ -4923,7 +4923,7 @@ components:
       properties:
         display_name: { type: string, maxLength: 128 }
         email: { type: [string, "null"], format: email, description: '"" or null clears it. A new address is unverified (e-mail 2FA turns off).' }
-        locale: { type: [string, "null"], enum: [en, ru, de, null], description: Language of e-mails; null = panel default. }
+        locale: { type: [string, "null"], enum: [en, ru, de, zh, null], description: Language of e-mails; null = panel default. }
     AuthOptions:
       type: object
       required: [password_reset]
@@ -4969,7 +4969,7 @@ components:
         from: { type: string }
         encryption: { $ref: "#/components/schemas/EmailEncryption" }
         insecure_skip_verify: { type: boolean }
-        default_locale: { type: string, enum: [en, ru, de] }
+        default_locale: { type: string, enum: [en, ru, de, zh] }
         password_reset_available: { type: boolean }
     EmailSettingsInput:
       type: object
@@ -4982,13 +4982,13 @@ components:
         from: { type: string, description: 'Sender, e.g. "Panel <panel@example.com>".' }
         encryption: { $ref: "#/components/schemas/EmailEncryption" }
         insecure_skip_verify: { type: boolean }
-        default_locale: { type: string, enum: [en, ru, de] }
+        default_locale: { type: string, enum: [en, ru, de, zh] }
     TestEmailRequest:
       type: object
       additionalProperties: false
       properties:
         to: { type: string, description: "Recipient (default: my address)." }
-        locale: { type: string, enum: [en, ru, de] }
+        locale: { type: string, enum: [en, ru, de, zh] }
     TestEmailResult:
       type: object
       required: [to]
@@ -5079,6 +5079,10 @@ components:
       properties:
         ok: { type: boolean }
         message: { type: string }
+        result_code:
+          type: string
+          enum: [connected, success, decrypt_failed, connection_failed, search_failed, user_not_found, ambiguous_user, user_bind_connection_failed, invalid_credentials]
+          description: Stable code for localizing the test result. The message contains diagnostic details.
         connected: { type: boolean }
         bound: { type: boolean }
         user_found: { type: boolean }
@@ -5137,7 +5141,7 @@ components:
         email_2fa_enabled: { type: boolean, description: E-mailed sign-in codes are on (used when TOTP is off). }
         email_2fa_required: { type: boolean, description: Admin policy requires e-mail codes for accounts without TOTP (verified address). }
         email_available: { type: boolean, description: SMTP is configured. }
-        locale: { type: [string, "null"], enum: [en, ru, de, null] }
+        locale: { type: [string, "null"], enum: [en, ru, de, zh, null] }
     PasskeyCeremony:
       type: object
       required: [ceremony_id, options]

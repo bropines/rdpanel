@@ -81,6 +81,7 @@ type pageLang struct {
 	confirm             confirmPageData
 	// confirmHint is a format string taking the minutes left.
 	confirmHint string
+	errors      map[string]string
 }
 
 // pageLangs: the result page (success, and the title and hint on failure)
@@ -117,16 +118,50 @@ var pageLangs = map[string]pageLang{
 			CodeLabel: "Code aus Ihrer Authenticator-App", Approve: "Anmelden", Cancel: "Abbrechen"},
 		confirmHint: "Wenn Sie das nicht waren, brechen Sie ab. Diese Anfrage läuft in %d Min. ab.",
 	},
+	"zh": {
+		result: resultPageData{Lang: "zh-Hans", Title: "登录成功", Body: "您已登录 RustDesk。",
+			Button: "返回 RustDesk", Hint: "您可以关闭此标签页。"},
+		failTitle: "登录失败", failHint: "请返回 RustDesk 后重试。",
+		confirm: confirmPageData{Lang: "zh-Hans", Title: "登录 RustDesk？",
+			Intro:        "有一个 RustDesk 客户端请求使用您的账户登录。请仅在您本人从该设备发起登录时继续。",
+			AccountLabel: "账户", DeviceLabel: "设备", IDLabel: "RustDesk ID",
+			CodeLabel: "身份验证应用中的验证码", Approve: "登录", Cancel: "取消"},
+		confirmHint: "如果您没有发起此请求，请取消。请求将在 %d 分钟后失效。",
+		errors: map[string]string{
+			"expired":          "登录链接已过期或已被使用，请重新发起登录。",
+			"denied":           "登录已在身份提供商处取消或被拒绝。",
+			"failed":           "无法通过身份提供商登录。",
+			"no_account":       "此身份尚未关联账户。请登录面板，在个人资料与安全中关联身份，或联系管理员。",
+			"disabled":         "此账户已被禁用。",
+			"ambiguous":        "多个账户使用同一邮箱地址，请联系管理员关联您的身份。",
+			"already_linked":   "此身份已关联其他账户，或您的账户已关联此提供商的其他身份。",
+			"session_mismatch": "登录从另一个浏览器发起，请重新开始。",
+			"email_unverified": "面板中已有账户使用此邮箱，但尚未验证。请登录面板后在个人资料与安全中关联身份，或联系管理员验证邮箱。",
+			"cancelled":        "登录已取消。",
+			"email_factor":     "此账户需要邮箱验证码。RustDesk 无法在通过身份提供商登录后输入该验证码，请在 RustDesk 中改用密码登录。",
+			"code_invalid":     "验证码无效。",
+			"rate_limited":     "尝试次数过多，请等待几分钟后重试。",
+		},
+	},
 }
 
-// page renders the client-login result page. errMsg is shown verbatim
-// (escaped); an empty errMsg means success.
-func (s *Service) page(w http.ResponseWriter, r *http.Request, status int, errMsg string) {
+func (l pageLang) errorMessage(failure *flowError) string {
+	if failure == nil {
+		return ""
+	}
+	if msg := l.errors[failure.Code]; msg != "" {
+		return msg
+	}
+	return failure.Msg
+}
+
+// page renders the client-login result page. A nil failure means success.
+func (s *Service) page(w http.ResponseWriter, r *http.Request, status int, failure *flowError) {
 	l := pageLangs[preferredLang(r)]
 	d := l.result
-	d.OK = errMsg == ""
-	if errMsg != "" {
-		d.Body = errMsg
+	d.OK = failure == nil
+	if failure != nil {
+		d.Body = l.errorMessage(failure)
 		d.Title, d.Hint = l.failTitle, l.failHint
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -206,7 +241,7 @@ type confirmPageData struct {
 
 // confirmPage renders the confirmation of a client sign-in for st.
 func (s *Service) confirmPage(w http.ResponseWriter, r *http.Request, status int, st *store.OAuthState, user *store.User,
-	token string, needCode bool, errMsg string) {
+	token string, needCode bool, failure *flowError) {
 	device := st.DeviceName
 	if device == "" {
 		device = "—"
@@ -223,7 +258,7 @@ func (s *Service) confirmPage(w http.ResponseWriter, r *http.Request, status int
 	d := l.confirm
 	d.Hint = fmt.Sprintf(l.confirmHint, mins)
 	d.Account, d.Device, d.DeviceID = account, device, st.DeviceRustdeskID
-	d.Action, d.Token, d.NeedCode, d.Error = s.publicURL+ConfirmPath, token, needCode, errMsg
+	d.Action, d.Token, d.NeedCode, d.Error = s.publicURL+ConfirmPath, token, needCode, l.errorMessage(failure)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
