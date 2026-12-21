@@ -164,10 +164,15 @@ magic packet goes to the directed broadcast of that LAN network (for `192.168.3.
 
 Limits: one layer 2 network per LAN entry (the panel host must be in it, or the router must forward
 directed broadcasts), IPv4 only, and the device must have Wake-on-LAN enabled in its firmware and
-network adapter. A device never seen online from the LAN has no MAC address yet. Heartbeats that
-arrive from the host's default gateway are ignored: behind hairpin NAT (clients reaching the panel
-through its public name) every client shows up with the router's address, so give LAN clients an
-internal DNS answer for the panel's name.
+network adapter. Windows PCs that sleep in Modern Standby (`powercfg /a` lists "Standby (S0 Low
+Power Idle)") cannot be brought back to a usable state by a magic packet: in Modern Standby a wired
+network adapter wakes the processor but not the display, and RustDesk stays unreachable. Shut such
+PCs down instead of letting them sleep; waking from shutdown works. A device never seen online from
+the LAN has no MAC address yet.
+
+Heartbeats that arrive from the host's default gateway are ignored: behind hairpin NAT (clients
+reaching the panel through its public name) every client shows up with the router's address, so
+give LAN clients an internal DNS answer for the panel's name.
 
 ## Webhooks
 
