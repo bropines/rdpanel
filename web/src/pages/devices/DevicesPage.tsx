@@ -402,12 +402,6 @@ function DevicesView({ my }: { my: boolean }) {
                   <ShieldCheck />
                   {t("devices.assignStrategy")}
                 </Button>
-                {wolOn && (
-                  <Button size="sm" variant="outline" disabled={bulkWake.isPending} onClick={() => bulkWake.mutate()}>
-                    <Sunrise />
-                    {t("devices.wol.wake")}
-                  </Button>
-                )}
               </>
             )}
             <Button size="sm" variant="outline" onClick={() => setBulk("book")}>
@@ -432,6 +426,12 @@ function DevicesView({ my }: { my: boolean }) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            {wolOn && (
+              <Button size="sm" variant="outline" disabled={bulkWake.isPending} onClick={() => bulkWake.mutate()}>
+                <Sunrise />
+                {t("devices.wol.wake")}
+              </Button>
+            )}
             {admin && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
