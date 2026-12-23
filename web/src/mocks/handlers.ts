@@ -120,7 +120,13 @@ function listItem(u: db.MockUser): S["UserListItem"] {
   return rest;
 }
 function meBody(u: db.MockUser): S["Me"] {
-  return { user: publicUser(u), csrf_token: "mock-csrf", must_enroll_totp: !!u.totp_required && !u.totp_enabled, can_share_links: canShareMock(u) };
+  return {
+    user: publicUser(u),
+    csrf_token: "mock-csrf",
+    must_enroll_totp: !!u.totp_required && !u.totp_enabled,
+    can_share_links: canShareMock(u),
+    wol_enabled: db.panelSettings.wol.enabled,
+  };
 }
 
 function qs(request: Request) {
@@ -891,13 +897,8 @@ export const handlers = [
     const b = await body<S["DeviceBulkRequest"]>(request);
     const ids = new Set(b.device_ids ?? []);
     let affected = 0;
-    let skipped = 0;
     for (const d of [...db.devices]) {
       if (!ids.has(d.id)) continue;
-      if (b.action === "wake" && !wolOf(d).wakeable) {
-        skipped++;
-        continue;
-      }
       affected++;
       if (b.action === "assign_owner") {
         d.owner_user_id = b.owner_user_id ?? null;
@@ -914,7 +915,7 @@ export const handlers = [
     }
     audit(u, `device.bulk_${b.action}`, "device", `${affected} devices`);
     db.refreshCounts();
-    return ok({ affected, skipped });
+    return ok({ affected });
   }),
   http.get(`${B}/devices`, ({ request }) => {
     const u = requireAuth();
@@ -997,6 +998,27 @@ export const handlers = [
     db.devices.splice(i, 1);
     db.refreshCounts();
     return noContent();
+  }),
+  http.post(`${B}/devices/wake`, async ({ request }) => {
+    const u = requireAuth();
+    if (u instanceof Response) return u;
+    if (!db.panelSettings.wol.enabled) return err(409, "wol_disabled", "Wake-on-LAN is turned off");
+    const b = await body<S["DeviceWakeRequest"]>(request);
+    let affected = 0;
+    let skipped = 0;
+    const errors: NonNullable<S["BulkResult"]["errors"]> = [];
+    for (const id of new Set(b.device_ids ?? [])) {
+      const d = db.devices.find((x) => x.id === id);
+      if (!d || !deviceVisible(d, u)) {
+        errors.push({ id, code: "not_found", message: "device not found" });
+      } else if (wolOf(d).wakeable) {
+        affected++;
+      } else {
+        skipped++;
+      }
+    }
+    if (affected > 0) audit(u, "device.bulk_wake", "device", `${affected} devices`);
+    return ok({ affected, skipped, ...(errors.length ? { errors } : {}) });
   }),
   http.post(`${B}/devices/:id/wake`, ({ params }) => {
     const u = requireAuth();

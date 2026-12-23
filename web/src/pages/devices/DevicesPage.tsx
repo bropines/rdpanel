@@ -10,7 +10,6 @@ import { deviceKeys, devicesApi, type Device, type DeviceListQuery } from "@/api
 import { ConfirmDialog, CopyButton, EmptyState, Mono, OnlineDot, PageHeader, RefreshControl, RelativeTime, useAutoRefresh, useToastError } from "@/components";
 import { DataTable, FilterSelect, SearchInput, type ColumnMeta } from "@/components/data-table";
 import { AsyncCombobox } from "@/components/pickers";
-import { settingsApi } from "@/api/system";
 import { groupsApi, lookupApi } from "@/api/users";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatRustdeskId, userLabel } from "@/lib/format";
-import { useIsAdmin } from "@/lib/session";
+import { useIsAdmin, useMe } from "@/lib/session";
 import { useTableSearch } from "@/lib/use-table";
 import { DeviceDrawer, deviceName, OsIcon } from "@/pages/devices/DeviceDrawer";
 import { DeviceBulkDialog } from "@/pages/devices/dialogs";
@@ -99,13 +98,13 @@ function DevicesView({ my }: { my: boolean }) {
     onError: toastError,
   });
 
-  // Bulk wake is offered while Wake-on-LAN is on (admins read the settings).
-  const settings = useQuery({ queryKey: ["settings"], queryFn: settingsApi.get, enabled: admin });
-  const wolOn = admin && !!settings.data?.wol.enabled;
+  // Bulk wake is offered to everyone while Wake-on-LAN is on; the server
+  // wakes only the devices the caller may see (users: their own).
+  const wolOn = useMe().wol_enabled === true;
   const bulkWake = useMutation({
-    mutationFn: () => devicesApi.bulk({ action: "wake", device_ids: selectedIds }),
+    mutationFn: () => devicesApi.wakeMany(selectedIds),
     onSuccess: (res) => {
-      toast.success(t("devices.wol.sentCount", { count: res.affected, skipped: res.skipped ?? 0 }));
+      toast.success(t("devices.wol.sentCount", { count: res.affected, skipped: (res.skipped ?? 0) + (res.errors?.length ?? 0) }));
       setSelection({});
     },
     onError: toastError,
@@ -388,6 +387,12 @@ function DevicesView({ my }: { my: boolean }) {
         }
         bulkActions={() => (
           <>
+            {wolOn && (
+              <Button size="sm" variant="outline" disabled={bulkWake.isPending} onClick={() => bulkWake.mutate()}>
+                <Sunrise />
+                {t("devices.wol.wake")}
+              </Button>
+            )}
             {admin && (
               <>
                 <Button size="sm" variant="outline" onClick={() => setBulk("owner")}>
@@ -426,12 +431,6 @@ function DevicesView({ my }: { my: boolean }) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            {wolOn && (
-              <Button size="sm" variant="outline" disabled={bulkWake.isPending} onClick={() => bulkWake.mutate()}>
-                <Sunrise />
-                {t("devices.wol.wake")}
-              </Button>
-            )}
             {admin && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

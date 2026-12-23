@@ -65,6 +65,12 @@ func TestWakeDevice(t *testing.T) {
 	if code, ec := wake(e.admin, off); code != 409 || ec != "wol_disabled" {
 		t.Fatalf("disabled: %d %s", code, ec)
 	}
+	if code, m, _ := bobC.do("POST", "/devices/wake", map[string]any{"device_ids": []int64{off.ID}}); code != 409 || errCode(m) != "wol_disabled" {
+		t.Fatalf("bulk disabled: %d %v", code, m)
+	}
+	if _, m, _ := bobC.do("GET", "/auth/me", nil); m["wol_enabled"] != false {
+		t.Fatalf("me wol_enabled off: %v", m["wol_enabled"])
+	}
 	if ok, r := reason(off); ok || r != "disabled" {
 		t.Fatalf("disabled detail: %v %s", ok, r)
 	}
@@ -76,6 +82,9 @@ func TestWakeDevice(t *testing.T) {
 	}
 	if _, m, _ := e.admin.do("GET", "/settings", nil); m["wol"].(map[string]any)["networks"] != "192.168.3.0/24" {
 		t.Fatalf("settings: %v", m["wol"])
+	}
+	if _, m, _ := bobC.do("GET", "/auth/me", nil); m["wol_enabled"] != true {
+		t.Fatalf("me wol_enabled on: %v", m["wol_enabled"])
 	}
 
 	// Reasons.
@@ -115,19 +124,30 @@ func TestWakeDevice(t *testing.T) {
 		t.Fatalf("audit device.wake: %d", e.auditCount("device.wake"))
 	}
 
-	// Bulk: admins only, unwakeable devices are skipped.
-	body := map[string]any{"action": "wake", "device_ids": []int64{off.ID, on.ID, noMAC.ID, remote.ID}}
-	if code, _, _ := bobC.do("POST", "/devices/bulk", body); code != 403 {
-		t.Fatalf("user bulk: %d", code)
+	// Bulk: users wake their own devices (others are not found), unwakeable
+	// devices are skipped; the bulk endpoint no longer knows "wake".
+	ids := []int64{off.ID, on.ID, noMAC.ID, remote.ID}
+	if code, m, _ := e.admin.do("POST", "/devices/bulk", map[string]any{"action": "wake", "device_ids": ids}); code != 400 {
+		t.Fatalf("bulk action wake: %d %v", code, m)
 	}
-	code, m, _ := e.admin.do("POST", "/devices/bulk", body)
+	if code, m, _ := e.admin.do("POST", "/devices/wake", map[string]any{"device_ids": []int64{}}); code != 400 {
+		t.Fatalf("empty wake: %d %v", code, m)
+	}
+	code, m, _ := bobC.do("POST", "/devices/wake", map[string]any{"device_ids": ids})
+	if code != 200 || num(m["affected"]) != 1 || num(m["skipped"]) != 0 {
+		t.Fatalf("user bulk: %d %v", code, m)
+	}
+	if errs, _ := m["errors"].([]any); len(errs) != 3 || errs[0].(map[string]any)["code"] != "not_found" {
+		t.Fatalf("user bulk errors: %v", m["errors"])
+	}
+	code, m, _ = e.admin.do("POST", "/devices/wake", map[string]any{"device_ids": ids})
 	if code != 200 || num(m["affected"]) != 1 || num(m["skipped"]) != 3 {
-		t.Fatalf("bulk: %d %v", code, m)
+		t.Fatalf("admin bulk: %d %v", code, m)
 	}
-	if got := sent(); len(got) != 3 || got[2] != want {
+	if got := sent(); len(got) != 4 || got[2] != want || got[3] != want {
 		t.Fatalf("bulk sent: %v", got)
 	}
-	if e.auditCount("device.bulk_wake") != 1 {
+	if e.auditCount("device.bulk_wake") != 2 {
 		t.Fatalf("audit device.bulk_wake: %d", e.auditCount("device.bulk_wake"))
 	}
 }

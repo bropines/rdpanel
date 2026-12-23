@@ -35,7 +35,7 @@ import { Input } from "@/components/ui/input";
 import { Segmented, Skeleton, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from "@/components/ui/misc";
 import { KIT_ACCENTS, KIT_PALETTES, type BrandTheme } from "@/lib/brand-theme";
 import { startOnboarding } from "@/lib/onboarding";
-import { displayName, useMe } from "@/lib/session";
+import { displayName, meQuery, useMe } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { isHostPort, isIPv4Cidr } from "@/lib/validate";
 import { EmailSettingsCard } from "@/pages/EmailSettingsCard";
@@ -720,6 +720,8 @@ export function SettingsPage() {
       void qc.invalidateQueries({ queryKey: ["webclient"] });
       void qc.invalidateQueries({ queryKey: ["clients"] });
       void qc.invalidateQueries({ queryKey: ["server", "client-config"] });
+      // The wake actions follow Me.wol_enabled.
+      void qc.invalidateQueries({ queryKey: meQuery.queryKey });
       form.reset(toValues(s));
       toast.success(t("common.saved"));
     },
@@ -809,6 +811,37 @@ export function SettingsPage() {
                       options={(["auth", "public", "off"] as const).map((m) => ({ value: m, label: t(`settings.rt.apiDocsModes.${m}`) }))}
                     />
                   )}
+                />
+              </Field>
+            </Section>
+            <Section title={t("settings.wol.title")} description={t("settings.wol.hint")}>
+              <SwitchRow
+                id="s-wol_enabled"
+                label={t("settings.wol.enabled")}
+                hint={t("settings.wol.enabledHint")}
+                control={
+                  <Controller
+                    control={form.control}
+                    name="wol_enabled"
+                    render={({ field }) => <Switch id="s-wol_enabled" checked={field.value} onCheckedChange={field.onChange} />}
+                  />
+                }
+              />
+              <Field
+                label={t("settings.wol.networks")}
+                htmlFor="s-wol_networks"
+                error={err("wol_networks")}
+                hint={
+                  q.data?.wol.auto_networks
+                    ? t("settings.wol.networksHint", { value: q.data.wol.auto_networks })
+                    : t("settings.wol.networksHintNone")
+                }
+              >
+                <Input
+                  id="s-wol_networks"
+                  className="max-w-80 font-mono"
+                  placeholder={q.data?.wol.auto_networks || "192.168.1.0/24"}
+                  {...form.register("wol_networks")}
                 />
               </Field>
             </Section>
@@ -938,37 +971,6 @@ export function SettingsPage() {
                   />
                 }
               />
-            </Section>
-            <Section title={t("settings.wol.title")} description={t("settings.wol.hint")}>
-              <SwitchRow
-                id="s-wol_enabled"
-                label={t("settings.wol.enabled")}
-                hint={t("settings.wol.enabledHint")}
-                control={
-                  <Controller
-                    control={form.control}
-                    name="wol_enabled"
-                    render={({ field }) => <Switch id="s-wol_enabled" checked={field.value} onCheckedChange={field.onChange} />}
-                  />
-                }
-              />
-              <Field
-                label={t("settings.wol.networks")}
-                htmlFor="s-wol_networks"
-                error={err("wol_networks")}
-                hint={
-                  q.data?.wol.auto_networks
-                    ? t("settings.wol.networksHint", { value: q.data.wol.auto_networks })
-                    : t("settings.wol.networksHintNone")
-                }
-              >
-                <Input
-                  id="s-wol_networks"
-                  className="max-w-80 font-mono"
-                  placeholder={q.data?.wol.auto_networks || "192.168.1.0/24"}
-                  {...form.register("wol_networks")}
-                />
-              </Field>
             </Section>
           </div>
         </TabsContent>

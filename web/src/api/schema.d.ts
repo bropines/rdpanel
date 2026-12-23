@@ -1420,8 +1420,7 @@ export interface paths {
         /**
          * Bulk action on devices (admin).
          * @description `assign_owner` (owner_user_id, null = unassign), `assign_group` (device_group_id, null = none),
-         *     `kick` (heartbeat `disconnect`), `delete` (also revokes client tokens bound to the device uuid),
-         *     `wake` (Wake-on-LAN magic packets, 50 ms apart; devices that cannot be woken now are skipped).
+         *     `kick` (heartbeat `disconnect`), `delete` (also revokes client tokens bound to the device uuid).
          */
         post: operations["bulkDevices"];
         delete?: never;
@@ -1485,6 +1484,29 @@ export interface paths {
          *     device.wake. 409 codes: wol_disabled, wol_online, wol_no_mac, wol_not_lan.
          */
         post: operations["wakeDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices/wake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wake several devices with Wake-on-LAN (admin any device, users their own).
+         * @description Each id is handled like a single wake: ids the caller may not see are reported as
+         *     `not_found` errors, devices that cannot be woken now (DeviceWOL.reason) are skipped, and
+         *     the magic packets go out 50 ms apart. Audited as device.bulk_wake. 409 wol_disabled when
+         *     Wake-on-LAN is off.
+         */
+        post: operations["wakeDevices"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4141,6 +4163,8 @@ export interface components {
             api_token_scope?: "read" | "write" | "connect";
             /** @description The panel setting agents.access_windows_enforce. With user.access_windows, every connection of mine needs an open access window. */
             access_windows_enforced?: boolean;
+            /** @description The panel setting wol.enabled. The UI shows the wake actions (POST /devices/wake, POST /devices/{device_id}/wake) only while it is on. */
+            wol_enabled?: boolean;
         };
         /** @description An active panel session or client token of a user. */
         Session: {
@@ -4738,11 +4762,8 @@ export interface components {
             strategy_id?: number | null;
         };
         DeviceBulkRequest: {
-            /**
-             * @description wake skips devices that cannot be woken now (DeviceWOL.reason).
-             * @enum {string}
-             */
-            action: "assign_owner" | "assign_group" | "assign_strategy" | "kick" | "delete" | "wake";
+            /** @enum {string} */
+            action: "assign_owner" | "assign_group" | "assign_strategy" | "kick" | "delete";
             device_ids: number[];
             /** Format: int64 */
             owner_user_id?: number | null;
@@ -4750,6 +4771,9 @@ export interface components {
             device_group_id?: number | null;
             /** Format: int64 */
             strategy_id?: number | null;
+        };
+        DeviceWakeRequest: {
+            device_ids: number[];
         };
         PresenceChangedEvent: {
             /**
@@ -8911,6 +8935,36 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    wakeDevices: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceWakeRequest"];
+            };
+        };
+        responses: {
+            /** @description Result (`affected` = packets sent). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkResult"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
         };
     };
     listUsers: {

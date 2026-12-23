@@ -18,6 +18,8 @@ export const devicesApi = {
   remove: (id: number) => api.request<void>(`/devices/${id}`, { method: "DELETE" }),
   kick: (id: number) => api.request<void>(`/devices/${id}/kick`, { method: "POST" }),
   wake: (id: number) => api.request<void>(`/devices/${id}/wake`, { method: "POST" }),
+  wakeMany: (deviceIds: number[]) =>
+    api.request<Schemas["BulkResult"]>("/devices/wake", { method: "POST", body: { device_ids: deviceIds } }),
   bulk: (body: DeviceBulkRequest) =>
     api.request<Schemas["BulkResult"]>("/devices/bulk", { method: "POST", body }),
   exportCsv: (query: DeviceExportQuery) => api.download("/devices/export.csv", query),

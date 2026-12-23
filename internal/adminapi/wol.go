@@ -2,9 +2,11 @@ package adminapi
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/bropines/rdpanel/internal/httpx"
@@ -113,4 +115,73 @@ func (a *resources) handleWakeDevice(w http.ResponseWriter, r *http.Request) {
 	a.audit(ctx, r, "device.wake", "device", idStr(d.ID), map[string]any{"rustdesk_id": d.RustdeskID,
 		"mac": t.mac.String(), "broadcast": t.bcast.String()})
 	w.WriteHeader(http.StatusAccepted)
+}
+
+// deviceWakeRequest is components.schemas.DeviceWakeRequest.
+type deviceWakeRequest struct {
+	DeviceIDs []int64 `json:"device_ids"`
+}
+
+// handleWakeDevices wakes several devices at once. The same rule as for one
+// device applies to each: admins may wake any device, users their own; other
+// ids are reported as not found. Devices that cannot be woken now (online, no
+// MAC address, outside the LAN) are skipped. The packets are sent
+// wolBulkPause apart.
+func (a *resources) handleWakeDevices(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	var in deviceWakeRequest
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	if len(in.DeviceIDs) == 0 || len(in.DeviceIDs) > 1000 {
+		validationFailed(w, "invalid wake request", map[string]string{"device_ids": "must contain 1 to 1000 ids"})
+		return
+	}
+	enabled, nets := a.wolConfig(ctx)
+	if !enabled {
+		conflict(w, "wol_"+wolReasonDisabled, wolReasonMessages[wolReasonDisabled])
+		return
+	}
+	u := CurrentUser(ctx)
+	res := bulkResultDTO{}
+	var (
+		wakes []*wakeTarget
+		woken []int64
+	)
+	for _, id := range slices.Compact(slices.Sorted(slices.Values(in.DeviceIDs))) {
+		d, err := a.d.Store.Devices.Get(ctx, id)
+		if err != nil && !errors.Is(err, store.ErrNotFound) {
+			a.fail500(w, r, "wake devices", err)
+			return
+		}
+		if d == nil || (!u.IsAdmin() && (d.OwnerUserID == nil || *d.OwnerUserID != u.ID)) {
+			res.Errors = append(res.Errors, bulkErrorDTO{ID: id, Code: "not_found", Message: "device not found"})
+			continue
+		}
+		online, _ := a.presenceOf(d, a.d.Store.Now())
+		if _, t := wolStatus(d, online, true, nets); t != nil {
+			wakes, woken = append(wakes, t), append(woken, d.ID)
+		} else {
+			res.Skipped++
+		}
+	}
+	var sent []int64
+	for i, t := range wakes {
+		if i > 0 {
+			time.Sleep(wolBulkPause)
+		}
+		if err := a.sendWake(ctx, t); err != nil {
+			a.d.Log.WarnContext(ctx, "wake devices", slog.Int64("device_id", woken[i]), slog.Any("err", err))
+			res.Errors = append(res.Errors, bulkErrorDTO{ID: woken[i], Code: "wol_send_failed",
+				Message: "the magic packet could not be sent"})
+			continue
+		}
+		sent = append(sent, woken[i])
+	}
+	res.Affected = len(sent)
+	if res.Affected > 0 {
+		a.audit(ctx, r, "device.bulk_wake", "device", "", map[string]any{"count": res.Affected,
+			"device_ids": firstN(sent, 100)})
+	}
+	httpx.WriteJSON(w, http.StatusOK, res)
 }

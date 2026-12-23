@@ -1664,8 +1664,7 @@ paths:
       summary: Bulk action on devices (admin).
       description: |
         `assign_owner` (owner_user_id, null = unassign), `assign_group` (device_group_id, null = none),
-        `kick` (heartbeat `disconnect`), `delete` (also revokes client tokens bound to the device uuid),
-        `wake` (Wake-on-LAN magic packets, 50 ms apart; devices that cannot be woken now are skipped).
+        `kick` (heartbeat `disconnect`), `delete` (also revokes client tokens bound to the device uuid).
       parameters:
         - $ref: "#/components/parameters/CsrfHeader"
       requestBody:
@@ -1762,6 +1761,32 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "502": { description: The packet could not be sent (wol_send_failed). }
+  /devices/wake:
+    post:
+      tags: [devices]
+      operationId: wakeDevices
+      summary: Wake several devices with Wake-on-LAN (admin any device, users their own).
+      description: |
+        Each id is handled like a single wake: ids the caller may not see are reported as
+        `not_found` errors, devices that cannot be woken now (DeviceWOL.reason) are skipped, and
+        the magic packets go out 50 ms apart. Audited as device.bulk_wake. 409 wol_disabled when
+        Wake-on-LAN is off.
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeviceWakeRequest" }
+      responses:
+        "200":
+          description: Result (`affected` = packets sent).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BulkResult" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   /users:
     get:
@@ -5644,6 +5669,9 @@ components:
         access_windows_enforced:
           type: boolean
           description: The panel setting agents.access_windows_enforce. With user.access_windows, every connection of mine needs an open access window.
+        wol_enabled:
+          type: boolean
+          description: The panel setting wol.enabled. The UI shows the wake actions (POST /devices/wake, POST /devices/{device_id}/wake) only while it is on.
     Session:
       type: object
       description: An active panel session or client token of a user.
@@ -6251,11 +6279,17 @@ components:
       required: [action, device_ids]
       additionalProperties: false
       properties:
-        action: { type: string, enum: [assign_owner, assign_group, assign_strategy, kick, delete, wake], description: "wake skips devices that cannot be woken now (DeviceWOL.reason)." }
+        action: { type: string, enum: [assign_owner, assign_group, assign_strategy, kick, delete] }
         device_ids: { type: array, minItems: 1, maxItems: 1000, items: { type: integer, format: int64 } }
         owner_user_id: { type: [integer, "null"], format: int64 }
         device_group_id: { type: [integer, "null"], format: int64 }
         strategy_id: { type: [integer, "null"], format: int64 }
+    DeviceWakeRequest:
+      type: object
+      required: [device_ids]
+      additionalProperties: false
+      properties:
+        device_ids: { type: array, minItems: 1, maxItems: 1000, items: { type: integer, format: int64 } }
     PresenceChangedEvent:
       type: object
       required: [id, rustdesk_id, online, since]

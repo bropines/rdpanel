@@ -156,8 +156,10 @@ network next to hbbs, so the host's ARP table (`/proc/net/arp`) holds the addres
 The LAN is `RDPANEL_WOL_NETWORKS`, by default `MASK` (the LAN hbbs is given in the image), and the
 setting overrides both.
 
-An offline device with a learned MAC address and a LAN address can then be woken from its drawer
-(admins: any device; users: their own) or, by admins, from the bulk bar of the device list. The
+An offline device with a learned MAC address and a LAN address can then be woken from its drawer,
+from the bulk bar of **Devices** and **My devices**, from the bulk bar of an address book (through
+the matching device of each entry) or from the address-book entry dialog. Admins can wake any
+device, users only their own (`POST /devices/{device_id}/wake`, `POST /devices/wake`). The
 magic packet goes to the directed broadcast of that LAN network (for `192.168.3.0/24`:
 `192.168.3.255`), UDP port 9; bulk wakes are spaced 50 ms apart. Every wake is audited
 (`device.wake`, `device.bulk_wake`).
