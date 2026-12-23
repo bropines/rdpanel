@@ -178,7 +178,9 @@ func (p *DeviceSearch) orderBy(dl db.Dialect) (string, []any, error) {
 	case "hostname":
 		expr = "d.hostname COLLATE NOCASE"
 	case "alias":
-		expr = "d.alias COLLATE NOCASE"
+		// The device column shows the alias, else the hostname, else the
+		// RustDesk ID (deviceName in the UI); sort by what it shows.
+		expr = "coalesce(nullif(d.alias, ''), nullif(d.hostname, ''), d.rustdesk_id) COLLATE NOCASE"
 	case "os":
 		expr = "d.os COLLATE NOCASE"
 	case "client_version":
