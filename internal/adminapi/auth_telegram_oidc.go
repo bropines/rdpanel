@@ -457,9 +457,13 @@ func (c *authCore) handleTelegramOIDCCallback(w http.ResponseWriter, r *http.Req
 		redirectErr("oidc_failed")
 		return
 	}
-	tgID := claimIDString(claims.Sub)
+	// Telegram OIDC puts the numeric Telegram user ID in `id` (matching
+	// users.telegram_id); `sub` can be an opaque pairwise/OIDC subject.
+	// Prefer `id`, fall back to `sub`.
+	tgID := claimIDString(claims.ID)
+	tgSub := claimIDString(claims.Sub)
 	if tgID == "" {
-		tgID = claimIDString(claims.ID)
+		tgID = tgSub
 	}
 	if tgID == "" {
 		c.d.Log.WarnContext(ctx, "telegram oidc: empty subject in id_token")
@@ -485,7 +489,12 @@ func (c *authCore) handleTelegramOIDCCallback(w http.ResponseWriter, r *http.Req
 	}
 
 	user, err := c.d.Store.Users.GetByTelegramID(ctx, tgID)
+	if errors.Is(err, store.ErrNotFound) && tgSub != "" && tgSub != tgID {
+		user, err = c.d.Store.Users.GetByTelegramID(ctx, tgSub)
+	}
 	if errors.Is(err, store.ErrNotFound) {
+		c.d.Log.WarnContext(ctx, "telegram oidc: user not linked",
+			slog.String("id", tgID), slog.String("sub", tgSub), slog.String("username", tgUsername))
 		c.record(ctx, r, loginlog.Event{Method: "telegram_oidc", UsernameAttempted: tgUsername, FailureReason: "unknown_user"})
 		redirectErr("telegram_not_linked")
 		return

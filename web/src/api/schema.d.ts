@@ -6056,6 +6056,8 @@ export interface components {
             auth: {
                 /** @description False refuses password sign-in for the user role (panel and client); admins keep it. */
                 password_login_enabled: boolean;
+                /** @description False hides passwordless passkey sign-in on the login page (passkeys remain usable as 2FA/step-up). */
+                passkey_login_enabled?: boolean;
                 require_admin_2fa: boolean;
                 /** @description Users without TOTP but with a verified address must enter an e-mailed code at sign-in. */
                 require_email_2fa: boolean;
@@ -6180,6 +6182,7 @@ export interface components {
             };
             auth?: {
                 password_login_enabled?: boolean;
+                passkey_login_enabled?: boolean;
                 require_admin_2fa?: boolean;
                 /** @description Users without TOTP but with a verified address must enter an e-mailed code at sign-in. */
                 require_email_2fa?: boolean;

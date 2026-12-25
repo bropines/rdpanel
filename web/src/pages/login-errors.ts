@@ -38,5 +38,8 @@ export const OIDC_ERROR_CODES = [
 export function oidcErrorKey(code: string | undefined): string {
   const c = (code ?? "").replace(/^oidc_/, "");
   if (c === "email_failed") return "login.emailSendFailed";
+  if (c === "telegram_not_linked") return "login.telegramNotLinked";
+  if (c === "telegram_already_linked") return "login.telegramAlreadyLinked";
+  if (c === "telegram_oidc_disabled") return "login.telegramOidcDisabled";
   return (OIDC_ERROR_CODES as readonly string[]).includes(c) ? `login.oidcErrors.${c}` : "login.oidcFailed";
 }

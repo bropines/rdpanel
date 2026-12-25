@@ -250,7 +250,10 @@
     "telegramResend": "重新发送 Telegram 验证码",
     "telegramCodeSent": "验证码已发送至您的 Telegram。",
     "useTelegramCode": "发送验证码到 Telegram",
-    "continueWithTelegramOidc": "通过 Telegram 登录 (OIDC)"
+    "continueWithTelegramOidc": "通过 Telegram 登录 (OIDC)",
+    "telegramNotLinked": "此 Telegram 账号尚未关联任何用户。请在「个人资料与安全 → 连接」中关联。",
+    "telegramAlreadyLinked": "此 Telegram 账号已关联到其他用户。",
+    "telegramOidcDisabled": "Telegram OIDC 登录已禁用。"
   },
   "placeholder": {
     "notFound": "找不到页面",
@@ -1402,7 +1405,9 @@
       "networksHint": "IPv4 CIDR，逗号分隔。留空：{{value}}",
       "networksHintNone": "IPv4 CIDR，逗号分隔，例如 192.168.1.0/24。无默认值（未设置 MASK）。",
       "networksInvalid": "请输入 IPv4 网络，例如 192.168.1.0/24，以逗号分隔"
-    }
+    },
+    "passkeyLogin": "通行密钥登录 (Passkey)",
+    "passkeyLoginHint": "在登录页显示无密码 Passkey 按钮。Passkey 仍可用于 2FA 和二次确认。"
   },
   "security": {
     "description": "您的个人资料、密码、双因素身份验证和关联账户。",

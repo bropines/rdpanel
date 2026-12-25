@@ -569,7 +569,8 @@ func (c *authCore) handleProviders(w http.ResponseWriter, r *http.Request) {
 			OIDCEnabled: tgOIDCEnabled,
 		}
 	}
-	httpx.WriteJSON(w, http.StatusOK, loginOptionsDTO{Items: out, Passkey: c.pk.available(), Telegram: tgOpt})
+	passkeyOn, _ := store.GetOr(r.Context(), c.d.Store.Settings, SettingPasskeyLoginEnabled, true)
+	httpx.WriteJSON(w, http.StatusOK, loginOptionsDTO{Items: out, Passkey: passkeyOn && c.pk.available(), Telegram: tgOpt})
 }
 
 type oidcStartRequest struct {

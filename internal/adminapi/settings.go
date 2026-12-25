@@ -226,8 +226,13 @@ type installSettings struct {
 	PublicScript bool `json:"public_script"`
 }
 
+// SettingPasskeyLoginEnabled controls whether the passwordless passkey button
+// is shown on the sign-in page (default on).
+const SettingPasskeyLoginEnabled = "auth.passkey_login_enabled"
+
 type authSettings struct {
 	PasswordLoginEnabled     bool `json:"password_login_enabled"`
+	PasskeyLoginEnabled      bool `json:"passkey_login_enabled"`
 	RequireAdmin2FA          bool `json:"require_admin_2fa"`
 	RequireEmail2FA          bool `json:"require_email_2fa"`
 	SessionIdleHours         int  `json:"session_idle_hours"`
@@ -410,6 +415,8 @@ func (a *resources) loadSettings(ctx context.Context) (panelSettingsDTO, error) 
 	errs(e)
 	s.Auth.PasswordLoginEnabled, e = store.GetOr(ctx, st, store.SettingPasswordLoginEnabled, true)
 	errs(e)
+	s.Auth.PasskeyLoginEnabled, e = store.GetOr(ctx, st, SettingPasskeyLoginEnabled, true)
+	errs(e)
 	s.Auth.RequireAdmin2FA, e = store.GetOr(ctx, st, store.SettingRequireAdmin2FA, false)
 	errs(e)
 	s.Auth.RequireEmail2FA, e = store.GetOr(ctx, st, mailauth.SettingRequireEmail2FA, false)
@@ -522,6 +529,7 @@ type panelSettingsPatch struct {
 	} `json:"share_links"`
 	Auth *struct {
 		PasswordLoginEnabled     *bool `json:"password_login_enabled"`
+		PasskeyLoginEnabled      *bool `json:"passkey_login_enabled"`
 		RequireAdmin2FA          *bool `json:"require_admin_2fa"`
 		RequireEmail2FA          *bool `json:"require_email_2fa"`
 		SessionIdleHours         *int  `json:"session_idle_hours"`
@@ -865,6 +873,9 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 	if au := in.Auth; au != nil {
 		if au.PasswordLoginEnabled != nil {
 			set[store.SettingPasswordLoginEnabled] = *au.PasswordLoginEnabled
+		}
+		if au.PasskeyLoginEnabled != nil {
+			set[SettingPasskeyLoginEnabled] = *au.PasskeyLoginEnabled
 		}
 		if au.RequireAdmin2FA != nil {
 			set[store.SettingRequireAdmin2FA] = *au.RequireAdmin2FA

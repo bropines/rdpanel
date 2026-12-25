@@ -252,7 +252,10 @@
     "telegramResend": "Telegram-Code erneut senden",
     "telegramCodeSent": "Bestätigungscode an Telegram gesendet.",
     "useTelegramCode": "Code an Telegram senden",
-    "continueWithTelegramOidc": "Mit Telegram anmelden (OIDC)"
+    "continueWithTelegramOidc": "Mit Telegram anmelden (OIDC)",
+    "telegramNotLinked": "Dieses Telegram-Konto ist noch mit keinem Benutzer verknüpft. Verknüpfen Sie es unter Profil & Sicherheit → Verbindungen.",
+    "telegramAlreadyLinked": "Dieses Telegram-Konto ist bereits mit einem anderen Benutzer verknüpft.",
+    "telegramOidcDisabled": "Die Anmeldung über Telegram OIDC ist deaktiviert."
   },
   "placeholder": {
     "notFound": "Seite nicht gefunden",
@@ -1430,7 +1433,9 @@
       "networksHint": "IPv4-CIDRs, durch Kommas getrennt. Leer: {{value}}",
       "networksHintNone": "IPv4-CIDRs, durch Kommas getrennt, z. B. 192.168.1.0/24. Kein Standard (MASK ist nicht gesetzt).",
       "networksInvalid": "IPv4-Netze wie 192.168.1.0/24 angeben, durch Kommas getrennt"
-    }
+    },
+    "passkeyLogin": "Passkey-Anmeldung",
+    "passkeyLoginHint": "Passkey-Schaltfläche ohne Passwort auf der Anmeldeseite anzeigen. Passkeys bleiben für 2FA und Bestätigungen nutzbar."
   },
   "security": {
     "description": "Ihr Profil, Ihr Passwort, die Zwei-Faktor-Authentifizierung und verknüpfte Konten.",

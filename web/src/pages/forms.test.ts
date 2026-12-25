@@ -237,6 +237,7 @@ describe("panel settings form", () => {
     share_page_title: " Connect to Acme ",
     share_description: "Call IT\n",
     password_login_enabled: true,
+    passkey_login_enabled: true,
     require_admin_2fa: true,
     require_email_2fa: false,
     session_idle_hours: "12",

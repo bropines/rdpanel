@@ -254,7 +254,10 @@
     "telegramResend": "Reenviar código de Telegram",
     "telegramCodeSent": "Código de verificación enviado a tu Telegram.",
     "useTelegramCode": "Enviar código a Telegram",
-    "continueWithTelegramOidc": "Continuar con Telegram (OIDC)"
+    "continueWithTelegramOidc": "Continuar con Telegram (OIDC)",
+    "telegramNotLinked": "Esta cuenta de Telegram aún no está vinculada a ningún usuario. Vincúlala en Perfil y seguridad → Conexiones.",
+    "telegramAlreadyLinked": "Esta cuenta de Telegram ya está vinculada a otro usuario.",
+    "telegramOidcDisabled": "El inicio de sesión con Telegram OIDC está desactivado."
   },
   "placeholder": {
     "notFound": "Página no encontrada",
@@ -1458,7 +1461,9 @@
       "networksHint": "CIDR IPv4 separados por comas. Vacío: {{value}}",
       "networksHintNone": "CIDR IPv4 separados por comas, p. ej. 192.168.1.0/24. Sin valor predeterminado (MASK no está definido).",
       "networksInvalid": "Introduce redes IPv4 como 192.168.1.0/24, separadas por comas"
-    }
+    },
+    "passkeyLogin": "Inicio con clave de acceso (Passkey)",
+    "passkeyLoginHint": "Mostrar el botón de acceso sin contraseña con Passkey en la página de inicio de sesión."
   },
   "security": {
     "description": "Su perfil, su contraseña, la autenticación en dos pasos y las cuentas vinculadas.",

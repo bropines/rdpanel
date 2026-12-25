@@ -7648,6 +7648,7 @@ components:
           required: [password_login_enabled, require_admin_2fa, require_email_2fa, session_idle_hours, session_absolute_days, client_token_lifetime_hours]
           properties:
             password_login_enabled: { type: boolean, description: "False refuses password sign-in for the user role (panel and client); admins keep it." }
+            passkey_login_enabled: { type: boolean, description: "False hides passwordless passkey sign-in on the login page (passkeys remain usable as 2FA/step-up)." }
             require_admin_2fa: { type: boolean }
             require_email_2fa: { type: boolean, description: Users without TOTP but with a verified address must enter an e-mailed code at sign-in. }
             session_idle_hours: { type: integer, minimum: 1, maximum: 720 }
@@ -7793,6 +7794,7 @@ components:
           additionalProperties: false
           properties:
             password_login_enabled: { type: boolean }
+            passkey_login_enabled: { type: boolean }
             require_admin_2fa: { type: boolean }
             require_email_2fa: { type: boolean, description: Users without TOTP but with a verified address must enter an e-mailed code at sign-in. }
             session_idle_hours: { type: integer, minimum: 1, maximum: 720 }

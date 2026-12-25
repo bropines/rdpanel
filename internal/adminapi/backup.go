@@ -54,6 +54,7 @@ var safeBackupSettings = map[string]bool{
 	mailauth.SettingRequireEmail2FA:       true,
 	SettingTelegramLoginEnabled:           true,
 	SettingTelegramOIDCEnabled:            true,
+	SettingPasskeyLoginEnabled:            true,
 	"retention.login_events_days":         true,
 	"retention.connection_audits_days":    true,
 	"retention.file_transfer_audits_days": true,

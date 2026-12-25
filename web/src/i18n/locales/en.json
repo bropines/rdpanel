@@ -252,7 +252,10 @@
     "telegramResend": "Resend Telegram code",
     "telegramCodeSent": "Verification code sent to your Telegram.",
     "useTelegramCode": "Send code to Telegram",
-    "continueWithTelegramOidc": "Continue with Telegram (OIDC)"
+    "continueWithTelegramOidc": "Continue with Telegram (OIDC)",
+    "telegramNotLinked": "This Telegram account is not linked to any user yet. Link it in Profile & security → Connections.",
+    "telegramAlreadyLinked": "This Telegram account is already linked to another user.",
+    "telegramOidcDisabled": "Telegram OIDC sign-in is disabled."
   },
   "placeholder": {
     "notFound": "Page not found",
@@ -1430,7 +1433,9 @@
       "networksHint": "IPv4 CIDRs, comma separated. Empty: {{value}}",
       "networksHintNone": "IPv4 CIDRs, comma separated, e.g. 192.168.1.0/24. No default (MASK is not set).",
       "networksInvalid": "Enter IPv4 networks such as 192.168.1.0/24, comma separated"
-    }
+    },
+    "passkeyLogin": "Passkey sign-in",
+    "passkeyLoginHint": "Show the passwordless passkey button on the sign-in page. Passkeys remain usable for 2FA and step-up."
   },
   "security": {
     "description": "Your profile, password, two-factor authentication and linked accounts.",

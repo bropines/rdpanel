@@ -252,7 +252,10 @@
     "telegramResend": "Telegram-kód újraküldése",
     "telegramCodeSent": "Az ellenőrző kódot elküldtük a Telegramodra.",
     "useTelegramCode": "Kód küldése Telegramra",
-    "continueWithTelegramOidc": "Folytatás Telegrammal (OIDC)"
+    "continueWithTelegramOidc": "Folytatás Telegrammal (OIDC)",
+    "telegramNotLinked": "Ez a Telegram-fiók még nincs felhasználóhoz kötve. Kapcsold össze a Profil és biztonság → Kapcsolatok alatt.",
+    "telegramAlreadyLinked": "Ez a Telegram-fiók már másik felhasználóhoz van kötve.",
+    "telegramOidcDisabled": "A Telegram OIDC bejelentkezés le van tiltva."
   },
   "placeholder": {
     "notFound": "Az oldal nem található",
@@ -1430,7 +1433,9 @@
       "networksHint": "IPv4 CIDR-ek vesszővel elválasztva. Üresen: {{value}}",
       "networksHintNone": "IPv4 CIDR-ek vesszővel elválasztva, pl. 192.168.1.0/24. Nincs alapérték (a MASK nincs beállítva).",
       "networksInvalid": "IPv4 hálózatokat adj meg, pl. 192.168.1.0/24, vesszővel elválasztva"
-    }
+    },
+    "passkeyLogin": "Bejelentkezés Passkey-jel",
+    "passkeyLoginHint": "Jelszó nélküli Passkey gomb megjelenítése a bejelentkezési oldalon. A Passkey 2FA-hoz továbbra is használható."
   },
   "security": {
     "description": "A profilod, a jelszavad, a kétfaktoros hitelesítés és a kapcsolt fiókok.",

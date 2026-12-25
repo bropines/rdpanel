@@ -261,7 +261,10 @@
     "telegramResend": "إعادة إرسال رمز Telegram",
     "telegramCodeSent": "تم إرسال رمز التحقق إلى Telegram.",
     "useTelegramCode": "إرسال الرمز إلى Telegram",
-    "continueWithTelegramOidc": "المتابعة عبر Telegram (OIDC)"
+    "continueWithTelegramOidc": "المتابعة عبر Telegram (OIDC)",
+    "telegramNotLinked": "حساب Telegram هذا غير مرتبط بأي مستخدم بعد. اربطه من الملف الشخصي والأمان ← الاتصالات.",
+    "telegramAlreadyLinked": "حساب Telegram هذا مرتبط بالفعل بمستخدم آخر.",
+    "telegramOidcDisabled": "تسجيل الدخول عبر Telegram OIDC معطل."
   },
   "placeholder": {
     "notFound": "الصفحة غير موجودة",
@@ -1543,7 +1546,9 @@
       "networksHint": "نطاقات IPv4 بصيغة CIDR مفصولة بفواصل. فارغ: {{value}}",
       "networksHintNone": "نطاقات IPv4 بصيغة CIDR مفصولة بفواصل، مثل 192.168.1.0/24. لا توجد قيمة افتراضية (MASK غير محدد).",
       "networksInvalid": "أدخل شبكات IPv4 مثل 192.168.1.0/24 مفصولة بفواصل"
-    }
+    },
+    "passkeyLogin": "تسجيل الدخول بمفتاح المرور (Passkey)",
+    "passkeyLoginHint": "إظهار زر تسجيل الدخول بدون كلمة مرور باستخدام Passkey في صفحة الدخول."
   },
   "security": {
     "description": "ملفك الشخصي وكلمة المرور والمصادقة الثنائية والحسابات المرتبطة.",

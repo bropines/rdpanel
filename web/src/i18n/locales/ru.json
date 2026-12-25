@@ -256,7 +256,10 @@
     "telegramResend": "Отправить код ещё раз",
     "telegramCodeSent": "Код подтверждения отправлен в Telegram.",
     "useTelegramCode": "Отправить код в Telegram",
-    "continueWithTelegramOidc": "Войти через Telegram (OIDC)"
+    "continueWithTelegramOidc": "Войти через Telegram (OIDC)",
+    "telegramNotLinked": "Этот аккаунт Telegram ещё не привязан ни к одному пользователю. Привяжите его в «Профиль и безопасность → Подключения».",
+    "telegramAlreadyLinked": "Этот аккаунт Telegram уже привязан к другому пользователю.",
+    "telegramOidcDisabled": "Вход через Telegram OIDC отключён."
   },
   "placeholder": {
     "notFound": "Страница не найдена",
@@ -1486,7 +1489,9 @@
       "networksHint": "IPv4 CIDR через запятую. Пусто: {{value}}",
       "networksHintNone": "IPv4 CIDR через запятую, например 192.168.1.0/24. Значения по умолчанию нет (MASK не задан).",
       "networksInvalid": "Укажите сети IPv4, например 192.168.1.0/24, через запятую"
-    }
+    },
+    "passkeyLogin": "Вход по ключу доступа (Passkey)",
+    "passkeyLoginHint": "Показывать кнопку входа без пароля по Passkey на странице входа. Ключи по-прежнему работают для 2FA и подтверждений."
   },
   "security": {
     "description": "Ваш профиль, пароль, двухфакторная аутентификация и привязанные аккаунты.",
