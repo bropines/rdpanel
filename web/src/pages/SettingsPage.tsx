@@ -795,7 +795,12 @@ export function SettingsPage() {
   const q = useQuery({ queryKey: ["settings"], queryFn: settingsApi.get });
   const about = useQuery(aboutQuery);
   const form = useForm<SettingsValues>({ resolver: zodResolver(settingsSchema) });
-  const [tab, setTab] = useState("general");
+  const [tab, setTab] = useState(() => {
+    if (typeof window === "undefined") return "general";
+    const tParam = new URLSearchParams(window.location.search).get("tab");
+    const allowed = ["general", "alerts", "telegram", "branding", "security", "ldap", "email", "retention", "backup"];
+    return tParam && allowed.includes(tParam) ? tParam : "general";
+  });
   useEffect(() => {
     if (q.data) form.reset(toValues(q.data));
   }, [q.data, form]);

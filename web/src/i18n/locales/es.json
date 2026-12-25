@@ -930,7 +930,18 @@
     "deleted": "Proveedor eliminado",
     "testOk": "El descubrimiento funcionó; se puede acceder a los endpoints del proveedor.",
     "testFailed": "La prueba ha fallado.",
-    "noPublicUrl": "Establezca RDPANEL_PUBLIC_URL para obtener una URL de retorno."
+    "noPublicUrl": "Establezca RDPANEL_PUBLIC_URL para obtener una URL de retorno.",
+    "builtinTitle": "Métodos de acceso integrados",
+    "builtinHint": "Se configuran en Ajustes. Pulsa Configurar para ir directamente a la pestaña.",
+    "configure": "Configurar",
+    "builtin": {
+      "telegramBot": "Telegram (Bot / Widget)",
+      "telegramOidc": "Telegram (OIDC)",
+      "steam": "Steam (OpenID 2.0)",
+      "passkey": "Passkey",
+      "telegramLocation": "Ajustes → Telegram",
+      "securityLocation": "Ajustes → Seguridad"
+    }
   },
   "server": {
     "description": "Estado de hbbs/hbbr, ajustes de ejecución que el panel mantiene sincronizados y diagnóstico.",

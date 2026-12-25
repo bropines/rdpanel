@@ -994,7 +994,18 @@
     "deleted": "تم حذف الموفر",
     "testOk": "نجح الاكتشاف؛ ونقاط نهاية الموفر قابلة للوصول.",
     "testFailed": "فشل الاختبار.",
-    "noPublicUrl": "عيّن RDPANEL_PUBLIC_URL للحصول على رابط رد الاتصال."
+    "noPublicUrl": "عيّن RDPANEL_PUBLIC_URL للحصول على رابط رد الاتصال.",
+    "builtinTitle": "طرق تسجيل الدخول المدمجة",
+    "builtinHint": "تُضبط من الإعدادات. انقر على ضبط للانتقال مباشرة إلى التبويب المناسب.",
+    "configure": "ضبط",
+    "builtin": {
+      "telegramBot": "Telegram (بوت / أداة)",
+      "telegramOidc": "Telegram (OIDC)",
+      "steam": "Steam (OpenID 2.0)",
+      "passkey": "مفتاح المرور (Passkey)",
+      "telegramLocation": "الإعدادات ← Telegram",
+      "securityLocation": "الإعدادات ← الأمان"
+    }
   },
   "server": {
     "description": "صحة hbbs/hbbr، وإعدادات التشغيل التي تبقيها اللوحة متزامنة، والتشخيص.",

@@ -951,7 +951,18 @@
     "deleted": "Провайдер удалён",
     "testOk": "Обнаружение прошло успешно, конечные точки провайдера доступны.",
     "testFailed": "Проверка не прошла.",
-    "noPublicUrl": "Задайте RDPANEL_PUBLIC_URL, чтобы получить адрес обратного вызова."
+    "noPublicUrl": "Задайте RDPANEL_PUBLIC_URL, чтобы получить адрес обратного вызова.",
+    "builtinTitle": "Встроенные способы входа",
+    "builtinHint": "Настраиваются в разделе «Настройки». Нажмите «Настроить», чтобы перейти сразу к нужной вкладке.",
+    "configure": "Настроить",
+    "builtin": {
+      "telegramBot": "Telegram (Бот / Виджет)",
+      "telegramOidc": "Telegram (OIDC)",
+      "steam": "Steam (OpenID 2.0)",
+      "passkey": "Ключ доступа (Passkey)",
+      "telegramLocation": "Настройки → Telegram",
+      "securityLocation": "Настройки → Безопасность"
+    }
   },
   "server": {
     "description": "Состояние hbbs/hbbr, параметры, которые панель поддерживает в актуальном виде, и диагностика.",

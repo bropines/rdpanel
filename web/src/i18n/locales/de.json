@@ -909,7 +909,18 @@
     "deleted": "Anbieter gelöscht",
     "testOk": "Discovery erfolgreich; die Endpunkte des Anbieters sind erreichbar.",
     "testFailed": "Der Test ist fehlgeschlagen.",
-    "noPublicUrl": "Setzen Sie RDPANEL_PUBLIC_URL, um eine Callback-URL zu erhalten."
+    "noPublicUrl": "Setzen Sie RDPANEL_PUBLIC_URL, um eine Callback-URL zu erhalten.",
+    "builtinTitle": "Integrierte Anmeldemethoden",
+    "builtinHint": "Werden in den Einstellungen konfiguriert. Klicken Sie auf „Einrichten“, um direkt zum Tab zu springen.",
+    "configure": "Einrichten",
+    "builtin": {
+      "telegramBot": "Telegram (Bot / Widget)",
+      "telegramOidc": "Telegram (OIDC)",
+      "steam": "Steam (OpenID 2.0)",
+      "passkey": "Passkey",
+      "telegramLocation": "Einstellungen → Telegram",
+      "securityLocation": "Einstellungen → Sicherheit"
+    }
   },
   "server": {
     "description": "Zustand von hbbs/hbbr, vom Panel synchron gehaltene Laufzeiteinstellungen und Diagnose.",

@@ -909,7 +909,18 @@
     "deleted": "Provider deleted",
     "testOk": "Discovery succeeded; the provider endpoints are reachable.",
     "testFailed": "The test failed.",
-    "noPublicUrl": "Set RDPANEL_PUBLIC_URL to get a callback URL."
+    "noPublicUrl": "Set RDPANEL_PUBLIC_URL to get a callback URL.",
+    "builtinTitle": "Built-in sign-in methods",
+    "builtinHint": "Configured in Settings. Click Configure to jump directly to the right tab.",
+    "configure": "Configure",
+    "builtin": {
+      "telegramBot": "Telegram (Bot / Widget)",
+      "telegramOidc": "Telegram (OIDC)",
+      "steam": "Steam (OpenID 2.0)",
+      "passkey": "Passkey",
+      "telegramLocation": "Settings → Telegram",
+      "securityLocation": "Settings → Security"
+    }
   },
   "server": {
     "description": "hbbs/hbbr health, runtime settings kept in sync by the panel, and diagnostics.",

@@ -888,7 +888,18 @@
     "deleted": "提供商已删除",
     "testOk": "发现成功，身份提供商的端点可达。",
     "testFailed": "测试失败了。",
-    "noPublicUrl": "设置 RDPANEL_PUBLIC_URL 以获取回调 URL。"
+    "noPublicUrl": "设置 RDPANEL_PUBLIC_URL 以获取回调 URL。",
+    "builtinTitle": "内置登录方式",
+    "builtinHint": "在「设置」中配置。点击「配置」直达对应标签页。",
+    "configure": "配置",
+    "builtin": {
+      "telegramBot": "Telegram (Bot / 组件)",
+      "telegramOidc": "Telegram (OIDC)",
+      "steam": "Steam (OpenID 2.0)",
+      "passkey": "通行密钥 (Passkey)",
+      "telegramLocation": "设置 → Telegram",
+      "securityLocation": "设置 → 安全"
+    }
   },
   "server": {
     "description": "查看 hbbs/hbbr 运行状态、同步运行配置并诊断问题。",

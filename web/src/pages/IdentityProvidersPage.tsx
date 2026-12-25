@@ -1,12 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, CheckCircle2, FlaskConical, GripVertical, KeyRound, Pencil, Plus, Trash2, XCircle } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, CheckCircle2, Fingerprint, FlaskConical, GripVertical, KeyRound, Pencil, Plus, Trash2, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { auth } from "@/api/auth";
 import { ApiError } from "@/api/client";
 import {
   identityProviders,
@@ -17,6 +19,8 @@ import {
   type IdpKind,
 } from "@/api/identityProviders";
 import { ConfirmDialog, CopyButton, EmptyState, ErrorState, Field, Mono, PageHeader, useToastError } from "@/components";
+import { SteamIcon } from "@/components/SteamIcon";
+import { TelegramIcon } from "@/components/TelegramIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -465,6 +469,7 @@ export function IdentityProvidersPage() {
   const qc = useQueryClient();
   const toastError = useToastError();
   const q = useQuery({ queryKey: ["identity-providers"], queryFn: identityProviders.list });
+  const loginOpts = useQuery({ queryKey: ["auth", "providers", "login-options"], queryFn: () => auth.loginOptions(), staleTime: 30_000 });
   const [editing, setEditing] = useState<IdentityProvider | null>(null);
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState<IdentityProvider | null>(null);
@@ -576,6 +581,75 @@ export function IdentityProvidersPage() {
         </div>
       )}
       <ProviderDialog provider={editing} nextSortOrder={nextSortOrder} open={open} onOpenChange={setOpen} />
+      <section className="mt-8 space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold">{t("idp.builtinTitle")}</h2>
+          <p className="text-xs text-muted-foreground">{t("idp.builtinHint")}</p>
+        </div>
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+          {[
+            {
+              key: "telegram-bot",
+              icon: <TelegramIcon className="h-4 w-4 text-[#2AABEE]" />,
+              name: t("idp.builtin.telegramBot"),
+              hint: t("idp.builtin.telegramLocation"),
+              enabled: !!loginOpts.data?.telegram?.enabled,
+              to: "/settings",
+              tab: "telegram",
+            },
+            {
+              key: "telegram-oidc",
+              icon: <TelegramIcon className="h-4 w-4 text-[#2AABEE]" />,
+              name: t("idp.builtin.telegramOidc"),
+              hint: t("idp.builtin.telegramLocation"),
+              enabled: !!loginOpts.data?.telegram?.oidc_enabled,
+              to: "/settings",
+              tab: "telegram",
+            },
+            {
+              key: "steam",
+              icon: <SteamIcon className="h-4 w-4" />,
+              name: t("idp.builtin.steam"),
+              hint: t("idp.builtin.securityLocation"),
+              enabled: !!loginOpts.data?.steam,
+              to: "/settings",
+              tab: "security",
+            },
+            {
+              key: "passkey",
+              icon: <Fingerprint className="h-4 w-4" />,
+              name: t("idp.builtin.passkey"),
+              hint: t("idp.builtin.securityLocation"),
+              enabled: !!loginOpts.data?.passkey,
+              to: "/settings",
+              tab: "security",
+            },
+          ].map((b) => (
+            <Card key={b.key} className="min-w-0">
+              <CardContent className="flex items-center gap-3 p-3.5">
+                <div className="rounded-md bg-muted p-2">{b.icon}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium">{b.name}</span>
+                    {b.enabled ? (
+                      <Badge variant="success">{t("idp.enabledBadge")}</Badge>
+                    ) : (
+                      <Badge variant="secondary">{t("idp.disabledBadge")}</Badge>
+                    )}
+                  </div>
+                  <p className="truncate text-xs text-muted-foreground">{b.hint}</p>
+                </div>
+                <Button asChild variant="outline" size="sm" className="shrink-0">
+                  <Link to={b.to} search={{ tab: b.tab }}>
+                    {t("idp.configure")}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(o) => !o && setDeleting(null)}

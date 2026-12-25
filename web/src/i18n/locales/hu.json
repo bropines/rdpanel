@@ -909,7 +909,18 @@
     "deleted": "Szolgáltató törölve",
     "testOk": "A discovery sikerült; a szolgáltató végpontjai elérhetők.",
     "testFailed": "A teszt nem sikerült.",
-    "noPublicUrl": "A callback URL-hez be kell állítani az RDPANEL_PUBLIC_URL értékét."
+    "noPublicUrl": "A callback URL-hez be kell állítani az RDPANEL_PUBLIC_URL értékét.",
+    "builtinTitle": "Beépített bejelentkezési módok",
+    "builtinHint": "A Beállításokban találhatók. Kattints a Beállítás gombra a közvetlen ugráshoz.",
+    "configure": "Beállítás",
+    "builtin": {
+      "telegramBot": "Telegram (Bot / Widget)",
+      "telegramOidc": "Telegram (OIDC)",
+      "steam": "Steam (OpenID 2.0)",
+      "passkey": "Passkey",
+      "telegramLocation": "Beállítások → Telegram",
+      "securityLocation": "Beállítások → Biztonság"
+    }
   },
   "server": {
     "description": "A hbbs és a hbbr állapota, a panel által szinkronban tartott futási beállítások és diagnosztika.",
