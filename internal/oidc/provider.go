@@ -64,7 +64,16 @@ type providerConfig struct {
 
 // SupportedKind reports whether kind can be used for logins.
 func SupportedKind(k store.ProviderKind) bool {
-	return k == store.ProviderGitHub || k == store.ProviderGoogle || k == store.ProviderOIDC
+	switch k {
+	case store.ProviderGitHub, store.ProviderGoogle, store.ProviderOIDC,
+		store.ProviderYandex, store.ProviderVK, store.ProviderFacebook:
+		return true
+	}
+	return false
+}
+
+func isOAuth2Social(k store.ProviderKind) bool {
+	return k == store.ProviderGitHub || k == store.ProviderYandex || k == store.ProviderVK || k == store.ProviderFacebook
 }
 
 func (s *Service) issuerOf(p *store.IdentityProvider) string {
@@ -91,6 +100,30 @@ func (s *Service) resolve(ctx context.Context, p *store.IdentityProvider) (*prov
 	case store.ProviderGitHub:
 		cfg.authURL, cfg.tokenURL = s.github.AuthURL, s.github.TokenURL
 		cfg.scopes = []string{"read:user", "user:email"}
+	case store.ProviderYandex:
+		cfg.authURL = "https://oauth.yandex.ru/authorize"
+		cfg.tokenURL = "https://oauth.yandex.ru/token"
+		cfg.userinfoURL = "https://login.yandex.ru/info?format=json"
+		cfg.scopes = p.Scopes
+		if len(cfg.scopes) == 0 {
+			cfg.scopes = []string{"login:email", "login:info", "login:avatar"}
+		}
+	case store.ProviderVK:
+		cfg.authURL = "https://id.vk.com/authorize"
+		cfg.tokenURL = "https://id.vk.com/oauth2/auth"
+		cfg.userinfoURL = "https://id.vk.com/oauth2/user_info"
+		cfg.scopes = p.Scopes
+		if len(cfg.scopes) == 0 {
+			cfg.scopes = []string{"email"}
+		}
+	case store.ProviderFacebook:
+		cfg.authURL = "https://www.facebook.com/v21.0/dialog/oauth"
+		cfg.tokenURL = "https://graph.facebook.com/v21.0/oauth/access_token"
+		cfg.userinfoURL = "https://graph.facebook.com/v21.0/me?fields=id,name,email,picture.type(large)"
+		cfg.scopes = p.Scopes
+		if len(cfg.scopes) == 0 {
+			cfg.scopes = []string{"email", "public_profile"}
+		}
 	default:
 		cfg.issuer = s.issuerOf(p)
 		m, err := s.cache.discover(ctx, s.hc, cfg.issuer, false, s.now())
@@ -117,6 +150,15 @@ func (s *Service) Discover(ctx context.Context, p *store.IdentityProvider) (*Met
 	case store.ProviderGitHub:
 		return &Metadata{Issuer: "https://github.com", AuthorizationEndpoint: s.github.AuthURL,
 			TokenEndpoint: s.github.TokenURL, UserinfoEndpoint: s.github.APIURL + "/user"}, nil
+	case store.ProviderYandex:
+		return &Metadata{Issuer: "https://oauth.yandex.ru", AuthorizationEndpoint: "https://oauth.yandex.ru/authorize",
+			TokenEndpoint: "https://oauth.yandex.ru/token", UserinfoEndpoint: "https://login.yandex.ru/info?format=json"}, nil
+	case store.ProviderVK:
+		return &Metadata{Issuer: "https://id.vk.com", AuthorizationEndpoint: "https://id.vk.com/authorize",
+			TokenEndpoint: "https://id.vk.com/oauth2/auth", UserinfoEndpoint: "https://id.vk.com/oauth2/user_info"}, nil
+	case store.ProviderFacebook:
+		return &Metadata{Issuer: "https://www.facebook.com", AuthorizationEndpoint: "https://www.facebook.com/v21.0/dialog/oauth",
+			TokenEndpoint: "https://graph.facebook.com/v21.0/oauth/access_token", UserinfoEndpoint: "https://graph.facebook.com/v21.0/me"}, nil
 	case store.ProviderGoogle, store.ProviderOIDC:
 		return s.cache.discover(ctx, s.hc, s.issuerOf(p), true, s.now())
 	default:
@@ -137,7 +179,7 @@ func (c *providerConfig) authCodeURL(redirectURI, state, nonce, verifier string)
 	q.Set("redirect_uri", redirectURI)
 	q.Set("scope", strings.Join(c.scopes, " "))
 	q.Set("state", state)
-	if c.row.Kind != store.ProviderGitHub && nonce != "" {
+	if !isOAuth2Social(c.row.Kind) && nonce != "" {
 		q.Set("nonce", nonce)
 	}
 	if verifier != "" {
@@ -277,8 +319,15 @@ func (s *Service) fetchProfile(ctx context.Context, c *providerConfig, code, ver
 	if err != nil {
 		return nil, err
 	}
-	if c.row.Kind == store.ProviderGitHub {
+	switch c.row.Kind {
+	case store.ProviderGitHub:
 		return s.githubProfile(ctx, tr.AccessToken)
+	case store.ProviderYandex:
+		return s.yandexProfile(ctx, c.userinfoURL, tr.AccessToken)
+	case store.ProviderVK:
+		return s.vkProfile(ctx, c.userinfoURL, c.row.ClientID, tr.AccessToken)
+	case store.ProviderFacebook:
+		return s.facebookProfile(ctx, c.userinfoURL, tr.AccessToken)
 	}
 	if tr.IDToken == "" {
 		return nil, errors.New("token endpoint returned no id_token")
@@ -316,6 +365,109 @@ func (s *Service) fetchProfile(ctx context.Context, c *providerConfig, code, ver
 		p.EmailVerified = false
 	}
 	return p, nil
+}
+
+func (s *Service) yandexProfile(ctx context.Context, endpoint, accessToken string) (*Profile, error) {
+	hdr := map[string]string{"Authorization": "OAuth " + accessToken}
+	var u struct {
+		ID              string `json:"id"`
+		Login           string `json:"login"`
+		DefaultEmail    string `json:"default_email"`
+		DisplayName     string `json:"display_name"`
+		RealName        string `json:"real_name"`
+		IsAvatarEmpty   bool   `json:"is_avatar_empty"`
+		DefaultAvatarID string `json:"default_avatar_id"`
+	}
+	if err := getJSON(ctx, s.hc, endpoint, hdr, &u); err != nil {
+		return nil, fmt.Errorf("yandex userinfo: %w", err)
+	}
+	if u.ID == "" {
+		return nil, errors.New("yandex userinfo: missing id")
+	}
+	avatar := ""
+	if !u.IsAvatarEmpty && u.DefaultAvatarID != "" {
+		avatar = "https://avatars.yandex.net/get-yapic/" + url.PathEscape(u.DefaultAvatarID) + "/islands-200"
+	}
+	email := strings.ToLower(strings.TrimSpace(u.DefaultEmail))
+	return &Profile{
+		Subject:       u.ID,
+		Email:         email,
+		EmailVerified: email != "",
+		Username:      u.Login,
+		DisplayName:   firstNonEmpty(u.RealName, u.DisplayName, u.Login),
+		AvatarURL:     avatar,
+	}, nil
+}
+
+func (s *Service) vkProfile(ctx context.Context, endpoint, clientID, accessToken string) (*Profile, error) {
+	form := url.Values{}
+	form.Set("client_id", clientID)
+	form.Set("access_token", accessToken)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(form.Encode()))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := s.hc.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("vk userinfo: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("vk userinfo status %d", resp.StatusCode)
+	}
+	var out struct {
+		User struct {
+			UserID    string `json:"user_id"`
+			FirstName string `json:"first_name"`
+			LastName  string `json:"last_name"`
+			Email     string `json:"email"`
+			Avatar    string `json:"avatar"`
+		} `json:"user"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&out); err != nil {
+		return nil, fmt.Errorf("vk userinfo decode: %w", err)
+	}
+	if out.User.UserID == "" {
+		return nil, errors.New("vk userinfo: missing user_id")
+	}
+	name := strings.TrimSpace(out.User.FirstName + " " + out.User.LastName)
+	email := strings.ToLower(strings.TrimSpace(out.User.Email))
+	return &Profile{
+		Subject:       out.User.UserID,
+		Email:         email,
+		EmailVerified: email != "",
+		DisplayName:   name,
+		AvatarURL:     out.User.Avatar,
+	}, nil
+}
+
+func (s *Service) facebookProfile(ctx context.Context, endpoint, accessToken string) (*Profile, error) {
+	hdr := map[string]string{"Authorization": "Bearer " + accessToken}
+	var u struct {
+		ID      string `json:"id"`
+		Name    string `json:"name"`
+		Email   string `json:"email"`
+		Picture struct {
+			Data struct {
+				URL string `json:"url"`
+			} `json:"data"`
+		} `json:"picture"`
+	}
+	if err := getJSON(ctx, s.hc, endpoint, hdr, &u); err != nil {
+		return nil, fmt.Errorf("facebook userinfo: %w", err)
+	}
+	if u.ID == "" {
+		return nil, errors.New("facebook userinfo: missing id")
+	}
+	email := strings.ToLower(strings.TrimSpace(u.Email))
+	return &Profile{
+		Subject:       u.ID,
+		Email:         email,
+		EmailVerified: email != "",
+		DisplayName:   u.Name,
+		AvatarURL:     u.Picture.Data.URL,
+	}, nil
 }
 
 func (s *Service) githubProfile(ctx context.Context, accessToken string) (*Profile, error) {

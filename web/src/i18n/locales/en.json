@@ -869,7 +869,10 @@
       "github": "GitHub",
       "google": "Google",
       "oidc": "OpenID Connect",
-      "linuxdo": "linux.do"
+      "linuxdo": "linux.do",
+      "yandex": "Yandex ID",
+      "vk": "VK ID",
+      "facebook": "Facebook"
     },
     "slug": "Slug",
     "slugHint": "Stable identifier; clients see it as oidc/<slug>.",

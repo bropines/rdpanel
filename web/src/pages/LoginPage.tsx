@@ -53,6 +53,27 @@ function ProviderIcon({ kind }: { kind: string }) {
         <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.2 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z" />
       </svg>
     );
+  if (kind === "yandex")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden className="h-4 w-4">
+        <circle cx="12" cy="12" r="11" fill="#FC3F1D" />
+        <path fill="#fff" d="M13.6 18.2h2V5.8h-2.9c-2.9 0-4.4 1.5-4.4 3.7 0 1.8.9 2.9 2.6 4l-2.9 4.7h2.2l3.1-5.1-1-.7c-1.3-.9-1.9-1.6-1.9-3 0-1.2.8-2 2.4-2h.8v10.8z" />
+      </svg>
+    );
+  if (kind === "vk")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden className="h-4 w-4">
+        <rect width="24" height="24" rx="5.5" fill="#0077FF" />
+        <path fill="#fff" d="M12.8 16.5c-4.7 0-7.4-3.2-7.5-8.5h2.4c.1 3.9 1.8 5.5 3.1 5.9V8h2.2v3.4c1.3-.1 2.7-1.7 3.1-3.4h2.2c-.3 2.1-1.8 3.7-2.8 4.3 1 .5 2.7 1.8 3.4 4.2h-2.5c-.5-1.6-1.8-2.9-3.4-3v3h-.2z" />
+      </svg>
+    );
+  if (kind === "facebook")
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden className="h-4 w-4">
+        <circle cx="12" cy="12" r="11" fill="#1877F2" />
+        <path fill="#fff" d="M15.4 12.8l.4-2.6h-2.5V8.5c0-.7.4-1.4 1.5-1.4h1.1V4.9s-1-.2-2-.2c-2.1 0-3.4 1.2-3.4 3.5v2H8.2v2.6h2.3v6.3c.5.1.9.1 1.4.1s.9 0 1.4-.1v-6.3h2.1z" />
+      </svg>
+    );
   return <KeyRound className="h-4 w-4" aria-hidden />;
 }
 

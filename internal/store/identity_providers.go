@@ -15,10 +15,13 @@ type ProviderKind string
 
 // Identity provider kinds (identity_providers.kind).
 const (
-	ProviderGitHub  ProviderKind = "github"
-	ProviderGoogle  ProviderKind = "google"
-	ProviderOIDC    ProviderKind = "oidc"
-	ProviderLinuxDo ProviderKind = "linuxdo"
+	ProviderGitHub   ProviderKind = "github"
+	ProviderGoogle   ProviderKind = "google"
+	ProviderOIDC     ProviderKind = "oidc"
+	ProviderYandex   ProviderKind = "yandex"
+	ProviderVK       ProviderKind = "vk"
+	ProviderFacebook ProviderKind = "facebook"
+	ProviderLinuxDo  ProviderKind = "linuxdo"
 )
 
 // IdentityProvider is a row of identity_providers. ClientSecretEnc is the

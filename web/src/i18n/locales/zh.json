@@ -848,7 +848,10 @@
       "github": "GitHub",
       "google": "Google",
       "oidc": "OpenID Connect",
-      "linuxdo": "linux.do"
+      "linuxdo": "linux.do",
+      "yandex": "Yandex ID",
+      "vk": "VK ID",
+      "facebook": "Facebook"
     },
     "slug": "标识符",
     "slugHint": "固定标识符，客户端将其显示为 oidc/<slug>。",

@@ -29,11 +29,14 @@ const DEFAULT_SCOPES: Record<IdpKind, string> = {
   github: "read:user, user:email",
   google: "openid, email, profile",
   oidc: "openid, email, profile",
+  yandex: "login:email, login:info, login:avatar",
+  vk: "email",
+  facebook: "email, public_profile",
 };
 
 export const idpSchema = z
   .object({
-    kind: z.enum(["github", "google", "oidc"]),
+    kind: z.enum(["github", "google", "oidc", "yandex", "vk", "facebook"]),
     slug: z.string().trim().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/, "idp.slugInvalid"),
     display_name: z.string().trim().min(1, "validation.required").max(64, "validation.tooLong"),
     client_id: z.string().trim().min(1, "validation.required"),
@@ -167,7 +170,7 @@ function ProviderDialog({ provider, open, onOpenChange }: { provider: IdentityPr
                       if (!form.getValues("display_name")) form.setValue("display_name", t(`idp.kinds.${v}`));
                       if (!form.getValues("slug")) form.setValue("slug", v);
                     }}
-                    options={(["github", "google", "oidc"] as const).map((k) => ({
+                    options={(["github", "google", "oidc", "yandex", "vk", "facebook"] as const).map((k) => ({
                       value: k,
                       label: t(`idp.kinds.${k}`),
                     }))}

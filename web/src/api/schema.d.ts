@@ -4016,7 +4016,7 @@ export interface components {
             error?: string;
         };
         /** @enum {string} */
-        ProviderKind: "github" | "google" | "oidc";
+        ProviderKind: "github" | "google" | "oidc" | "yandex" | "vk" | "facebook";
         LoginProvider: {
             slug: string;
             display_name: string;
@@ -4170,7 +4170,7 @@ export interface components {
             /** @description Name clients see as oidc/<slug>. */
             slug: string;
             /** @enum {string} */
-            kind: "github" | "google" | "oidc" | "linuxdo";
+            kind: "github" | "google" | "oidc" | "linuxdo" | "yandex" | "vk" | "facebook";
             display_name: string;
             client_id: string;
             /** @description The secret itself is write-only. */
@@ -4952,7 +4952,7 @@ export interface components {
             provider_id: number;
             provider_slug: string;
             /** @enum {string} */
-            provider_kind: "github" | "google" | "oidc" | "linuxdo";
+            provider_kind: "github" | "google" | "oidc" | "linuxdo" | "yandex" | "vk" | "facebook";
             /** @description Provider display name (slug when unnamed). */
             provider_name: string;
             subject: string;

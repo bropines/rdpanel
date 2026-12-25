@@ -911,7 +911,10 @@
       "github": "GitHub",
       "google": "Google",
       "oidc": "OpenID Connect",
-      "linuxdo": "linux.do"
+      "linuxdo": "linux.do",
+      "yandex": "Яндекс ID",
+      "vk": "VK ID",
+      "facebook": "Facebook"
     },
     "slug": "Идентификатор",
     "slugHint": "Постоянный идентификатор; клиенты видят его как oidc/<идентификатор>.",
