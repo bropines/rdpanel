@@ -1,3 +1,4 @@
+-- +goose NO TRANSACTION
 -- +goose Up
 PRAGMA foreign_keys = OFF;
 CREATE TABLE identity_providers_new (
