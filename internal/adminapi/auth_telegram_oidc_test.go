@@ -65,8 +65,9 @@ func TestTelegramOIDCLoginFlow(t *testing.T) {
 			if err := r.ParseForm(); err != nil {
 				t.Errorf("parse form: %v", err)
 			}
-			if r.FormValue("client_id") != botID || r.FormValue("client_secret") != secret {
-				t.Errorf("unexpected client creds: %q / %q", r.FormValue("client_id"), r.FormValue("client_secret"))
+			gotCID, gotSec, ok := r.BasicAuth()
+			if !ok || gotCID != botID || gotSec != secret {
+				t.Errorf("unexpected basic auth: ok=%v %q / %q", ok, gotCID, gotSec)
 			}
 			if r.FormValue("code_verifier") == "" {
 				t.Error("missing PKCE code_verifier")

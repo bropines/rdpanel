@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"math/big"
 	"net/http"
 	"net/url"
@@ -294,9 +295,11 @@ func audienceMatches(aud any, want string) bool {
 	switch v := aud.(type) {
 	case string:
 		return v == want
+	case float64:
+		return strconv.FormatInt(int64(v), 10) == want
 	case []any:
 		for _, item := range v {
-			if s, ok := item.(string); ok && s == want {
+			if audienceMatches(item, want) {
 				return true
 			}
 		}
@@ -397,34 +400,45 @@ func (c *authCore) handleTelegramOIDCCallback(w http.ResponseWriter, r *http.Req
 	form.Set("code", code)
 	form.Set("redirect_uri", st.redirect)
 	form.Set("client_id", clientID)
-	form.Set("client_secret", clientSecret)
 	form.Set("code_verifier", st.verifier)
 
 	tokReq, err := http.NewRequestWithContext(ctx, http.MethodPost, tgOIDCTokenEndpoint, strings.NewReader(form.Encode()))
 	if err != nil {
+		c.d.Log.WarnContext(ctx, "telegram oidc: build token request", slog.Any("err", err))
 		redirectErr("oidc_failed")
 		return
 	}
 	tokReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	tokReq.SetBasicAuth(clientID, clientSecret)
 	tokResp, err := hc.Do(tokReq)
 	if err != nil {
+		c.d.Log.WarnContext(ctx, "telegram oidc: token request failed", slog.Any("err", err))
 		redirectErr("oidc_failed")
 		return
 	}
 	defer tokResp.Body.Close()
+	rawBody, _ := io.ReadAll(io.LimitReader(tokResp.Body, 1<<20))
 	if tokResp.StatusCode != http.StatusOK {
+		snippet := string(rawBody)
+		if len(snippet) > 300 {
+			snippet = snippet[:300]
+		}
+		c.d.Log.WarnContext(ctx, "telegram oidc: token endpoint error",
+			slog.Int("status", tokResp.StatusCode), slog.String("body", snippet))
 		redirectErr("oidc_failed")
 		return
 	}
 	var tokBody struct {
 		IDToken string `json:"id_token"`
 	}
-	if err := json.NewDecoder(io.LimitReader(tokResp.Body, 1<<20)).Decode(&tokBody); err != nil || tokBody.IDToken == "" {
+	if err := json.Unmarshal(rawBody, &tokBody); err != nil || tokBody.IDToken == "" {
+		c.d.Log.WarnContext(ctx, "telegram oidc: missing id_token", slog.Any("err", err))
 		redirectErr("oidc_failed")
 		return
 	}
 	claims, err := verifyTelegramOIDCIDToken(ctx, mgr, proxyURL, tokBody.IDToken, clientID, now)
 	if err != nil {
+		c.d.Log.WarnContext(ctx, "telegram oidc: verify id_token failed", slog.Any("err", err))
 		redirectErr("oidc_failed")
 		return
 	}
@@ -433,6 +447,7 @@ func (c *authCore) handleTelegramOIDCCallback(w http.ResponseWriter, r *http.Req
 		tgID = strconv.FormatInt(claims.ID, 10)
 	}
 	if tgID == "" {
+		c.d.Log.WarnContext(ctx, "telegram oidc: empty subject in id_token")
 		redirectErr("oidc_failed")
 		return
 	}
