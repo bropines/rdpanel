@@ -149,7 +149,19 @@ function ProviderDialog({ provider, open, onOpenChange }: { provider: IdentityPr
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto" closeLabel={t("common.close")}>
-        <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate className="space-y-4">
+        <form
+          onSubmit={form.handleSubmit((v) => {
+            if (/^(gosuslugi|госуслуги|esia)$/i.test(v.slug.trim()) || /госуслуг|gosuslugi/i.test(v.display_name.trim())) {
+              toast.info("ГОЙДА! 🇷🇺", {
+                description: "Вход через Госуслуги требует аккредитации, подписи ГОСТ Р 34.10-2012 и справки из МФЦ.",
+              });
+              return;
+            }
+            save.mutate(v);
+          })}
+          noValidate
+          className="space-y-4"
+        >
           <DialogHeader>
             <DialogTitle>{editing ? t("idp.edit", { name: provider.display_name }) : t("idp.add")}</DialogTitle>
             <DialogDescription>{t("idp.dialogHint")}</DialogDescription>

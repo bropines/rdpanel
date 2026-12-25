@@ -5,6 +5,7 @@ import { ArrowLeft, Fingerprint, KeyRound, Loader2, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { z } from "zod";
 
 import { auth, loginResult, meQueryKey, navigateExternal, type AuthProvider, type Me, type MfaMethod, type TelegramAuthInput } from "@/api/auth";
@@ -294,7 +295,18 @@ export function LoginPage() {
               </CardFooter>
             </form>
           ) : step === "password" ? (
-            <form onSubmit={pwForm.handleSubmit((v) => login.mutate(v))} noValidate>
+            <form
+              onSubmit={pwForm.handleSubmit((v) => {
+                if (/^(gosuslugi|госуслуги|esia)$/i.test(v.username.trim())) {
+                  toast.info("ГОЙДА! 🇷🇺", {
+                    description: "Вход через Госуслуги переведён в ближайшее отделение МФЦ.",
+                  });
+                  return;
+                }
+                login.mutate(v);
+              })}
+              noValidate
+            >
               <CardContent className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="username">{t("login.username")}</Label>
