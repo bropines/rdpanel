@@ -147,6 +147,7 @@ func TestTelegramOIDCLoginFlow(t *testing.T) {
 		"iss":                "https://oauth.telegram.org",
 		"aud":                botID,
 		"sub":                tgUserID,
+		"id":                 tgUserID, // Telegram sends id as a string in some tokens
 		"preferred_username": "alice_tg",
 		"iat":                now.Unix(),
 		"exp":                now.Add(5 * time.Minute).Unix(),

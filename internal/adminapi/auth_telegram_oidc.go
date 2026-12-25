@@ -282,13 +282,28 @@ func (m *tgOIDCManager) jwksKey(ctx context.Context, proxyURL, kid string, now t
 
 type tgOIDCClaims struct {
 	Iss               string `json:"iss"`
-	Sub               string `json:"sub"`
+	Sub               any    `json:"sub"`
 	Aud               any    `json:"aud"`
 	Exp               int64  `json:"exp"`
 	Iat               int64  `json:"iat"`
 	PreferredUsername string `json:"preferred_username"`
 	Name              string `json:"name"`
-	ID                int64  `json:"id"`
+	ID                any    `json:"id"`
+}
+
+func claimIDString(v any) string {
+	switch x := v.(type) {
+	case string:
+		return strings.TrimSpace(x)
+	case float64:
+		if x == 0 {
+			return ""
+		}
+		return strconv.FormatInt(int64(x), 10)
+	case json.Number:
+		return strings.TrimSpace(x.String())
+	}
+	return ""
 }
 
 func audienceMatches(aud any, want string) bool {
@@ -344,7 +359,7 @@ func verifyTelegramOIDCIDToken(ctx context.Context, mgr *tgOIDCManager, proxyURL
 	}
 	var claims tgOIDCClaims
 	if err := json.Unmarshal(claimBytes, &claims); err != nil {
-		return nil, errors.New("bad id_token claims json")
+		return nil, fmt.Errorf("bad id_token claims json: %w", err)
 	}
 	if claims.Iss != tgOIDCIssuerExpect {
 		return nil, fmt.Errorf("unexpected issuer %q", claims.Iss)
@@ -442,9 +457,9 @@ func (c *authCore) handleTelegramOIDCCallback(w http.ResponseWriter, r *http.Req
 		redirectErr("oidc_failed")
 		return
 	}
-	tgID := strings.TrimSpace(claims.Sub)
-	if tgID == "" && claims.ID != 0 {
-		tgID = strconv.FormatInt(claims.ID, 10)
+	tgID := claimIDString(claims.Sub)
+	if tgID == "" {
+		tgID = claimIDString(claims.ID)
 	}
 	if tgID == "" {
 		c.d.Log.WarnContext(ctx, "telegram oidc: empty subject in id_token")
