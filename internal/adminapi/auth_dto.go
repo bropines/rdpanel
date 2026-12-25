@@ -38,6 +38,9 @@ type UserDTO struct {
 	TelegramLinked     bool       `json:"telegram_linked"`
 	TelegramUsername   string     `json:"telegram_username,omitempty"`
 	TelegramMFAEnabled bool       `json:"telegram_mfa_enabled"`
+	SteamLinked        bool       `json:"steam_linked"`
+	SteamID            string     `json:"steam_id,omitempty"`
+	SteamName          string     `json:"steam_name,omitempty"`
 	LastLoginAt        *time.Time `json:"last_login_at"`
 	CreatedAt          time.Time  `json:"created_at"`
 	UpdatedAt          time.Time  `json:"updated_at"`
@@ -50,6 +53,7 @@ func NewUserDTO(u *store.User, totpEnabled bool) UserDTO {
 		HasPassword: u.HasPassword(), TOTPEnabled: totpEnabled, TOTPRequired: u.TOTPRequired,
 		EmailVerified: u.EmailVerified(), Email2FAEnabled: u.Email2FAEnabled, IsLDAP: u.IsLDAP, IsService: u.IsService, AccessWindows: u.AccessWindows,
 		TelegramLinked: u.TelegramID != "", TelegramUsername: u.TelegramUsername, TelegramMFAEnabled: u.TelegramMFAEnabled,
+		SteamLinked: u.SteamID != "", SteamID: u.SteamID, SteamName: u.SteamName,
 		LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt, UpdatedAt: u.UpdatedAt}
 	if u.Email != "" {
 		e := u.Email

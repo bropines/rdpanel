@@ -392,6 +392,7 @@ paths:
                       enabled: { type: boolean }
                       bot_id: { type: string, description: "Numeric bot ID prefix before ':' (never the bot token)." }
                       oidc_enabled: { type: boolean, description: "Whether Telegram OpenID Connect (oauth.telegram.org) sign-in is enabled." }
+                  steam: { type: boolean, description: "Whether Steam OpenID 2.0 sign-in is enabled." }
   /auth/telegram:
     post:
       tags: [auth]
@@ -415,6 +416,31 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/steam/start:
+    post:
+      tags: [auth]
+      operationId: startSteamLogin
+      summary: Start a Steam OpenID 2.0 sign-in flow.
+      security: []
+      responses:
+        "200":
+          description: Steam OpenID URL to navigate to.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [auth_url]
+                properties:
+                  auth_url: { type: string }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /auth/steam/callback:
+    get:
+      tags: [auth]
+      operationId: steamCallback
+      summary: Steam OpenID 2.0 callback (verifies check_authentication and redirects to panel).
+      security: []
+      responses:
+        "302": { description: Redirect back to the panel. }
   /auth/telegram/oidc/start:
     post:
       tags: [auth]
@@ -1000,6 +1026,35 @@ paths:
       tags: [security]
       operationId: unlinkMyTelegram
       summary: Unlink Telegram from the current user.
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "204": { description: Unlinked. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /me/steam/start:
+    post:
+      tags: [security]
+      operationId: startSteamLink
+      summary: Start a Steam OpenID 2.0 flow to link Steam to the current user.
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Steam OpenID URL to navigate to.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [auth_url]
+                properties:
+                  auth_url: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /me/steam:
+    delete:
+      tags: [security]
+      operationId: unlinkMySteam
+      summary: Unlink Steam from the current user.
       parameters:
         - $ref: "#/components/parameters/CsrfHeader"
       responses:
@@ -2053,6 +2108,19 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /users/{user_id}/steam:
+    delete:
+      tags: [users]
+      operationId: unlinkUserSteam
+      summary: Unlink Steam from a user (admin).
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "204": { description: Unlinked. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /users/{user_id}/telegram:
     delete:
       tags: [users]
@@ -7649,6 +7717,7 @@ components:
           properties:
             password_login_enabled: { type: boolean, description: "False refuses password sign-in for the user role (panel and client); admins keep it." }
             passkey_login_enabled: { type: boolean, description: "False hides passwordless passkey sign-in on the login page (passkeys remain usable as 2FA/step-up)." }
+            steam_login_enabled: { type: boolean, description: "Enable Steam OpenID 2.0 sign-in (default off)." }
             require_admin_2fa: { type: boolean }
             require_email_2fa: { type: boolean, description: Users without TOTP but with a verified address must enter an e-mailed code at sign-in. }
             session_idle_hours: { type: integer, minimum: 1, maximum: 720 }
@@ -7795,6 +7864,7 @@ components:
           properties:
             password_login_enabled: { type: boolean }
             passkey_login_enabled: { type: boolean }
+            steam_login_enabled: { type: boolean }
             require_admin_2fa: { type: boolean }
             require_email_2fa: { type: boolean, description: Users without TOTP but with a verified address must enter an e-mailed code at sign-in. }
             session_idle_hours: { type: integer, minimum: 1, maximum: 720 }

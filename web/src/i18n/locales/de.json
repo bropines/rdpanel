@@ -255,7 +255,11 @@
     "continueWithTelegramOidc": "Mit Telegram anmelden (OIDC)",
     "telegramNotLinked": "Dieses Telegram-Konto ist noch mit keinem Benutzer verknüpft. Verknüpfen Sie es unter Profil & Sicherheit → Verbindungen.",
     "telegramAlreadyLinked": "Dieses Telegram-Konto ist bereits mit einem anderen Benutzer verknüpft.",
-    "telegramOidcDisabled": "Die Anmeldung über Telegram OIDC ist deaktiviert."
+    "telegramOidcDisabled": "Die Anmeldung über Telegram OIDC ist deaktiviert.",
+    "continueWithSteam": "Mit Steam fortfahren",
+    "steamNotLinked": "Dieses Steam-Konto ist noch mit keinem Benutzer verknüpft. Verknüpfen Sie es unter Profil & Sicherheit → Verbindungen.",
+    "steamAlreadyLinked": "Dieses Steam-Konto ist bereits mit einem anderen Benutzer verknüpft.",
+    "steamDisabled": "Die Steam-Anmeldung ist deaktiviert."
   },
   "placeholder": {
     "notFound": "Seite nicht gefunden",
@@ -1435,7 +1439,9 @@
       "networksInvalid": "IPv4-Netze wie 192.168.1.0/24 angeben, durch Kommas getrennt"
     },
     "passkeyLogin": "Passkey-Anmeldung",
-    "passkeyLoginHint": "Passkey-Schaltfläche ohne Passwort auf der Anmeldeseite anzeigen. Passkeys bleiben für 2FA und Bestätigungen nutzbar."
+    "passkeyLoginHint": "Passkey-Schaltfläche ohne Passwort auf der Anmeldeseite anzeigen. Passkeys bleiben für 2FA und Bestätigungen nutzbar.",
+    "steamLogin": "Steam-Anmeldung",
+    "steamLoginHint": "Schaltfläche „Mit Steam anmelden“ (OpenID 2.0) auf der Anmeldeseite anzeigen. Kein API-Schlüssel erforderlich."
   },
   "security": {
     "description": "Ihr Profil, Ihr Passwort, die Zwei-Faktor-Authentifizierung und verknüpfte Konten.",
@@ -2628,5 +2634,16 @@
       "connections": "Verknüpfte OIDC-Anbieter und Telegram-Anmeldung.",
       "tokens": "Persönliche API-Tokens für Skripte, CLI und MCP-Agenten."
     }
+  },
+  "steam": {
+    "title": "Steam",
+    "hint": "Verknüpfen Sie Ihr Steam-Konto für die Anmeldung über OpenID 2.0.",
+    "link": "Steam verknüpfen",
+    "unlink": "Trennen",
+    "linked": "Verknüpft",
+    "unlinkTitle": "Steam trennen?",
+    "unlinkDescription": "Sie können sich nicht mehr mit diesem Steam-Konto anmelden.",
+    "unlinkedToast": "Steam getrennt",
+    "disabled": "Die Steam-Anmeldung ist vom Administrator deaktiviert."
   }
 }

@@ -652,6 +652,7 @@ export const panelSettings: S["PanelSettings"] = {
   auth: {
     password_login_enabled: true,
     passkey_login_enabled: true,
+    steam_login_enabled: false,
     require_admin_2fa: true,
     require_email_2fa: false,
     session_idle_hours: 12,

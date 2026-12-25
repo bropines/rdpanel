@@ -123,6 +123,7 @@ func registerResources(r chi.Router, c *authCore) {
 		r.Delete("/users/{user_id}/sessions/{session_id}", a.handleRevokeUserSession)
 		r.Delete("/users/{user_id}/identities/{identity_id}", a.handleUnlinkUserIdentity)
 		r.Delete("/users/{user_id}/telegram", a.handleUnlinkUserTelegram)
+		r.Delete("/users/{user_id}/steam", a.handleUnlinkUserSteam)
 		r.Get("/users/{user_id}/passkeys", a.handleListUserPasskeys)
 		r.Delete("/users/{user_id}/passkeys/{passkey_id}", a.handleDeleteUserPasskey)
 

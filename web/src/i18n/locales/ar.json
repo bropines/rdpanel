@@ -264,7 +264,11 @@
     "continueWithTelegramOidc": "المتابعة عبر Telegram (OIDC)",
     "telegramNotLinked": "حساب Telegram هذا غير مرتبط بأي مستخدم بعد. اربطه من الملف الشخصي والأمان ← الاتصالات.",
     "telegramAlreadyLinked": "حساب Telegram هذا مرتبط بالفعل بمستخدم آخر.",
-    "telegramOidcDisabled": "تسجيل الدخول عبر Telegram OIDC معطل."
+    "telegramOidcDisabled": "تسجيل الدخول عبر Telegram OIDC معطل.",
+    "continueWithSteam": "المتابعة عبر Steam",
+    "steamNotLinked": "حساب Steam هذا غير مرتبط بأي مستخدم بعد. اربطه من الملف الشخصي والأمان ← الاتصالات.",
+    "steamAlreadyLinked": "حساب Steam هذا مرتبط بالفعل بمستخدم آخر.",
+    "steamDisabled": "تسجيل الدخول عبر Steam معطل."
   },
   "placeholder": {
     "notFound": "الصفحة غير موجودة",
@@ -1548,7 +1552,9 @@
       "networksInvalid": "أدخل شبكات IPv4 مثل 192.168.1.0/24 مفصولة بفواصل"
     },
     "passkeyLogin": "تسجيل الدخول بمفتاح المرور (Passkey)",
-    "passkeyLoginHint": "إظهار زر تسجيل الدخول بدون كلمة مرور باستخدام Passkey في صفحة الدخول."
+    "passkeyLoginHint": "إظهار زر تسجيل الدخول بدون كلمة مرور باستخدام Passkey في صفحة الدخول.",
+    "steamLogin": "تسجيل الدخول عبر Steam",
+    "steamLoginHint": "إظهار زر تسجيل الدخول عبر Steam (OpenID 2.0) في صفحة الدخول. لا يلزم مفتاح API."
   },
   "security": {
     "description": "ملفك الشخصي وكلمة المرور والمصادقة الثنائية والحسابات المرتبطة.",
@@ -2793,5 +2799,16 @@
       "connections": "مزودو OIDC المرتبطون وتسجيل الدخول عبر تيليغرام.",
       "tokens": "رموز API شخصية للسكربتات وأدوات CLI ووكلاء MCP."
     }
+  },
+  "steam": {
+    "title": "Steam",
+    "hint": "اربط حساب Steam الخاص بك لتسجيل الدخول عبر OpenID 2.0.",
+    "link": "ربط Steam",
+    "unlink": "إلغاء الربط",
+    "linked": "مرتبط",
+    "unlinkTitle": "إلغاء ربط Steam؟",
+    "unlinkDescription": "لن تتمكن بعد الآن من تسجيل الدخول باستخدام حساب Steam هذا.",
+    "unlinkedToast": "تم إلغاء ربط Steam",
+    "disabled": "تم تعطيل تسجيل الدخول عبر Steam من قبل المسؤول."
   }
 }

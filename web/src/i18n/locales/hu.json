@@ -255,7 +255,11 @@
     "continueWithTelegramOidc": "Folytatás Telegrammal (OIDC)",
     "telegramNotLinked": "Ez a Telegram-fiók még nincs felhasználóhoz kötve. Kapcsold össze a Profil és biztonság → Kapcsolatok alatt.",
     "telegramAlreadyLinked": "Ez a Telegram-fiók már másik felhasználóhoz van kötve.",
-    "telegramOidcDisabled": "A Telegram OIDC bejelentkezés le van tiltva."
+    "telegramOidcDisabled": "A Telegram OIDC bejelentkezés le van tiltva.",
+    "continueWithSteam": "Folytatás Steammel",
+    "steamNotLinked": "Ez a Steam-fiók még nincs felhasználóhoz kötve. Kapcsold össze a Profil és biztonság → Kapcsolatok alatt.",
+    "steamAlreadyLinked": "Ez a Steam-fiók már másik felhasználóhoz van kötve.",
+    "steamDisabled": "A Steam-bejelentkezés le van tiltva."
   },
   "placeholder": {
     "notFound": "Az oldal nem található",
@@ -1435,7 +1439,9 @@
       "networksInvalid": "IPv4 hálózatokat adj meg, pl. 192.168.1.0/24, vesszővel elválasztva"
     },
     "passkeyLogin": "Bejelentkezés Passkey-jel",
-    "passkeyLoginHint": "Jelszó nélküli Passkey gomb megjelenítése a bejelentkezési oldalon. A Passkey 2FA-hoz továbbra is használható."
+    "passkeyLoginHint": "Jelszó nélküli Passkey gomb megjelenítése a bejelentkezési oldalon. A Passkey 2FA-hoz továbbra is használható.",
+    "steamLogin": "Steam bejelentkezés",
+    "steamLoginHint": "Steam-bejelentkezés (OpenID 2.0) gomb megjelenítése a bejelentkezési oldalon. Nincs szükség API-kulcsra."
   },
   "security": {
     "description": "A profilod, a jelszavad, a kétfaktoros hitelesítés és a kapcsolt fiókok.",
@@ -2628,5 +2634,16 @@
       "connections": "Kapcsolt OIDC-identitásszolgáltatók és Telegram-bejelentkezés.",
       "tokens": "Személyes API-tokenek szkriptekhez, parancssori eszközökhöz és MCP-ügynökökhöz."
     }
+  },
+  "steam": {
+    "title": "Steam",
+    "hint": "Kapcsold össze a Steam-fiókodat az OpenID 2.0 belépéshez.",
+    "link": "Steam összekapcsolása",
+    "unlink": "Leválasztás",
+    "linked": "Összekapcsolva",
+    "unlinkTitle": "Steam leválasztása?",
+    "unlinkDescription": "Ezután nem tudsz bejelentkezni ezzel a Steam-fiókkal.",
+    "unlinkedToast": "Steam leválasztva",
+    "disabled": "A Steam-bejelentkezést az adminisztrátor letiltotta."
   }
 }

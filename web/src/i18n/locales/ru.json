@@ -259,7 +259,11 @@
     "continueWithTelegramOidc": "Войти через Telegram (OIDC)",
     "telegramNotLinked": "Этот аккаунт Telegram ещё не привязан ни к одному пользователю. Привяжите его в «Профиль и безопасность → Подключения».",
     "telegramAlreadyLinked": "Этот аккаунт Telegram уже привязан к другому пользователю.",
-    "telegramOidcDisabled": "Вход через Telegram OIDC отключён."
+    "telegramOidcDisabled": "Вход через Telegram OIDC отключён.",
+    "continueWithSteam": "Войти через Steam",
+    "steamNotLinked": "Этот аккаунт Steam ещё не привязан ни к одному пользователю. Привяжите его в «Профиль и безопасность → Подключения».",
+    "steamAlreadyLinked": "Этот аккаунт Steam уже привязан к другому пользователю.",
+    "steamDisabled": "Вход через Steam отключён."
   },
   "placeholder": {
     "notFound": "Страница не найдена",
@@ -1491,7 +1495,9 @@
       "networksInvalid": "Укажите сети IPv4, например 192.168.1.0/24, через запятую"
     },
     "passkeyLogin": "Вход по ключу доступа (Passkey)",
-    "passkeyLoginHint": "Показывать кнопку входа без пароля по Passkey на странице входа. Ключи по-прежнему работают для 2FA и подтверждений."
+    "passkeyLoginHint": "Показывать кнопку входа без пароля по Passkey на странице входа. Ключи по-прежнему работают для 2FA и подтверждений.",
+    "steamLogin": "Вход через Steam",
+    "steamLoginHint": "Показывать кнопку входа через Steam (OpenID 2.0) на странице входа. API-ключ не требуется."
   },
   "security": {
     "description": "Ваш профиль, пароль, двухфакторная аутентификация и привязанные аккаунты.",
@@ -2710,5 +2716,16 @@
       "connections": "Привязанные OIDC-провайдеры и вход через Telegram.",
       "tokens": "Персональные API-токены для скриптов, CLI и MCP-агентов."
     }
+  },
+  "steam": {
+    "title": "Steam",
+    "hint": "Привяжите аккаунт Steam для входа через OpenID 2.0.",
+    "link": "Привязать Steam",
+    "unlink": "Отвязать",
+    "linked": "Привязан",
+    "unlinkTitle": "Отвязать Steam?",
+    "unlinkDescription": "Вы больше не сможете входить с этим аккаунтом Steam.",
+    "unlinkedToast": "Steam отвязан",
+    "disabled": "Вход через Steam отключён администратором."
   }
 }

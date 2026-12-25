@@ -41,5 +41,8 @@ export function oidcErrorKey(code: string | undefined): string {
   if (c === "telegram_not_linked") return "login.telegramNotLinked";
   if (c === "telegram_already_linked") return "login.telegramAlreadyLinked";
   if (c === "telegram_oidc_disabled") return "login.telegramOidcDisabled";
+  if (c === "steam_not_linked") return "login.steamNotLinked";
+  if (c === "steam_already_linked") return "login.steamAlreadyLinked";
+  if (c === "steam_disabled") return "login.steamDisabled";
   return (OIDC_ERROR_CODES as readonly string[]).includes(c) ? `login.oidcErrors.${c}` : "login.oidcFailed";
 }

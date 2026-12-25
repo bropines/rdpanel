@@ -257,7 +257,11 @@
     "continueWithTelegramOidc": "Continuar con Telegram (OIDC)",
     "telegramNotLinked": "Esta cuenta de Telegram aún no está vinculada a ningún usuario. Vincúlala en Perfil y seguridad → Conexiones.",
     "telegramAlreadyLinked": "Esta cuenta de Telegram ya está vinculada a otro usuario.",
-    "telegramOidcDisabled": "El inicio de sesión con Telegram OIDC está desactivado."
+    "telegramOidcDisabled": "El inicio de sesión con Telegram OIDC está desactivado.",
+    "continueWithSteam": "Continuar con Steam",
+    "steamNotLinked": "Esta cuenta de Steam aún no está vinculada a ningún usuario. Vincúlala en Perfil y seguridad → Conexiones.",
+    "steamAlreadyLinked": "Esta cuenta de Steam ya está vinculada a otro usuario.",
+    "steamDisabled": "El inicio de sesión con Steam está desactivado."
   },
   "placeholder": {
     "notFound": "Página no encontrada",
@@ -1463,7 +1467,9 @@
       "networksInvalid": "Introduce redes IPv4 como 192.168.1.0/24, separadas por comas"
     },
     "passkeyLogin": "Inicio con clave de acceso (Passkey)",
-    "passkeyLoginHint": "Mostrar el botón de acceso sin contraseña con Passkey en la página de inicio de sesión."
+    "passkeyLoginHint": "Mostrar el botón de acceso sin contraseña con Passkey en la página de inicio de sesión.",
+    "steamLogin": "Inicio con Steam",
+    "steamLoginHint": "Mostrar el botón de acceso con Steam (OpenID 2.0) en la página de inicio de sesión. No requiere clave API."
   },
   "security": {
     "description": "Su perfil, su contraseña, la autenticación en dos pasos y las cuentas vinculadas.",
@@ -2669,5 +2675,16 @@
       "connections": "Proveedores OIDC vinculados e inicio de sesión con Telegram.",
       "tokens": "Tokens personales de API para scripts, CLI y agentes MCP."
     }
+  },
+  "steam": {
+    "title": "Steam",
+    "hint": "Vincula tu cuenta de Steam para iniciar sesión mediante OpenID 2.0.",
+    "link": "Vincular Steam",
+    "unlink": "Desvincular",
+    "linked": "Vinculada",
+    "unlinkTitle": "¿Desvincular Steam?",
+    "unlinkDescription": "Ya no podrás iniciar sesión con esta cuenta de Steam.",
+    "unlinkedToast": "Steam desvinculado",
+    "disabled": "El inicio de sesión con Steam está desactivado por el administrador."
   }
 }

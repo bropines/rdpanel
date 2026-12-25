@@ -12,6 +12,7 @@ import { dashboardApi } from "@/api/system";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { TelegramBotDialog } from "@/components/TelegramBotDialog";
+import { SteamIcon } from "@/components/SteamIcon";
 import { TelegramIcon } from "@/components/TelegramIcon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -143,6 +144,12 @@ export function LoginPage() {
     onError: (e) => setError(loginErrorKey(e)),
   });
 
+  const steamLogin = useMutation({
+    mutationFn: () => auth.steamStart(),
+    onSuccess: (url) => navigateExternal(url),
+    onError: (e) => setError(loginErrorKey(e)),
+  });
+
   const resendTelegram = useMutation({
     mutationFn: () => auth.mfaTelegramSend(),
     onSuccess: (res) => {
@@ -193,6 +200,7 @@ export function LoginPage() {
   const oidc: AuthProvider[] = options.data?.providers ?? [];
   const telegramBotId = options.data?.telegram?.enabled ? options.data.telegram.bot_id : undefined;
   const telegramOidcEnabled = !!options.data?.telegram?.oidc_enabled;
+  const steamEnabled = !!options.data?.steam;
   const mfaPasskey = canPasskey && !isEmail && (mfaMethods === undefined || mfaMethods.includes("passkey"));
   const headTitle = step === "mfa" ? t("login.mfaTitle") : step === "forgot" ? t("login.forgotTitle") : title;
   const headDesc =
@@ -303,7 +311,7 @@ export function LoginPage() {
                   {login.isPending && <Loader2 className="animate-spin" />}
                   {login.isPending ? t("login.submitting") : t("login.submit")}
                 </Button>
-                {(oidc.length > 0 || canPasskey || !!telegramBotId || telegramOidcEnabled) && (
+                {(oidc.length > 0 || canPasskey || !!telegramBotId || telegramOidcEnabled || steamEnabled) && (
                   <>
                     <div className="flex w-full items-center gap-3 text-xs text-muted-foreground">
                       <Separator className="flex-1" />
@@ -385,6 +393,21 @@ export function LoginPage() {
                       >
                         {telegramOidcLogin.isPending ? <Loader2 className="animate-spin" /> : <TelegramIcon />}
                         {t("login.continueWithTelegramOidc")}
+                      </Button>
+                    )}
+                    {steamEnabled && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        disabled={steamLogin.isPending}
+                        onClick={() => {
+                          setError(null);
+                          steamLogin.mutate();
+                        }}
+                      >
+                        {steamLogin.isPending ? <Loader2 className="animate-spin" /> : <SteamIcon />}
+                        {t("login.continueWithSteam")}
                       </Button>
                     )}
                     {oidc.map((p) => (

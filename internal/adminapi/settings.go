@@ -230,9 +230,13 @@ type installSettings struct {
 // is shown on the sign-in page (default on).
 const SettingPasskeyLoginEnabled = "auth.passkey_login_enabled"
 
+// SettingSteamLoginEnabled enables Steam OpenID 2.0 sign-in (default off).
+const SettingSteamLoginEnabled = "auth.steam_login_enabled"
+
 type authSettings struct {
 	PasswordLoginEnabled     bool `json:"password_login_enabled"`
 	PasskeyLoginEnabled      bool `json:"passkey_login_enabled"`
+	SteamLoginEnabled        bool `json:"steam_login_enabled"`
 	RequireAdmin2FA          bool `json:"require_admin_2fa"`
 	RequireEmail2FA          bool `json:"require_email_2fa"`
 	SessionIdleHours         int  `json:"session_idle_hours"`
@@ -417,6 +421,8 @@ func (a *resources) loadSettings(ctx context.Context) (panelSettingsDTO, error) 
 	errs(e)
 	s.Auth.PasskeyLoginEnabled, e = store.GetOr(ctx, st, SettingPasskeyLoginEnabled, true)
 	errs(e)
+	s.Auth.SteamLoginEnabled, e = store.GetOr(ctx, st, SettingSteamLoginEnabled, false)
+	errs(e)
 	s.Auth.RequireAdmin2FA, e = store.GetOr(ctx, st, store.SettingRequireAdmin2FA, false)
 	errs(e)
 	s.Auth.RequireEmail2FA, e = store.GetOr(ctx, st, mailauth.SettingRequireEmail2FA, false)
@@ -530,6 +536,7 @@ type panelSettingsPatch struct {
 	Auth *struct {
 		PasswordLoginEnabled     *bool `json:"password_login_enabled"`
 		PasskeyLoginEnabled      *bool `json:"passkey_login_enabled"`
+		SteamLoginEnabled        *bool `json:"steam_login_enabled"`
 		RequireAdmin2FA          *bool `json:"require_admin_2fa"`
 		RequireEmail2FA          *bool `json:"require_email_2fa"`
 		SessionIdleHours         *int  `json:"session_idle_hours"`
@@ -876,6 +883,9 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 		}
 		if au.PasskeyLoginEnabled != nil {
 			set[SettingPasskeyLoginEnabled] = *au.PasskeyLoginEnabled
+		}
+		if au.SteamLoginEnabled != nil {
+			set[SettingSteamLoginEnabled] = *au.SteamLoginEnabled
 		}
 		if au.RequireAdmin2FA != nil {
 			set[store.SettingRequireAdmin2FA] = *au.RequireAdmin2FA

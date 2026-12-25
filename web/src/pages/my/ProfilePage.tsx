@@ -12,6 +12,7 @@ import { ApiError } from "@/api/client";
 import { security } from "@/api/security";
 import { ConfirmDialog, Field, Mono, PageHeader, RelativeTime, useToastError } from "@/components";
 import { TelegramBotDialog } from "@/components/TelegramBotDialog";
+import { SteamIcon } from "@/components/SteamIcon";
 import { TelegramIcon } from "@/components/TelegramIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -339,6 +340,65 @@ function TelegramSection() {
   );
 }
 
+function SteamSection() {
+  const { t } = useTranslation();
+  const me = useMe();
+  const qc = useQueryClient();
+  const toastError = useToastError();
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
+  const loginOptions = useQuery({ queryKey: ["auth", "providers", "login-options"], queryFn: () => auth.loginOptions(), staleTime: 300_000 });
+  const link = useMutation({
+    mutationFn: () => security.steamLinkStart(),
+    onSuccess: (url) => {
+      window.location.href = url;
+    },
+    onError: toastError,
+  });
+  const unlink = useMutation({
+    mutationFn: () => security.unlinkSteam(),
+    onSuccess: () => {
+      toast.success(t("steam.unlinkedToast"));
+      setConfirmUnlink(false);
+      void qc.invalidateQueries({ queryKey: meQueryKey });
+    },
+    onError: toastError,
+  });
+  const u = me.user as { steam_linked?: boolean; steam_id?: string };
+  if (u.steam_linked) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-sm">
+          <SteamIcon className="h-4 w-4" />
+          <Badge variant="secondary" className="font-mono">{u.steam_id || t("steam.linked")}</Badge>
+        </div>
+        <Button size="sm" variant="outline" onClick={() => setConfirmUnlink(true)} disabled={unlink.isPending}>
+          <Unlink />
+          {t("steam.unlink")}
+        </Button>
+        <ConfirmDialog
+          open={confirmUnlink}
+          onOpenChange={setConfirmUnlink}
+          title={t("steam.unlinkTitle")}
+          description={t("steam.unlinkDescription")}
+          confirmLabel={t("steam.unlink")}
+          destructive
+          pending={unlink.isPending}
+          onConfirm={() => unlink.mutate()}
+        />
+      </div>
+    );
+  }
+  if (!loginOptions.data?.steam) {
+    return <p className="text-sm text-muted-foreground">{t("steam.disabled")}</p>;
+  }
+  return (
+    <Button type="button" size="sm" variant="outline" disabled={link.isPending} onClick={() => link.mutate()}>
+      <SteamIcon />
+      {t("steam.link")}
+    </Button>
+  );
+}
+
 export function ProfilePage() {
   const { t } = useTranslation();
   const table = useTableSearch({});
@@ -403,6 +463,9 @@ export function ProfilePage() {
           </Section>
           <Section title={t("telegram.title")} description={t("telegram.hint")}>
             <TelegramSection />
+          </Section>
+          <Section title={t("steam.title")} description={t("steam.hint")}>
+            <SteamSection />
           </Section>
         </TabsContent>
 

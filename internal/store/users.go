@@ -61,6 +61,8 @@ type User struct {
 	TelegramID         string
 	TelegramUsername   string
 	TelegramMFAEnabled bool
+	SteamID            string
+	SteamName          string
 	PasswordChangedAt  *time.Time
 	LastLoginAt        *time.Time
 	CreatedAt          time.Time
@@ -97,7 +99,8 @@ type Users struct {
 const userColumns = `id, username, email, display_name, avatar_url, note, password_hash, password_algo,
 	role, status, user_group_id, totp_required, password_changed_at, last_login_at, created_at, updated_at,
 	email_verified_at, email_2fa_enabled, locale, is_ldap, coalesce(ldap_dn, ''), is_service, access_windows,
-	coalesce(telegram_id, ''), coalesce(telegram_username, ''), telegram_mfa_enabled`
+	coalesce(telegram_id, ''), coalesce(telegram_username, ''), telegram_mfa_enabled,
+	coalesce(steam_id, ''), coalesce(steam_name, '')`
 
 func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	var (
@@ -110,12 +113,13 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 		ldapDN                    string
 		tgID, tgUsername          string
 		tgMFA                     int
+		steamID, steamName        string
 		createdAt, updatedAt      int64
 	)
 	err := row.Scan(&u.ID, &u.Username, &email, &u.DisplayName, &u.AvatarURL, &u.Note, &hash, &algo,
 		&u.Role, &u.Status, &groupID, &totp, &pwAt, &lastAt, &createdAt, &updatedAt,
 		&verifiedAt, &email2FA, &locale, &isLDAP, &ldapDN, &isService, &accessWindows,
-		&tgID, &tgUsername, &tgMFA)
+		&tgID, &tgUsername, &tgMFA, &steamID, &steamName)
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -128,6 +132,8 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	u.TelegramID = tgID
 	u.TelegramUsername = tgUsername
 	u.TelegramMFAEnabled = tgMFA == 1
+	u.SteamID = steamID
+	u.SteamName = steamName
 	u.UserGroupID = ptrID(groupID)
 	u.TOTPRequired = totp == 1
 	u.PasswordChangedAt, u.LastLoginAt = ptrMs(pwAt), ptrMs(lastAt)
@@ -199,6 +205,24 @@ func (r *Users) SetTelegram(ctx context.Context, userID int64, telegramID, teleg
 	}
 	return expectOne(r.q.ExecContext(ctx, `UPDATE users SET telegram_id = ?, telegram_username = ?, updated_at = ? WHERE id = ?`,
 		nullStr(telegramID), nullStr(telegramUsername), toMs(r.now()), userID))
+}
+
+// GetBySteamID returns the user with steam_id (exact match).
+func (r *Users) GetBySteamID(ctx context.Context, steamID string) (*User, error) {
+	if steamID == "" {
+		return nil, ErrNotFound
+	}
+	return scanUser(r.q.QueryRowContext(ctx, `SELECT `+userColumns+` FROM users WHERE steam_id = ?`, steamID))
+}
+
+// SetSteam sets or clears (when steamID is "") the user's Steam link.
+func (r *Users) SetSteam(ctx context.Context, userID int64, steamID, steamName string) error {
+	if steamID == "" {
+		return expectOne(r.q.ExecContext(ctx, `UPDATE users SET steam_id = NULL, steam_name = NULL, updated_at = ? WHERE id = ?`,
+			toMs(r.now()), userID))
+	}
+	return mapErr(expectOne(r.q.ExecContext(ctx, `UPDATE users SET steam_id = ?, steam_name = ?, updated_at = ? WHERE id = ?`,
+		nullStr(steamID), nullStr(steamName), toMs(r.now()), userID)))
 }
 
 // SetTelegramMFA enables or disables Telegram as a second factor for userID.

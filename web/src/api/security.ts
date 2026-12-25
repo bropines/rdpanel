@@ -95,6 +95,9 @@ export function securityApi(client: ApiClient = api) {
       }),
     setTelegramMfa: (enabled: boolean) =>
       client.request<Schemas["User"] & { telegram_mfa_enabled?: boolean }>("/me/telegram/mfa", { method: "POST", body: { enabled } }),
+    steamLinkStart: async (): Promise<string> =>
+      (await client.request<{ auth_url: string }>("/me/steam/start", { method: "POST" })).auth_url,
+    unlinkSteam: () => client.request<void>("/me/steam", { method: "DELETE" }),
   };
 }
 

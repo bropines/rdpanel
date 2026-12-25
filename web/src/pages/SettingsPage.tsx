@@ -155,6 +155,7 @@ export const settingsSchema = z.object({
   share_description: z.string().max(500, "validation.tooLong"),
   password_login_enabled: z.boolean(),
   passkey_login_enabled: z.boolean(),
+  steam_login_enabled: z.boolean(),
   require_admin_2fa: z.boolean(),
   require_email_2fa: z.boolean(),
   session_idle_hours: int(1, 720),
@@ -234,6 +235,7 @@ function toValues(s: PanelSettings): SettingsValues {
     share_description: s.share_links.description,
     password_login_enabled: s.auth.password_login_enabled,
     passkey_login_enabled: s.auth.passkey_login_enabled ?? true,
+    steam_login_enabled: s.auth.steam_login_enabled ?? false,
     require_admin_2fa: s.auth.require_admin_2fa,
     require_email_2fa: s.auth.require_email_2fa,
     session_idle_hours: String(s.auth.session_idle_hours),
@@ -296,6 +298,7 @@ export function toPatch(v: SettingsValues): PanelSettingsPatch {
     auth: {
       password_login_enabled: v.password_login_enabled,
       passkey_login_enabled: v.passkey_login_enabled,
+      steam_login_enabled: v.steam_login_enabled,
       require_admin_2fa: v.require_admin_2fa,
       require_email_2fa: v.require_email_2fa,
       session_idle_hours: Number(v.session_idle_hours),
@@ -1367,6 +1370,12 @@ export function SettingsPage() {
               label={t("settings.passkeyLogin")}
               hint={t("settings.passkeyLoginHint")}
               control={<Controller control={form.control} name="passkey_login_enabled" render={({ field }) => <Switch id="s-passkey_login_enabled" checked={field.value} onCheckedChange={field.onChange} />} />}
+            />
+            <SwitchRow
+              id="s-steam_login_enabled"
+              label={t("settings.steamLogin")}
+              hint={t("settings.steamLoginHint")}
+              control={<Controller control={form.control} name="steam_login_enabled" render={({ field }) => <Switch id="s-steam_login_enabled" checked={field.value} onCheckedChange={field.onChange} />} />}
             />
             <SwitchRow
               id="s-require_admin_2fa"

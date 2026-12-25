@@ -148,6 +148,8 @@ func (c *authCore) registerAuth(r chi.Router) {
 	r.Post("/auth/telegram/bot/poll", c.handleTelegramBotLoginPoll)
 	r.Post("/auth/telegram/oidc/start", c.handleTelegramOIDCLoginStart)
 	r.Get("/auth/telegram/oidc/callback", c.handleTelegramOIDCCallback)
+	r.Post("/auth/steam/start", c.handleSteamLoginStart)
+	r.Get("/auth/steam/callback", c.handleSteamCallback)
 	r.Post("/auth/mfa/telegram/send", c.handleMFATelegramSend)
 	r.Post("/auth/oidc/{slug}/start", c.handleOIDCStart)
 	r.Get("/auth/oidc/complete", c.handleOIDCComplete)
@@ -530,6 +532,7 @@ type loginOptionsDTO struct {
 	Items    []providerOptionDTO     `json:"items"`
 	Passkey  bool                    `json:"passkey"`
 	Telegram *telegramLoginOptionDTO `json:"telegram,omitempty"`
+	Steam    bool                    `json:"steam,omitempty"`
 }
 
 // handleProviders lists enabled providers for the login page buttons.
@@ -570,7 +573,8 @@ func (c *authCore) handleProviders(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	passkeyOn, _ := store.GetOr(r.Context(), c.d.Store.Settings, SettingPasskeyLoginEnabled, true)
-	httpx.WriteJSON(w, http.StatusOK, loginOptionsDTO{Items: out, Passkey: passkeyOn && c.pk.available(), Telegram: tgOpt})
+	steamOn, _ := store.GetOr(r.Context(), c.d.Store.Settings, SettingSteamLoginEnabled, false)
+	httpx.WriteJSON(w, http.StatusOK, loginOptionsDTO{Items: out, Passkey: passkeyOn && c.pk.available(), Telegram: tgOpt, Steam: steamOn})
 }
 
 type oidcStartRequest struct {

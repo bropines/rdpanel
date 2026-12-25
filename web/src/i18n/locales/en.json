@@ -255,7 +255,11 @@
     "continueWithTelegramOidc": "Continue with Telegram (OIDC)",
     "telegramNotLinked": "This Telegram account is not linked to any user yet. Link it in Profile & security → Connections.",
     "telegramAlreadyLinked": "This Telegram account is already linked to another user.",
-    "telegramOidcDisabled": "Telegram OIDC sign-in is disabled."
+    "telegramOidcDisabled": "Telegram OIDC sign-in is disabled.",
+    "continueWithSteam": "Continue with Steam",
+    "steamNotLinked": "This Steam account is not linked to any user yet. Link it in Profile & security → Connections.",
+    "steamAlreadyLinked": "This Steam account is already linked to another user.",
+    "steamDisabled": "Steam sign-in is disabled."
   },
   "placeholder": {
     "notFound": "Page not found",
@@ -1435,7 +1439,9 @@
       "networksInvalid": "Enter IPv4 networks such as 192.168.1.0/24, comma separated"
     },
     "passkeyLogin": "Passkey sign-in",
-    "passkeyLoginHint": "Show the passwordless passkey button on the sign-in page. Passkeys remain usable for 2FA and step-up."
+    "passkeyLoginHint": "Show the passwordless passkey button on the sign-in page. Passkeys remain usable for 2FA and step-up.",
+    "steamLogin": "Steam sign-in",
+    "steamLoginHint": "Show Sign in with Steam (OpenID 2.0) on the login page. No API key required."
   },
   "security": {
     "description": "Your profile, password, two-factor authentication and linked accounts.",
@@ -2628,5 +2634,16 @@
       "connections": "Linked OIDC identity providers and Telegram sign-in.",
       "tokens": "Personal API tokens for scripts, CLI tools, and MCP agents."
     }
+  },
+  "steam": {
+    "title": "Steam",
+    "hint": "Link your Steam account to sign in with Steam (OpenID 2.0).",
+    "link": "Link Steam",
+    "unlink": "Unlink",
+    "linked": "Linked",
+    "unlinkTitle": "Unlink Steam?",
+    "unlinkDescription": "You will no longer be able to sign in with this Steam account.",
+    "unlinkedToast": "Steam unlinked",
+    "disabled": "Steam sign-in is disabled by the administrator."
   }
 }

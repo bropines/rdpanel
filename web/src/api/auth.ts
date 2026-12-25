@@ -39,7 +39,7 @@ export type TelegramBotStart = {
 export type TelegramBotLoginPoll =
   | { status: "pending" | "expired" }
   | (LoginResponseWithTelegram & { status?: never });
-export type LoginOptions = { providers: AuthProvider[]; passkey: boolean; telegram?: TelegramLoginOption };
+export type LoginOptions = { providers: AuthProvider[]; passkey: boolean; telegram?: TelegramLoginOption; steam?: boolean };
 export type PasskeyCeremony = Schemas["PasskeyCeremony"];
 
 /** Maps a login/MFA response to the next UI step. */
@@ -90,8 +90,8 @@ export function authApi(client: ApiClient = api) {
       (await client.request<{ items: AuthProvider[] }>("/auth/providers")).items ?? [],
     /** Login page options: provider buttons and whether passkey sign-in is offered. */
     loginOptions: async (): Promise<LoginOptions> => {
-      const r = await client.request<{ items: AuthProvider[]; passkey?: boolean; telegram?: TelegramLoginOption }>("/auth/providers");
-      return { providers: r.items ?? [], passkey: !!r.passkey, telegram: r.telegram };
+      const r = await client.request<{ items: AuthProvider[]; passkey?: boolean; telegram?: TelegramLoginOption; steam?: boolean }>("/auth/providers");
+      return { providers: r.items ?? [], passkey: !!r.passkey, telegram: r.telegram, steam: !!r.steam };
     },
     /** Sign in with a Telegram Login Widget payload. */
     telegramLogin: async (body: TelegramAuthInput): Promise<LoginResult> =>
@@ -104,6 +104,9 @@ export function authApi(client: ApiClient = api) {
     /** Starts a Telegram OIDC (oauth.telegram.org) login flow. */
     telegramOidcStart: async (): Promise<string> =>
       (await client.request<{ auth_url: string }>("/auth/telegram/oidc/start", { method: "POST" })).auth_url,
+    /** Starts a Steam OpenID 2.0 login flow. */
+    steamStart: async (): Promise<string> =>
+      (await client.request<{ auth_url: string }>("/auth/steam/start", { method: "POST" })).auth_url,
     /** Sends or resends a 6-digit 2FA code to the linked Telegram account. */
     mfaTelegramSend: () => client.request<{ telegram_hint: string }>("/auth/mfa/telegram/send", { method: "POST" }),
     /** Starts a panel OIDC login; resolves to the IdP URL to navigate to. */

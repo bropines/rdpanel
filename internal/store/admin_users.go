@@ -89,6 +89,7 @@ const userRowSelect = `SELECT u.id, u.username, u.email, u.display_name, u.avata
 	u.password_algo, u.role, u.status, u.user_group_id, u.totp_required, u.password_changed_at, u.last_login_at,
 	u.created_at, u.updated_at, u.email_verified_at, u.email_2fa_enabled, u.locale, u.is_ldap, coalesce(u.ldap_dn, ''), u.is_service, u.access_windows,
 	coalesce(u.telegram_id, ''), coalesce(u.telegram_username, ''), u.telegram_mfa_enabled,
+	coalesce(u.steam_id, ''), coalesce(u.steam_name, ''),
 	coalesce(g.name, ''),
 	(SELECT count(*) FROM devices d WHERE d.owner_user_id = u.id),
 	EXISTS (SELECT 1 FROM totp_secrets t WHERE t.user_id = u.id AND t.confirmed_at IS NOT NULL)

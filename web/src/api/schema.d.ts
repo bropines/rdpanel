@@ -278,6 +278,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/steam/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a Steam OpenID 2.0 sign-in flow. */
+        post: operations["startSteamLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/steam/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Steam OpenID 2.0 callback (verifies check_authentication and redirects to panel). */
+        get: operations["steamCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/telegram/oidc/start": {
         parameters: {
             query?: never;
@@ -855,6 +889,40 @@ export interface paths {
         post: operations["linkMyTelegram"];
         /** Unlink Telegram from the current user. */
         delete: operations["unlinkMyTelegram"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/steam/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a Steam OpenID 2.0 flow to link Steam to the current user. */
+        post: operations["startSteamLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/steam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unlink Steam from the current user. */
+        delete: operations["unlinkMySteam"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1704,6 +1772,23 @@ export interface paths {
         post?: never;
         /** Unlink an IdP identity from a user (admin). 409 `last_login_method` if it is the only way to log in. */
         delete: operations["unlinkUserIdentity"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/{user_id}/steam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unlink Steam from a user (admin). */
+        delete: operations["unlinkUserSteam"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6058,6 +6143,8 @@ export interface components {
                 password_login_enabled: boolean;
                 /** @description False hides passwordless passkey sign-in on the login page (passkeys remain usable as 2FA/step-up). */
                 passkey_login_enabled?: boolean;
+                /** @description Enable Steam OpenID 2.0 sign-in (default off). */
+                steam_login_enabled?: boolean;
                 require_admin_2fa: boolean;
                 /** @description Users without TOTP but with a verified address must enter an e-mailed code at sign-in. */
                 require_email_2fa: boolean;
@@ -6183,6 +6270,7 @@ export interface components {
             auth?: {
                 password_login_enabled?: boolean;
                 passkey_login_enabled?: boolean;
+                steam_login_enabled?: boolean;
                 require_admin_2fa?: boolean;
                 /** @description Users without TOTP but with a verified address must enter an e-mailed code at sign-in. */
                 require_email_2fa?: boolean;
@@ -7004,6 +7092,8 @@ export interface operations {
                             /** @description Whether Telegram OpenID Connect (oauth.telegram.org) sign-in is enabled. */
                             oidc_enabled?: boolean;
                         };
+                        /** @description Whether Steam OpenID 2.0 sign-in is enabled. */
+                        steam?: boolean;
                     };
                 };
             };
@@ -7038,6 +7128,47 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             429: components["responses"]["RateLimited"];
+        };
+    };
+    startSteamLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Steam OpenID URL to navigate to. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        auth_url: string;
+                    };
+                };
+            };
+            409: components["responses"]["Conflict"];
+        };
+    };
+    steamCallback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect back to the panel. */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     startTelegramOidcLogin: {
@@ -7892,6 +8023,55 @@ export interface operations {
         };
     };
     unlinkMyTelegram: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unlinked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    startSteamLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Steam OpenID URL to navigate to. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        auth_url: string;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    unlinkMySteam: {
         parameters: {
             query?: never;
             header: {
@@ -9441,6 +9621,32 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    unlinkUserSteam: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                user_id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unlinked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     unlinkUserTelegram: {
