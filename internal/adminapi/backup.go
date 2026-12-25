@@ -56,6 +56,7 @@ var safeBackupSettings = map[string]bool{
 	SettingTelegramOIDCEnabled:            true,
 	SettingPasskeyLoginEnabled:            true,
 	SettingSteamLoginEnabled:              true,
+	SettingSkip2FAForSocial:               true,
 	"retention.login_events_days":         true,
 	"retention.connection_audits_days":    true,
 	"retention.file_transfer_audits_days": true,

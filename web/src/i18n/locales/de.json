@@ -1455,7 +1455,9 @@
     "passkeyLogin": "Passkey-Anmeldung",
     "passkeyLoginHint": "Passkey-Schaltfläche ohne Passwort auf der Anmeldeseite anzeigen. Passkeys bleiben für 2FA und Bestätigungen nutzbar.",
     "steamLogin": "Steam-Anmeldung",
-    "steamLoginHint": "Schaltfläche „Mit Steam anmelden“ (OpenID 2.0) auf der Anmeldeseite anzeigen. Kein API-Schlüssel erforderlich."
+    "steamLoginHint": "Schaltfläche „Mit Steam anmelden“ (OpenID 2.0) auf der Anmeldeseite anzeigen. Kein API-Schlüssel erforderlich.",
+    "skip2faForSocial": "2FA bei Social-/externem Login überspringen",
+    "skip2faForSocialHint": "Wenn aktiv, wird bei Anmeldung über OIDC, GitHub, Google, Yandex, VK, Facebook, Telegram oder Steam der zweite Faktor übersprungen (Standard: aus)."
   },
   "security": {
     "description": "Ihr Profil, Ihr Passwort, die Zwei-Faktor-Authentifizierung und verknüpfte Konten.",

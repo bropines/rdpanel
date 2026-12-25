@@ -238,35 +238,37 @@ func (c *authCore) handleSteamCallback(w http.ResponseWriter, r *http.Request) {
 		redirectErr("user_disabled")
 		return
 	}
-	enrolled, err := c.totp.enrolled(ctx, user.ID)
-	if err != nil {
-		redirectErr("oidc_failed")
-		return
-	}
-	if enrolled {
-		if _, _, err := c.sess.create(ctx, w, r, user, true); err != nil {
+	if !c.skip2FAForSocial(ctx) {
+		enrolled, err := c.totp.enrolled(ctx, user.ID)
+		if err != nil {
 			redirectErr("oidc_failed")
 			return
 		}
-		http.Redirect(w, r, "/login?mfa=1", http.StatusFound)
-		return
-	}
-	need, err := c.emailFactorRequired(r, user)
-	if err != nil {
-		redirectErr("oidc_failed")
-		return
-	}
-	if need {
-		if err := c.mail.SendLoginCode(ctx, user, httpx.ClientIPString(r)); err != nil {
+		if enrolled {
+			if _, _, err := c.sess.create(ctx, w, r, user, true); err != nil {
+				redirectErr("oidc_failed")
+				return
+			}
+			http.Redirect(w, r, "/login?mfa=1", http.StatusFound)
+			return
+		}
+		need, err := c.emailFactorRequired(r, user)
+		if err != nil {
 			redirectErr("oidc_failed")
 			return
 		}
-		if _, _, err := c.sess.create(ctx, w, r, user, true); err != nil {
-			redirectErr("oidc_failed")
+		if need {
+			if err := c.mail.SendLoginCode(ctx, user, httpx.ClientIPString(r)); err != nil {
+				redirectErr("oidc_failed")
+				return
+			}
+			if _, _, err := c.sess.create(ctx, w, r, user, true); err != nil {
+				redirectErr("oidc_failed")
+				return
+			}
+			http.Redirect(w, r, "/login?mfa=email", http.StatusFound)
 			return
 		}
-		http.Redirect(w, r, "/login?mfa=email", http.StatusFound)
-		return
 	}
 	if _, _, err := c.sess.create(ctx, w, r, user, false); err != nil {
 		redirectErr("oidc_failed")

@@ -1427,7 +1427,9 @@
     "passkeyLogin": "通行密钥登录 (Passkey)",
     "passkeyLoginHint": "在登录页显示无密码 Passkey 按钮。Passkey 仍可用于 2FA 和二次确认。",
     "steamLogin": "Steam 登录",
-    "steamLoginHint": "在登录页显示通过 Steam (OpenID 2.0) 登录按钮。无需 API 密钥。"
+    "steamLoginHint": "在登录页显示通过 Steam (OpenID 2.0) 登录按钮。无需 API 密钥。",
+    "skip2faForSocial": "第三方 / 社交登录跳过 2FA",
+    "skip2faForSocialHint": "开启后，通过 OIDC、GitHub、Google、Yandex、VK、Facebook、Telegram 或 Steam 登录将跳过面板的二次验证（默认关闭）。"
   },
   "security": {
     "description": "您的个人资料、密码、双因素身份验证和关联账户。",

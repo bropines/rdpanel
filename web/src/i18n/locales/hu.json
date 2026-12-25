@@ -1455,7 +1455,9 @@
     "passkeyLogin": "Bejelentkezés Passkey-jel",
     "passkeyLoginHint": "Jelszó nélküli Passkey gomb megjelenítése a bejelentkezési oldalon. A Passkey 2FA-hoz továbbra is használható.",
     "steamLogin": "Steam bejelentkezés",
-    "steamLoginHint": "Steam-bejelentkezés (OpenID 2.0) gomb megjelenítése a bejelentkezési oldalon. Nincs szükség API-kulcsra."
+    "steamLoginHint": "Steam-bejelentkezés (OpenID 2.0) gomb megjelenítése a bejelentkezési oldalon. Nincs szükség API-kulcsra.",
+    "skip2faForSocial": "2FA kihagyása közösségi / külső belépésnél",
+    "skip2faForSocialHint": "Bekapcsolva az OIDC, GitHub, Google, Yandex, VK, Facebook, Telegram és Steam belépés kihagyja a második faktort (alapból kikapcsolva)."
   },
   "security": {
     "description": "A profilod, a jelszavad, a kétfaktoros hitelesítés és a kapcsolt fiókok.",

@@ -233,10 +233,16 @@ const SettingPasskeyLoginEnabled = "auth.passkey_login_enabled"
 // SettingSteamLoginEnabled enables Steam OpenID 2.0 sign-in (default off).
 const SettingSteamLoginEnabled = "auth.steam_login_enabled"
 
+// SettingSkip2FAForSocial skips the second factor when signing in through
+// external/social providers (OIDC, GitHub, Google, Yandex, VK, Facebook,
+// Telegram, Steam). Default off.
+const SettingSkip2FAForSocial = "auth.skip_2fa_for_social"
+
 type authSettings struct {
 	PasswordLoginEnabled     bool `json:"password_login_enabled"`
 	PasskeyLoginEnabled      bool `json:"passkey_login_enabled"`
 	SteamLoginEnabled        bool `json:"steam_login_enabled"`
+	Skip2FAForSocial         bool `json:"skip_2fa_for_social"`
 	RequireAdmin2FA          bool `json:"require_admin_2fa"`
 	RequireEmail2FA          bool `json:"require_email_2fa"`
 	SessionIdleHours         int  `json:"session_idle_hours"`
@@ -423,6 +429,8 @@ func (a *resources) loadSettings(ctx context.Context) (panelSettingsDTO, error) 
 	errs(e)
 	s.Auth.SteamLoginEnabled, e = store.GetOr(ctx, st, SettingSteamLoginEnabled, false)
 	errs(e)
+	s.Auth.Skip2FAForSocial, e = store.GetOr(ctx, st, SettingSkip2FAForSocial, false)
+	errs(e)
 	s.Auth.RequireAdmin2FA, e = store.GetOr(ctx, st, store.SettingRequireAdmin2FA, false)
 	errs(e)
 	s.Auth.RequireEmail2FA, e = store.GetOr(ctx, st, mailauth.SettingRequireEmail2FA, false)
@@ -537,6 +545,7 @@ type panelSettingsPatch struct {
 		PasswordLoginEnabled     *bool `json:"password_login_enabled"`
 		PasskeyLoginEnabled      *bool `json:"passkey_login_enabled"`
 		SteamLoginEnabled        *bool `json:"steam_login_enabled"`
+		Skip2FAForSocial         *bool `json:"skip_2fa_for_social"`
 		RequireAdmin2FA          *bool `json:"require_admin_2fa"`
 		RequireEmail2FA          *bool `json:"require_email_2fa"`
 		SessionIdleHours         *int  `json:"session_idle_hours"`
@@ -886,6 +895,9 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 		}
 		if au.SteamLoginEnabled != nil {
 			set[SettingSteamLoginEnabled] = *au.SteamLoginEnabled
+		}
+		if au.Skip2FAForSocial != nil {
+			set[SettingSkip2FAForSocial] = *au.Skip2FAForSocial
 		}
 		if au.RequireAdmin2FA != nil {
 			set[store.SettingRequireAdmin2FA] = *au.RequireAdmin2FA

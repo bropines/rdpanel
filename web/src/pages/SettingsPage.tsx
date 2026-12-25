@@ -156,6 +156,7 @@ export const settingsSchema = z.object({
   password_login_enabled: z.boolean(),
   passkey_login_enabled: z.boolean(),
   steam_login_enabled: z.boolean(),
+  skip_2fa_for_social: z.boolean(),
   require_admin_2fa: z.boolean(),
   require_email_2fa: z.boolean(),
   session_idle_hours: int(1, 720),
@@ -236,6 +237,7 @@ function toValues(s: PanelSettings): SettingsValues {
     password_login_enabled: s.auth.password_login_enabled,
     passkey_login_enabled: s.auth.passkey_login_enabled ?? true,
     steam_login_enabled: s.auth.steam_login_enabled ?? false,
+    skip_2fa_for_social: s.auth.skip_2fa_for_social ?? false,
     require_admin_2fa: s.auth.require_admin_2fa,
     require_email_2fa: s.auth.require_email_2fa,
     session_idle_hours: String(s.auth.session_idle_hours),
@@ -299,6 +301,7 @@ export function toPatch(v: SettingsValues): PanelSettingsPatch {
       password_login_enabled: v.password_login_enabled,
       passkey_login_enabled: v.passkey_login_enabled,
       steam_login_enabled: v.steam_login_enabled,
+      skip_2fa_for_social: v.skip_2fa_for_social,
       require_admin_2fa: v.require_admin_2fa,
       require_email_2fa: v.require_email_2fa,
       session_idle_hours: Number(v.session_idle_hours),
@@ -1381,6 +1384,12 @@ export function SettingsPage() {
               label={t("settings.steamLogin")}
               hint={t("settings.steamLoginHint")}
               control={<Controller control={form.control} name="steam_login_enabled" render={({ field }) => <Switch id="s-steam_login_enabled" checked={field.value} onCheckedChange={field.onChange} />} />}
+            />
+            <SwitchRow
+              id="s-skip_2fa_for_social"
+              label={t("settings.skip2faForSocial")}
+              hint={t("settings.skip2faForSocialHint")}
+              control={<Controller control={form.control} name="skip_2fa_for_social" render={({ field }) => <Switch id="s-skip_2fa_for_social" checked={field.value} onCheckedChange={field.onChange} />} />}
             />
             <SwitchRow
               id="s-require_admin_2fa"

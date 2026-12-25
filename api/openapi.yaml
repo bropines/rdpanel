@@ -7718,6 +7718,7 @@ components:
             password_login_enabled: { type: boolean, description: "False refuses password sign-in for the user role (panel and client); admins keep it." }
             passkey_login_enabled: { type: boolean, description: "False hides passwordless passkey sign-in on the login page (passkeys remain usable as 2FA/step-up)." }
             steam_login_enabled: { type: boolean, description: "Enable Steam OpenID 2.0 sign-in (default off)." }
+            skip_2fa_for_social: { type: boolean, description: "Skip the second factor when signing in through external/social providers (default off)." }
             require_admin_2fa: { type: boolean }
             require_email_2fa: { type: boolean, description: Users without TOTP but with a verified address must enter an e-mailed code at sign-in. }
             session_idle_hours: { type: integer, minimum: 1, maximum: 720 }
@@ -7865,6 +7866,7 @@ components:
             password_login_enabled: { type: boolean }
             passkey_login_enabled: { type: boolean }
             steam_login_enabled: { type: boolean }
+            skip_2fa_for_social: { type: boolean }
             require_admin_2fa: { type: boolean }
             require_email_2fa: { type: boolean, description: Users without TOTP but with a verified address must enter an e-mailed code at sign-in. }
             session_idle_hours: { type: integer, minimum: 1, maximum: 720 }

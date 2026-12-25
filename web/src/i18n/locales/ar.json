@@ -1568,7 +1568,9 @@
     "passkeyLogin": "تسجيل الدخول بمفتاح المرور (Passkey)",
     "passkeyLoginHint": "إظهار زر تسجيل الدخول بدون كلمة مرور باستخدام Passkey في صفحة الدخول.",
     "steamLogin": "تسجيل الدخول عبر Steam",
-    "steamLoginHint": "إظهار زر تسجيل الدخول عبر Steam (OpenID 2.0) في صفحة الدخول. لا يلزم مفتاح API."
+    "steamLoginHint": "إظهار زر تسجيل الدخول عبر Steam (OpenID 2.0) في صفحة الدخول. لا يلزم مفتاح API.",
+    "skip2faForSocial": "تخطي 2FA عند تسجيل الدخول عبر الشبكات الاجتماعية / المزودين",
+    "skip2faForSocialHint": "عند التفعيل، يتخطى الدخول عبر OIDC وGitHub وGoogle وYandex وVK وFacebook وTelegram وSteam التحقق الثنائي (معطل افتراضيًا)."
   },
   "security": {
     "description": "ملفك الشخصي وكلمة المرور والمصادقة الثنائية والحسابات المرتبطة.",

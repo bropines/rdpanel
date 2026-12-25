@@ -6145,6 +6145,8 @@ export interface components {
                 passkey_login_enabled?: boolean;
                 /** @description Enable Steam OpenID 2.0 sign-in (default off). */
                 steam_login_enabled?: boolean;
+                /** @description Skip the second factor when signing in through external/social providers (default off). */
+                skip_2fa_for_social?: boolean;
                 require_admin_2fa: boolean;
                 /** @description Users without TOTP but with a verified address must enter an e-mailed code at sign-in. */
                 require_email_2fa: boolean;
@@ -6271,6 +6273,7 @@ export interface components {
                 password_login_enabled?: boolean;
                 passkey_login_enabled?: boolean;
                 steam_login_enabled?: boolean;
+                skip_2fa_for_social?: boolean;
                 require_admin_2fa?: boolean;
                 /** @description Users without TOTP but with a verified address must enter an e-mailed code at sign-in. */
                 require_email_2fa?: boolean;

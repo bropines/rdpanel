@@ -1455,7 +1455,9 @@
     "passkeyLogin": "Passkey sign-in",
     "passkeyLoginHint": "Show the passwordless passkey button on the sign-in page. Passkeys remain usable for 2FA and step-up.",
     "steamLogin": "Steam sign-in",
-    "steamLoginHint": "Show Sign in with Steam (OpenID 2.0) on the login page. No API key required."
+    "steamLoginHint": "Show Sign in with Steam (OpenID 2.0) on the login page. No API key required.",
+    "skip2faForSocial": "Skip 2FA for social / external sign-in",
+    "skip2faForSocialHint": "When enabled, users signing in through OIDC, GitHub, Google, Yandex, VK, Facebook, Telegram or Steam skip the panel's second factor (default off)."
   },
   "security": {
     "description": "Your profile, password, two-factor authentication and linked accounts.",

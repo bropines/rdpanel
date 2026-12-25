@@ -622,17 +622,27 @@ func (c *authCore) handleOIDCStart(w http.ResponseWriter, r *http.Request) {
 // login of a user with TOTP enabled ("/login?mfa=1&next=...").
 const MFAPath = "/login"
 
+func (c *authCore) skip2FAForSocial(ctx context.Context) bool {
+	v, err := store.GetOr(ctx, c.d.Store.Settings, SettingSkip2FAForSocial, false)
+	return err == nil && v
+}
+
 // webLogin completes a panel OIDC login (oidc.WebLoginFunc).
 func (c *authCore) webLogin(w http.ResponseWriter, r *http.Request, user *store.User, next string) {
 	ctx := r.Context()
-	enrolled, err := c.totp.enrolled(ctx, user.ID)
-	if err != nil {
-		internalError(w)
-		return
+	skipMFA := c.skip2FAForSocial(ctx)
+	var enrolled bool
+	var err error
+	if !skipMFA {
+		enrolled, err = c.totp.enrolled(ctx, user.ID)
+		if err != nil {
+			internalError(w)
+			return
+		}
 	}
 	tgCode := false
 	emailCode := false
-	if !enrolled {
+	if !skipMFA && !enrolled {
 		if c.telegramFactorRequired(ctx, user) {
 			token, _, _ := c.d.rt().Telegram(ctx)
 			if err := getTGRuntime(c.d).sendMFACode(ctx, token, user); err != nil && !errors.Is(err, errTGMFACooldown) {

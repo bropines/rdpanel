@@ -1483,7 +1483,9 @@
     "passkeyLogin": "Inicio con clave de acceso (Passkey)",
     "passkeyLoginHint": "Mostrar el botón de acceso sin contraseña con Passkey en la página de inicio de sesión.",
     "steamLogin": "Inicio con Steam",
-    "steamLoginHint": "Mostrar el botón de acceso con Steam (OpenID 2.0) en la página de inicio de sesión. No requiere clave API."
+    "steamLoginHint": "Mostrar el botón de acceso con Steam (OpenID 2.0) en la página de inicio de sesión. No requiere clave API.",
+    "skip2faForSocial": "Omitir 2FA al entrar con redes / proveedores externos",
+    "skip2faForSocialHint": "Si se activa, el acceso mediante OIDC, GitHub, Google, Yandex, VK, Facebook, Telegram o Steam omite el segundo factor del panel (desactivado por defecto)."
   },
   "security": {
     "description": "Su perfil, su contraseña, la autenticación en dos pasos y las cuentas vinculadas.",
