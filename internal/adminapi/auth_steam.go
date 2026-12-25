@@ -153,7 +153,7 @@ func (c *authCore) handleSteamCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	redirectErr := func(code string) {
 		if st.purpose == "link" {
-			http.Redirect(w, r, "/profile?tab=connections&link_error="+url.QueryEscape(code), http.StatusFound)
+			http.Redirect(w, r, "/my/profile?tab=connections&link_error="+url.QueryEscape(code), http.StatusFound)
 			return
 		}
 		http.Redirect(w, r, "/login?error="+url.QueryEscape(code), http.StatusFound)
@@ -219,7 +219,7 @@ func (c *authCore) handleSteamCallback(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		c.audit(ctx, r, "user.steam_link", "user", strconv.FormatInt(st.userID, 10), map[string]any{"steam_id": steamID})
-		http.Redirect(w, r, "/profile?tab=connections&linked=Steam", http.StatusFound)
+		http.Redirect(w, r, "/my/profile?tab=connections&linked=Steam", http.StatusFound)
 		return
 	}
 

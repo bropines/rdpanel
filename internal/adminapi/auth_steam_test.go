@@ -61,7 +61,7 @@ func TestSteamOpenIDLoginFlow(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, cbURL, nil)
 	rec := httptest.NewRecorder()
 	e.srv.Config.Handler.ServeHTTP(rec, req)
-	if rec.Code != http.StatusFound || rec.Header().Get("Location") != "/profile?tab=connections&linked=Steam" {
+	if rec.Code != http.StatusFound || rec.Header().Get("Location") != "/my/profile?tab=connections&linked=Steam" {
 		t.Fatalf("link callback: %d %q", rec.Code, rec.Header().Get("Location"))
 	}
 

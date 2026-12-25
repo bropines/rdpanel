@@ -385,7 +385,7 @@ func (c *authCore) handleTelegramOIDCCallback(w http.ResponseWriter, r *http.Req
 	}
 	redirectErr := func(code string) {
 		if st.purpose == "link" {
-			http.Redirect(w, r, "/profile?tab=connections&error="+url.QueryEscape(code), http.StatusFound)
+			http.Redirect(w, r, "/my/profile?tab=connections&error="+url.QueryEscape(code), http.StatusFound)
 			return
 		}
 		http.Redirect(w, r, "/login?error="+url.QueryEscape(code), http.StatusFound)
@@ -484,7 +484,7 @@ func (c *authCore) handleTelegramOIDCCallback(w http.ResponseWriter, r *http.Req
 		}
 		c.audit(ctx, r, "user.telegram_link", "user", strconv.FormatInt(st.userID, 10),
 			map[string]any{"telegram_username": tgUsername, "via": "oidc"})
-		http.Redirect(w, r, "/profile?tab=connections", http.StatusFound)
+		http.Redirect(w, r, "/my/profile?tab=connections", http.StatusFound)
 		return
 	}
 
