@@ -36,7 +36,6 @@ type steamState struct {
 	purpose   string // "login" or "link"
 	userID    int64  // set for "link"
 	realm     string
-	returnTo  string
 	expiresAt time.Time
 }
 
