@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, FlaskConical, KeyRound, Pencil, Plus, Trash2, XCircle } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCircle2, FlaskConical, GripVertical, KeyRound, Pencil, Plus, Trash2, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -109,14 +109,28 @@ export function toInput(v: IdpValues, editing: boolean): IdentityProviderInput |
   return { ...body, client_id: v.client_id.trim(), kind: v.kind, slug: v.slug.trim() };
 }
 
-function ProviderDialog({ provider, open, onOpenChange }: { provider: IdentityProvider | null; open: boolean; onOpenChange: (o: boolean) => void }) {
+function ProviderDialog({
+  provider,
+  nextSortOrder,
+  open,
+  onOpenChange,
+}: {
+  provider: IdentityProvider | null;
+  nextSortOrder: number;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const toastError = useToastError();
   const form = useForm<IdpValues>({ resolver: zodResolver(idpSchema), defaultValues: toValues(provider) });
   useEffect(() => {
-    if (open) form.reset(toValues(provider));
-  }, [open, provider, form]);
+    if (open) {
+      const vals = toValues(provider);
+      if (!provider) vals.sort_order = String(nextSortOrder);
+      form.reset(vals);
+    }
+  }, [open, provider, nextSortOrder, form]);
   const kind = form.watch("kind");
   const editing = provider !== null;
   const save = useMutation({
@@ -148,7 +162,7 @@ function ProviderDialog({ provider, open, onOpenChange }: { provider: IdentityPr
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto" closeLabel={t("common.close")}>
+      <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto" closeLabel={t("common.close")}>
         <form
           onSubmit={form.handleSubmit((v) => {
             if (/^(gosuslugi|госуслуги|esia)$/i.test(v.slug.trim()) || /госуслуг|gosuslugi/i.test(v.display_name.trim())) {
@@ -167,26 +181,29 @@ function ProviderDialog({ provider, open, onOpenChange }: { provider: IdentityPr
             <DialogDescription>{t("idp.dialogHint")}</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label={t("idp.kind")}>
+            <Field label={t("idp.kind")} className="sm:col-span-2">
               <Controller
                 control={form.control}
                 name="kind"
                 render={({ field }) => (
-                  <Segmented
-                    aria-label={t("idp.kind")}
-                    disabled={editing}
-                    value={field.value}
-                    onChange={(v) => {
-                      field.onChange(v);
-                      form.setValue("scopes", DEFAULT_SCOPES[v as IdpKind]);
-                      if (!form.getValues("display_name")) form.setValue("display_name", t(`idp.kinds.${v}`));
-                      if (!form.getValues("slug")) form.setValue("slug", v);
-                    }}
-                    options={(["github", "google", "oidc", "yandex", "vk", "facebook"] as const).map((k) => ({
-                      value: k,
-                      label: t(`idp.kinds.${k}`),
-                    }))}
-                  />
+                  <div className="overflow-x-auto pb-0.5">
+                    <Segmented
+                      aria-label={t("idp.kind")}
+                      className="inline-flex w-max flex-nowrap whitespace-nowrap"
+                      disabled={editing}
+                      value={field.value}
+                      onChange={(v) => {
+                        field.onChange(v);
+                        form.setValue("scopes", DEFAULT_SCOPES[v as IdpKind]);
+                        if (!form.getValues("display_name")) form.setValue("display_name", t(`idp.kinds.${v}`));
+                        if (!form.getValues("slug")) form.setValue("slug", v);
+                      }}
+                      options={(["github", "google", "oidc", "yandex", "vk", "facebook"] as const).map((k) => ({
+                        value: k,
+                        label: t(`idp.kinds.${k}`),
+                      }))}
+                    />
+                  </div>
                 )}
               />
             </Field>
@@ -195,9 +212,6 @@ function ProviderDialog({ provider, open, onOpenChange }: { provider: IdentityPr
             </Field>
             <Field label={t("idp.displayName")} htmlFor="idp-name" error={err("display_name")}>
               <Input id="idp-name" {...form.register("display_name")} />
-            </Field>
-            <Field label={t("idp.sortOrder")} htmlFor="idp-sort" error={err("sort_order")}>
-              <Input id="idp-sort" inputMode="numeric" className="max-w-[8rem]" {...form.register("sort_order")} />
             </Field>
             {kind === "oidc" && (
               <Field label={t("idp.issuer")} htmlFor="idp-issuer" error={err("issuer")} hint={t("idp.issuerHint")} className="sm:col-span-2">
@@ -276,15 +290,115 @@ function ProviderDialog({ provider, open, onOpenChange }: { provider: IdentityPr
   );
 }
 
-function ProviderCard({ p, onEdit, onDelete }: { p: IdentityProvider; onEdit: () => void; onDelete: () => void }) {
+function ProviderCard({
+  p,
+  index,
+  total,
+  reordering,
+  dragging,
+  dragOver,
+  onDragStart,
+  onDragOver,
+  onDrop,
+  onDragEnd,
+  onMove,
+  onOrderCommit,
+  onEdit,
+  onDelete,
+}: {
+  p: IdentityProvider;
+  index: number;
+  total: number;
+  reordering: boolean;
+  dragging: boolean;
+  dragOver: boolean;
+  onDragStart: () => void;
+  onDragOver: (e: React.DragEvent) => void;
+  onDrop: () => void;
+  onDragEnd: () => void;
+  onMove: (delta: -1 | 1) => void;
+  onOrderCommit: (value: number) => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
   const { t } = useTranslation();
   const toastError = useToastError();
   const [result, setResult] = useState<IdentityProviderTestResult | null>(null);
+  const [orderDraft, setOrderDraft] = useState(String(p.sort_order));
+  useEffect(() => {
+    setOrderDraft(String(p.sort_order));
+  }, [p.sort_order]);
+  const commitOrder = () => {
+    const n = Number(orderDraft.trim());
+    if (!Number.isInteger(n) || n < 0 || n === p.sort_order) {
+      setOrderDraft(String(p.sort_order));
+      return;
+    }
+    onOrderCommit(n);
+  };
   const test = useMutation({ mutationFn: () => identityProviders.test(p.id), onSuccess: setResult, onError: toastError });
   return (
-    <Card className="min-w-0">
+    <Card
+      draggable
+      onDragStart={onDragStart}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+      onDragEnd={onDragEnd}
+      className={`min-w-0 transition-all ${dragging ? "opacity-50" : ""} ${dragOver ? "ring-2 ring-primary" : ""}`}
+    >
       <CardContent className="space-y-3 p-4">
         <div className="flex flex-wrap items-start gap-3">
+          <div className="flex items-center gap-1 self-center">
+            <span
+              className="flex h-8 w-6 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
+              aria-label={t("idp.sortOrder")}
+              title={t("idp.sortOrder")}
+            >
+              <GripVertical className="h-4 w-4" />
+            </span>
+            <Input
+              type="number"
+              min={0}
+              aria-label={t("idp.sortOrder")}
+              className="h-8 w-14 px-1.5 text-center font-mono text-xs"
+              value={orderDraft}
+              disabled={reordering}
+              onChange={(e) => setOrderDraft(e.target.value)}
+              onBlur={commitOrder}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commitOrder();
+                } else if (e.key === "Escape") {
+                  setOrderDraft(String(p.sort_order));
+                }
+              }}
+            />
+            <div className="flex flex-col">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-4 w-6"
+                disabled={reordering || index === 0}
+                onClick={() => onMove(-1)}
+                aria-label="Move up"
+              >
+                <ArrowUp className="h-3 w-3" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-4 w-6"
+                disabled={reordering || index === total - 1}
+                onClick={() => onMove(1)}
+                aria-label="Move down"
+              >
+                <ArrowDown className="h-3 w-3" />
+              </Button>
+            </div>
+          </div>
           <div className="rounded-md bg-muted p-2">
             <KeyRound className="h-4 w-4" />
           </div>
@@ -354,16 +468,45 @@ export function IdentityProvidersPage() {
   const [editing, setEditing] = useState<IdentityProvider | null>(null);
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState<IdentityProvider | null>(null);
+  const [dragId, setDragId] = useState<number | null>(null);
+  const [overId, setOverId] = useState<number | null>(null);
   const del = useMutation({
     mutationFn: (p: IdentityProvider) => identityProviders.remove(p.id),
     onSuccess: () => {
       toast.success(t("idp.deleted"));
       setDeleting(null);
       void qc.invalidateQueries({ queryKey: ["identity-providers"] });
+      void qc.invalidateQueries({ queryKey: ["auth", "providers"] });
+    },
+    onError: toastError,
+  });
+  const reorder = useMutation({
+    mutationFn: async (updates: { id: number; sort_order: number }[]) => {
+      await Promise.all(updates.map((u) => identityProviders.update(u.id, { sort_order: u.sort_order })));
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["identity-providers"] });
+      void qc.invalidateQueries({ queryKey: ["auth", "providers"] });
     },
     onError: toastError,
   });
   const items = [...(q.data?.items ?? [])].sort((a, b) => a.sort_order - b.sort_order || a.display_name.localeCompare(b.display_name));
+  const nextSortOrder = items.length > 0 ? Math.max(...items.map((x) => x.sort_order)) + 1 : 0;
+  const applyOrder = (next: IdentityProvider[]) => {
+    const updates = next
+      .map((item, i) => ({ id: item.id, old: item.sort_order, sort_order: i }))
+      .filter((u) => u.old !== u.sort_order)
+      .map(({ id, sort_order }) => ({ id, sort_order }));
+    if (updates.length > 0) reorder.mutate(updates);
+  };
+  const moveItem = (fromIndex: number, toIndex: number) => {
+    if (toIndex < 0 || toIndex >= items.length || fromIndex === toIndex) return;
+    const next = [...items];
+    const [moved] = next.splice(fromIndex, 1);
+    if (!moved) return;
+    next.splice(toIndex, 0, moved);
+    applyOrder(next);
+  };
   return (
     <div>
       <PageHeader
@@ -385,20 +528,44 @@ export function IdentityProvidersPage() {
       {q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : q.isLoading ? (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
-          <Skeleton className="h-40" />
-          <Skeleton className="h-40" />
+        <div className="space-y-3">
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
         </div>
       ) : items.length === 0 ? (
         <Card>
           <EmptyState icon={KeyRound} title={t("idp.empty")} description={t("idp.emptyHint")} />
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
-          {items.map((p) => (
+        <div className="space-y-2.5">
+          {items.map((p, index) => (
             <ProviderCard
               key={p.id}
               p={p}
+              index={index}
+              total={items.length}
+              reordering={reorder.isPending}
+              dragging={dragId === p.id}
+              dragOver={overId === p.id && dragId !== p.id}
+              onDragStart={() => setDragId(p.id)}
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (overId !== p.id) setOverId(p.id);
+              }}
+              onDrop={() => {
+                if (dragId !== null && dragId !== p.id) {
+                  const from = items.findIndex((x) => x.id === dragId);
+                  if (from >= 0) moveItem(from, index);
+                }
+                setDragId(null);
+                setOverId(null);
+              }}
+              onDragEnd={() => {
+                setDragId(null);
+                setOverId(null);
+              }}
+              onMove={(delta) => moveItem(index, index + delta)}
+              onOrderCommit={(value) => reorder.mutate([{ id: p.id, sort_order: value }])}
               onEdit={() => {
                 setEditing(p);
                 setOpen(true);
@@ -408,7 +575,7 @@ export function IdentityProvidersPage() {
           ))}
         </div>
       )}
-      <ProviderDialog provider={editing} open={open} onOpenChange={setOpen} />
+      <ProviderDialog provider={editing} nextSortOrder={nextSortOrder} open={open} onOpenChange={setOpen} />
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(o) => !o && setDeleting(null)}
