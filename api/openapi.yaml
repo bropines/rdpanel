@@ -415,6 +415,35 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/telegram/oidc/start:
+    post:
+      tags: [auth]
+      operationId: startTelegramOidcLogin
+      summary: Start a Telegram OpenID Connect (oauth.telegram.org) sign-in flow.
+      security: []
+      responses:
+        "200":
+          description: Authorization URL to navigate to.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [auth_url]
+                properties:
+                  auth_url: { type: string }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /auth/telegram/oidc/callback:
+    get:
+      tags: [auth]
+      operationId: telegramOidcCallback
+      summary: Telegram OpenID Connect callback (exchanges code, verifies id_token, redirects to panel).
+      security: []
+      parameters:
+        - { name: code, in: query, schema: { type: string } }
+        - { name: state, in: query, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string } }
+      responses:
+        "302": { description: Redirect back to the panel. }
   /auth/telegram/bot/start:
     post:
       tags: [auth]
@@ -976,6 +1005,25 @@ paths:
       responses:
         "204": { description: Unlinked. }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /me/telegram/oidc/start:
+    post:
+      tags: [security]
+      operationId: startTelegramOidcLink
+      summary: Start a Telegram OpenID Connect flow to link the current user's Telegram account.
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Authorization URL to navigate to.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [auth_url]
+                properties:
+                  auth_url: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /me/telegram/bot/start:
     post:
       tags: [security]
