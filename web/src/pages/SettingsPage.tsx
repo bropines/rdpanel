@@ -113,6 +113,7 @@ export const settingsSchema = z.object({
   welcome_markdown: z.string().max(20000, "validation.tooLong"),
   share_links_enabled: z.boolean(),
   install_public_script: z.boolean(),
+  install_use_websocket: z.boolean(),
   mcp_mode: z.enum(["off", "read", "write", "dangerous"]),
   api_docs_mode: z.enum(["auth", "public", "off"]),
   update_check: z.boolean(),
@@ -200,6 +201,7 @@ function toValues(s: PanelSettings): SettingsValues {
     welcome_markdown: s.branding.welcome_markdown,
     share_links_enabled: s.share_links.enabled,
     install_public_script: s.install.public_script,
+    install_use_websocket: s.install.use_websocket,
     mcp_mode: s.mcp.mode,
     api_docs_mode: s.api_docs.mode,
     update_check: s.update_check.enabled,
@@ -260,7 +262,7 @@ export function toPatch(v: SettingsValues): PanelSettingsPatch {
       theme: themeOf(v),
       onboarding_enabled: v.onboarding_enabled,
     },
-    install: { public_script: v.install_public_script },
+    install: { public_script: v.install_public_script, use_websocket: v.install_use_websocket },
     mcp: { mode: v.mcp_mode },
     api_docs: { mode: v.api_docs_mode },
     update_check: { enabled: v.update_check },
@@ -1328,6 +1330,18 @@ export function SettingsPage() {
                     control={form.control}
                     name="install_public_script"
                     render={({ field }) => <Switch id="s-install_public_script" checked={field.value} onCheckedChange={field.onChange} />}
+                  />
+                }
+              />
+              <SwitchRow
+                id="s-install_use_websocket"
+                label={t("install.oneLine.webSocketSwitch")}
+                hint={t("install.oneLine.webSocketSwitchHint")}
+                control={
+                  <Controller
+                    control={form.control}
+                    name="install_use_websocket"
+                    render={({ field }) => <Switch id="s-install_use_websocket" checked={field.value} onCheckedChange={field.onChange} />}
                   />
                 }
               />

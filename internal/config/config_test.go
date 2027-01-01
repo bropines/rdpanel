@@ -507,6 +507,25 @@ func TestShareLinksConfig(t *testing.T) {
 	}
 }
 
+func TestInstallConfig(t *testing.T) {
+	cfg, err := Load(env(map[string]string{}))
+	if err != nil || cfg.Install.UseWebSocket {
+		t.Fatalf("WebSocket in the install commands must default to off: %+v %v", cfg.Install, err)
+	}
+	cfg, err = Load(env(map[string]string{"RDPANEL_INSTALL_USE_WEBSOCKET": "true"}))
+	if err != nil || !cfg.Install.UseWebSocket {
+		t.Fatalf("env: %+v %v", cfg.Install, err)
+	}
+	f := filepath.Join(t.TempDir(), "rdpanel.yaml")
+	if err := os.WriteFile(f, []byte("install:\n  use_websocket: true\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err = Load(env(map[string]string{"RDPANEL_CONFIG": f}))
+	if err != nil || !cfg.Install.UseWebSocket {
+		t.Fatalf("yaml: %+v %v", cfg.Install, err)
+	}
+}
+
 func TestValidHostPort(t *testing.T) {
 	for _, ok := range []string{"rustdesk.example.com", "rustdesk.example.com:21116", "10.0.0.5", "10.0.0.5:21116", "[2001:db8::1]:21116", "2001:db8::1", "hbbs_1.lan"} {
 		if !ValidHostPort(ok) {

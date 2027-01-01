@@ -93,6 +93,13 @@ is on):
   `/Applications` and applies the settings with sudo. Screen Recording and Accessibility still
   have to be allowed by hand.
 
+When clients reach the server over HTTPS only (for example through a tunnel, see
+[WebSocket clients](deploy.md#websocket-and-tcp-mode-clients)), turn on **Settings → Branding →
+One-command install → Turn on "Use WebSocket"**. The scripts, and the commands on **Install
+client**, then also run `rustdesk --option allow-websocket Y`. The Windows installer carries its
+settings in its file name, and RustDesk reads only the servers and the key from there, so people
+who install it by hand turn the option on themselves (Settings → Network).
+
 The scripts contain nothing but what the page shows. A revoked, expired or unknown link
 answers with a script that prints the reason and fails, instead of an HTML page.
 

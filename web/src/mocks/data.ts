@@ -621,7 +621,7 @@ export const panelSettings: S["PanelSettings"] = {
     onboarding_enabled: true,
   },
   share_links: { enabled: true, page_title: "", description: "" },
-  install: { public_script: true },
+  install: { public_script: true, use_websocket: false },
   mcp: { mode: "read" },
   api_docs: { mode: "auth" },
   update_check: { enabled: true },

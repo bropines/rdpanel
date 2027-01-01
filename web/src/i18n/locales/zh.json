@@ -2367,7 +2367,9 @@
       "settingsTitle": "一键安装",
       "settingsHint": "公开提供 {{host}}/install.ps1 和 /install.sh，任何人都可使用「安装客户端」页面上的命令配置客户端。",
       "settingsSwitch": "公共安装命令",
-      "settingsSwitchHint": "永久地址，无需登录。任何获得地址的人都可以配置客户端以连接此服务器。公开信息仅限客户端所需的主机和公钥。若需要单独撤销访问，请使用共享链接。关闭后返回 404。"
+      "settingsSwitchHint": "永久地址，无需登录。任何获得地址的人都可以配置客户端以连接此服务器。公开信息仅限客户端所需的主机和公钥。若需要单独撤销访问，请使用共享链接。关闭后返回 404。",
+      "webSocketSwitch": "启用“使用 WebSocket”",
+      "webSocketSwitchHint": "安装命令和脚本还会在客户端中启用“使用 WebSocket”。适用于客户端只能通过 HTTPS 访问的服务器，例如经由隧道。Windows 安装程序和二维码无法携带此设置，需要手动启用。"
     }
   },
   "onboarding": {

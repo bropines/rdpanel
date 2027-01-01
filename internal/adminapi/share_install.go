@@ -36,7 +36,7 @@ func shQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) 
 // installPS1 is the Windows script. base is where install.ps1 is served
 // (no trailing slash), dl where the Windows installers are (<dl>/x64).
 // trailing slash.
-func installPS1(base, dl, cfg, ice string) string {
+func installPS1(base, dl, cfg, ice string, ws bool) string {
 	var b strings.Builder
 	w := func(s string) { b.WriteString(s + "\n") }
 	w("# RustDesk for this server: installs the client when it is missing and applies the settings.")
@@ -88,10 +88,16 @@ func installPS1(base, dl, cfg, ice string) string {
 	w("    for ($i = 0; $i -lt 30 -and -not ($exe = Find-RustDesk); $i++) { Start-Sleep -Seconds 1 }")
 	w("    if (-not $exe) { throw 'RustDesk did not install' }")
 	w("  }")
-	w("  & $exe --config $cfg")
+	w("  # PowerShell does not wait for a GUI program unless its output is piped. Each of these calls")
+	w("  # writes all options back, so calls that overlap lose settings.")
+	w("  & $exe --config $cfg | Out-Null")
 	if ice != "" {
 		w("  # WebRTC ICE servers: RustDesk 1.5.3+ takes them only from here, not from the panel's heartbeats.")
-		w("  & $exe --option ice-servers $ice")
+		w("  & $exe --option ice-servers $ice | Out-Null")
+	}
+	if ws {
+		w("  # \"Use WebSocket\": the installer's file name cannot carry it.")
+		w("  & $exe --option allow-websocket Y | Out-Null")
 	}
 	w(`  Write-Host 'RustDesk is set up for this server.' -ForegroundColor Green`)
 	w("}")
@@ -101,7 +107,7 @@ func installPS1(base, dl, cfg, ice string) string {
 // installSH is the Linux/macOS script. Everything is inside main, so a shell
 // reading it from a pipe has the whole script before anything runs (and no
 // command can swallow the rest of it from stdin).
-func installSH(base, cfg, ice string, assets []clientdl.Asset) string {
+func installSH(base, cfg, ice string, ws bool, assets []clientdl.Asset) string {
 	var b strings.Builder
 	w := func(s string) { b.WriteString(s + "\n") }
 	w("#!/bin/sh")
@@ -205,6 +211,9 @@ func installSH(base, cfg, ice string, assets []clientdl.Asset) string {
 	w("  esac")
 	w(`  $SUDO "$BIN" --config "$CFG"`)
 	w(`  if [ -n "$ICE" ]; then $SUDO "$BIN" --option ice-servers "$ICE"; fi`)
+	if ws {
+		w(`  $SUDO "$BIN" --option allow-websocket Y`)
+	}
 	w(`  if [ "$(uname -s)" = Linux ] && have systemctl; then $SUDO systemctl restart rustdesk 2>/dev/null || true; fi`)
 	w(`  echo "RustDesk is set up for this server."`)
 	w("}")
@@ -260,9 +269,10 @@ func writeInstallScript(w http.ResponseWriter, r *http.Request, d Deps, kind, ba
 			ice = o.ICEServers
 		}
 	}
+	ws := installUseWebSocket(ctx, d)
 	var body string
 	if kind == "ps1" {
-		body = installPS1(base, dl, cfg, ice)
+		body = installPS1(base, dl, cfg, ice, ws)
 	} else {
 		var assets []clientdl.Asset
 		if svc := clientDownloads(ctx, d); svc != nil {
@@ -270,7 +280,7 @@ func writeInstallScript(w http.ResponseWriter, r *http.Request, d Deps, kind, ba
 				assets = rel.Assets
 			}
 		}
-		body = installSH(base, cfg, ice, assets)
+		body = installSH(base, cfg, ice, ws, assets)
 	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("X-Content-Type-Options", "nosniff")

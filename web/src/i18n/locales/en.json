@@ -2405,7 +2405,9 @@
       "settingsTitle": "One-command install",
       "settingsHint": "Serves {{host}}/install.ps1 and /install.sh, so anyone can set up a client with one command from the Install client page.",
       "settingsSwitch": "Public install command",
-      "settingsSwitchHint": "A permanent address without a session: whoever knows it gets a client set up for this server (only what clients learn anyway: hosts and the public key). Cannot be revoked per person; for that use share links. Off = 404."
+      "settingsSwitchHint": "A permanent address without a session: whoever knows it gets a client set up for this server (only what clients learn anyway: hosts and the public key). Cannot be revoked per person; for that use share links. Off = 404.",
+      "webSocketSwitch": "Turn on \"Use WebSocket\"",
+      "webSocketSwitchHint": "The install commands and scripts also turn on \"Use WebSocket\" in the client. For servers that clients reach over HTTPS only, for example through a tunnel. The Windows installer and the QR code cannot carry it: turn it on by hand there."
     }
   },
   "onboarding": {

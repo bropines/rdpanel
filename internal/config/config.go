@@ -87,6 +87,8 @@ type Config struct {
 	ClientDownloads ClientDownloadsConfig `yaml:"client_downloads"`
 	// ShareLinks configures public server share links (/s/<token>).
 	ShareLinks ShareLinksConfig `yaml:"share_links"`
+	// Install configures the install commands and scripts.
+	Install InstallConfig `yaml:"install"`
 	// Clients configures how the RustDesk client API treats devices.
 	Clients ClientsConfig `yaml:"clients"`
 }
@@ -99,6 +101,13 @@ type ShareLinksConfig struct {
 	// Enabled serves /s/* and lets admins (and user groups an admin allows)
 	// create links.
 	Enabled bool `yaml:"enabled"`
+}
+
+// InstallConfig configures the install commands and scripts.
+type InstallConfig struct {
+	// UseWebSocket makes them turn on "Use WebSocket" in the client, for
+	// servers that clients reach over HTTPS only.
+	UseWebSocket bool `yaml:"use_websocket"`
 }
 
 // ClientsConfig configures how the RustDesk client API treats devices.
@@ -645,6 +654,7 @@ func (c *Config) envVars() []envVar {
 		{"RDPANEL_CLIENT_DOWNLOADS_ENABLED", boolean(&c.ClientDownloads.Enabled)},
 		{"RDPANEL_CLIENT_DOWNLOADS_VERSION", str(&c.ClientDownloads.Version)},
 		{"RDPANEL_SHARE_LINKS_ENABLED", boolean(&c.ShareLinks.Enabled)},
+		{"RDPANEL_INSTALL_USE_WEBSOCKET", boolean(&c.Install.UseWebSocket)},
 		{"RDPANEL_CLIENTS_SYSINFO_PRESETS", boolean(&c.Clients.SysinfoPresets)},
 		{"RDPANEL_FEDERATION_ENABLED", boolean(&c.Federation.Enabled)},
 		{"RDPANEL_FEDERATION_TOKEN", sec(&c.Federation.Token)},

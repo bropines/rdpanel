@@ -2405,7 +2405,9 @@
       "settingsTitle": "Installation mit einem Befehl",
       "settingsHint": "Stellt {{host}}/install.ps1 und /install.sh bereit, sodass jeder einen Client mit einem Befehl von der Seite „Client installieren“ einrichten kann.",
       "settingsSwitch": "Öffentlicher Installationsbefehl",
-      "settingsSwitchHint": "Eine feste Adresse ohne Anmeldung: Wer sie kennt, erhält einen für diesen Server eingerichteten Client (nur, was Clients ohnehin erfahren: Hosts und den öffentlichen Schlüssel). Kann nicht pro Person widerrufen werden; dafür gibt es Freigabelinks. Deaktiviert = 404."
+      "settingsSwitchHint": "Eine feste Adresse ohne Anmeldung: Wer sie kennt, erhält einen für diesen Server eingerichteten Client (nur, was Clients ohnehin erfahren: Hosts und den öffentlichen Schlüssel). Kann nicht pro Person widerrufen werden; dafür gibt es Freigabelinks. Deaktiviert = 404.",
+      "webSocketSwitch": "„WebSocket verwenden“ einschalten",
+      "webSocketSwitchHint": "Die Installationsbefehle und -skripte schalten im Client auch „WebSocket verwenden“ ein. Für Server, die Clients nur über HTTPS erreichen, zum Beispiel durch einen Tunnel. Das Windows-Installationsprogramm und der QR-Code können das nicht übertragen: dort von Hand einschalten."
     }
   },
   "onboarding": {
