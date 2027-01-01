@@ -224,6 +224,7 @@ type loggingSettings struct {
 // installSettings is PanelSettings.install.
 type installSettings struct {
 	PublicScript bool `json:"public_script"`
+	UseWebSocket bool `json:"use_websocket"`
 }
 
 // SettingPasskeyLoginEnabled controls whether the passwordless passkey button
@@ -419,6 +420,7 @@ func (a *resources) loadSettings(ctx context.Context) (panelSettingsDTO, error) 
 	s.Logging.Level = rt.LogLevel(ctx)
 	s.Install.PublicScript, e = store.GetOr(ctx, st, SettingInstallPublicScript, false)
 	errs(e)
+	s.Install.UseWebSocket = installUseWebSocket(ctx, a.d)
 	s.ShareLinks.PageTitle, e = store.GetOr(ctx, st, SettingSharePageTitle, "")
 	errs(e)
 	s.ShareLinks.Description, e = store.GetOr(ctx, st, SettingShareDescription, "")
@@ -481,6 +483,7 @@ type panelSettingsPatch struct {
 	} `json:"branding"`
 	Install *struct {
 		PublicScript *bool `json:"public_script"`
+		UseWebSocket *bool `json:"use_websocket"`
 	} `json:"install"`
 	MCP *struct {
 		Mode *string `json:"mode"`
@@ -645,6 +648,9 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 	}
 	if in.Install != nil && in.Install.PublicScript != nil {
 		set[SettingInstallPublicScript] = *in.Install.PublicScript
+	}
+	if in.Install != nil && in.Install.UseWebSocket != nil {
+		set[SettingInstallUseWebSocket] = *in.Install.UseWebSocket
 	}
 	if in.MCP != nil && in.MCP.Mode != nil {
 		m := strings.ToLower(strings.TrimSpace(*in.MCP.Mode))

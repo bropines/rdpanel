@@ -37,6 +37,8 @@ type clientDownloadsDTO struct {
 	// ICEServers (comma-separated) for the install commands, only when an
 	// admin turned on Server → Client options → "Add to install commands".
 	ICEServers string `json:"ice_servers,omitempty"`
+	// UseWebSocket makes the install commands turn on "Use WebSocket".
+	UseWebSocket bool `json:"use_websocket,omitempty"`
 	// InstallScriptBase is where /install.ps1 and /install.sh are served,
 	// only while the public one-command install is on.
 	InstallScriptBase string           `json:"install_script_base,omitempty"`
@@ -63,6 +65,7 @@ func (c *b2bCore) handleClients(w http.ResponseWriter, r *http.Request) {
 			out.ICEServers = o.ICEServers
 		}
 	}
+	out.UseWebSocket = installUseWebSocket(r.Context(), c.d)
 	if installScriptEnabled(r.Context(), c.d) {
 		out.InstallScriptBase = strings.TrimRight(cs.API, "/")
 	}

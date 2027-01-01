@@ -275,7 +275,7 @@ function WindowsCard({ d }: { d: ClientDownloads }) {
         <details className="rounded-md border p-3">
           <summary className="cursor-pointer text-sm font-medium">{t("install.windows.silentTitle")}</summary>
           <div className="mt-3">
-            <CommandBlock title="PowerShell" command={windowsCommand(x64, d.config_string, d.ice_servers)} hint={t("install.windows.silentHint")} />
+            <CommandBlock title="PowerShell" command={windowsCommand(x64, d.config_string, d.ice_servers, d.use_websocket)} hint={t("install.windows.silentHint")} />
           </div>
         </details>
       )}
@@ -295,7 +295,7 @@ function MacCard({ d }: { d: ClientDownloads }) {
       <Checksum asset={findAsset(d.assets, "macos-x64")} releaseUrl={d.release_url} verify="shasum -a 256 ~/Downloads/rustdesk-*.dmg" />
       <Steps items={[t("install.macos.step1"), t("install.macos.step2")]} />
       <ImportSteps platform="desktop" />
-      <CommandBlock title={t("install.orTerminal")} command={macosCommand(d.config_string, d.ice_servers)} />
+      <CommandBlock title={t("install.orTerminal")} command={macosCommand(d.config_string, d.ice_servers, d.use_websocket)} />
     </PlatformCard>
   );
 }
@@ -317,8 +317,8 @@ function LinuxCard({ d }: { d: ClientDownloads }) {
           { value: "arm64", label: "ARM64" },
         ]}
       />
-      {deb && <CommandBlock title={t("install.linux.deb")} command={linuxCommand(deb, d.config_string, d.ice_servers)} />}
-      {rpm && <CommandBlock title={t("install.linux.rpm")} command={linuxCommand(rpm, d.config_string, d.ice_servers)} />}
+      {deb && <CommandBlock title={t("install.linux.deb")} command={linuxCommand(deb, d.config_string, d.ice_servers, d.use_websocket)} />}
+      {rpm && <CommandBlock title={t("install.linux.rpm")} command={linuxCommand(rpm, d.config_string, d.ice_servers, d.use_websocket)} />}
       <div className="flex flex-wrap gap-2">
         <AssetLink asset={deb} label=".deb" />
         <AssetLink asset={rpm} label=".rpm" />

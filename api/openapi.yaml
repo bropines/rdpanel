@@ -6102,6 +6102,11 @@ components:
           description: |
             ICE servers (comma-separated) to set at install time with `--option ice-servers`; present only
             when an admin turned on Client options → `ice_servers_in_install` and saved a list.
+        use_websocket:
+          type: boolean
+          description: |
+            The install commands turn on "Use WebSocket" with `--option allow-websocket Y`; present only
+            while Settings → install.use_websocket is on.
         install_script_base:
           type: string
           description: "Where the public one-command install is served (<base>/install.ps1, <base>/install.sh); present only while Settings → install.public_script is on."
@@ -7612,9 +7617,10 @@ components:
             description: { type: string, maxLength: 500 }
         install:
           type: object
-          required: [public_script]
+          required: [public_script, use_websocket]
           properties:
             public_script: { type: boolean, description: "Serve /install.ps1, /install.sh and /install/windows/{arch} on the public host without a session (off by default)." }
+            use_websocket: { type: boolean, description: "Install commands and scripts turn on \"Use WebSocket\" in the client. Off until turned on here; RDPANEL_INSTALL_USE_WEBSOCKET is the starting value." }
         mcp:
           type: object
           required: [mode]
@@ -7772,6 +7778,7 @@ components:
           additionalProperties: false
           properties:
             public_script: { type: boolean }
+            use_websocket: { type: boolean }
         mcp:
           type: object
           additionalProperties: false

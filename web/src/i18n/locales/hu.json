@@ -2405,7 +2405,9 @@
       "settingsTitle": "Telepítés egyetlen paranccsal",
       "settingsHint": "Kiszolgálja a {{host}}/install.ps1 és /install.sh fájlt, így a Kliens telepítése oldalról bárki egyetlen paranccsal beállíthat egy klienst.",
       "settingsSwitch": "Nyilvános telepítőparancs",
-      "settingsSwitchHint": "Állandó, munkamenet nélküli cím: aki ismeri, erre a szerverre beállított klienst kap (csak azt, amit a kliensek amúgy is megtudnak: a hosztokat és a nyilvános kulcsot). Személyenként nem vonható vissza; arra a megosztási hivatkozások valók. Kikapcsolva: 404."
+      "settingsSwitchHint": "Állandó, munkamenet nélküli cím: aki ismeri, erre a szerverre beállított klienst kap (csak azt, amit a kliensek amúgy is megtudnak: a hosztokat és a nyilvános kulcsot). Személyenként nem vonható vissza; arra a megosztási hivatkozások valók. Kikapcsolva: 404.",
+      "webSocketSwitch": "A „WebSocket használata” bekapcsolása",
+      "webSocketSwitchHint": "A telepítőparancsok és -szkriptek a kliensben a „WebSocket használata” beállítást is bekapcsolják. Olyan szerverekhez, amelyeket a kliensek csak HTTPS-en érnek el, például alagúton át. A Windows-telepítő és a QR-kód ezt nem tudja átadni: ott kézzel kell bekapcsolni."
     }
   },
   "onboarding": {

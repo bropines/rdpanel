@@ -773,6 +773,7 @@ export const handlers = [
       relay_server: mockClientServers().relay,
       api_server: "https://desk.example.com",
       ...(db.panelSettings.install.public_script ? { install_script_base: "https://desk.example.com" } : {}),
+      ...(db.panelSettings.install.use_websocket ? { use_websocket: true } : {}),
       ...(db.clientOptions.ice_servers_in_install && db.clientOptions.ice_servers
         ? { ice_servers: db.clientOptions.ice_servers.split(/\r?\n/).join(",") }
         : {}),

@@ -4603,6 +4603,11 @@ export interface components {
              *     when an admin turned on Client options → `ice_servers_in_install` and saved a list.
              */
             ice_servers?: string;
+            /**
+             * @description The install commands turn on "Use WebSocket" with `--option allow-websocket Y`; present only
+             *     while Settings → install.use_websocket is on.
+             */
+            use_websocket?: boolean;
             /** @description Where the public one-command install is served (<base>/install.ps1, <base>/install.sh); present only while Settings → install.public_script is on. */
             install_script_base?: string;
             assets: components["schemas"]["ClientAsset"][];
@@ -6036,6 +6041,8 @@ export interface components {
             install: {
                 /** @description Serve /install.ps1, /install.sh and /install/windows/{arch} on the public host without a session (off by default). */
                 public_script: boolean;
+                /** @description Install commands and scripts turn on "Use WebSocket" in the client. Off until turned on here; RDPANEL_INSTALL_USE_WEBSOCKET is the starting value. */
+                use_websocket: boolean;
             };
             mcp: {
                 /**
@@ -6195,6 +6202,7 @@ export interface components {
             };
             install?: {
                 public_script?: boolean;
+                use_websocket?: boolean;
             };
             mcp?: {
                 /** @enum {string} */

@@ -39,7 +39,7 @@ describe("install client helpers", () => {
     expect(ps).toContain("Read-Host");
     expect(ps).toContain("[Environment]::UserInteractive");
     // The settings are applied either way, which is the point of the command.
-    expect(ps.trimEnd().endsWith("& $exe --config $cfg\n}")).toBe(true);
+    expect(ps.trimEnd().endsWith("& $exe --config $cfg | Out-Null\n}")).toBe(true);
 
     const deb = linuxCommand(asset("rustdesk-1.5.0-x86_64.deb", sha), "CFG");
     expect(deb).toContain(`echo '${sha}  /tmp/rustdesk.deb' | sha256sum -c -`);
@@ -61,7 +61,7 @@ describe("install client helpers", () => {
     const ps = windowsCommand(exe, "CFG", ice);
     expect(ps).toContain(`$ice = 'stun:stun.example.com:3478,turn://u:it''s@turn.example.com:3478'`);
     // After the config, inside the elevated block: --option needs an installed, elevated client.
-    expect(ps.trimEnd().endsWith("& $exe --config $cfg\n  # WebRTC ICE servers: RustDesk 1.5.3+ takes them only from here, not from the panel's heartbeats.\n  & $exe --option ice-servers $ice\n}")).toBe(true);
+    expect(ps.trimEnd().endsWith("& $exe --config $cfg | Out-Null\n  # WebRTC ICE servers: RustDesk 1.5.3+ takes them only from here, not from the panel's heartbeats.\n  & $exe --option ice-servers $ice | Out-Null\n}")).toBe(true);
 
     const sh = linuxCommand(deb, "CFG", ice);
     expect(sh).toContain(`sudo rustdesk --option ice-servers 'stun:stun.example.com:3478,turn://u:it'\\''s@turn.example.com:3478'`);
@@ -69,6 +69,21 @@ describe("install client helpers", () => {
     expect(sh.indexOf("--option ice-servers")).toBeLessThan(sh.indexOf("systemctl restart"));
 
     expect(macosCommand("CFG", ice)).toContain(`RustDesk --option ice-servers 'stun:stun.example.com:3478,turn://u:it'\\''s@turn.example.com:3478'`);
+  });
+
+  it("turns on Use WebSocket after the config when the server asks for it", () => {
+    const exe = asset("rustdesk-1.5.0-x86_64.exe");
+    const deb = asset("rustdesk-1.5.0-x86_64.deb");
+
+    for (const cmd of [windowsCommand(exe, "CFG"), macosCommand("CFG"), linuxCommand(deb, "CFG")]) {
+      expect(cmd).not.toContain("allow-websocket");
+    }
+    for (const cmd of [windowsCommand(exe, "CFG", undefined, true), macosCommand("CFG", undefined, true), linuxCommand(deb, "CFG", undefined, true)]) {
+      expect(cmd.indexOf("--option allow-websocket Y")).toBeGreaterThan(cmd.indexOf("--config"));
+    }
+    const sh = linuxCommand(deb, "CFG", undefined, true);
+    expect(sh.indexOf("allow-websocket")).toBeLessThan(sh.indexOf("systemctl restart"));
+    expect(macosCommand("CFG", "stun:a", true).split("&&")).toHaveLength(3);
   });
 
   it("quotes for PowerShell and sh", () => {

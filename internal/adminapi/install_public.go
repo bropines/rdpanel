@@ -30,6 +30,10 @@ import (
 // SettingInstallPublicScript turns the public /install.* routes on.
 const SettingInstallPublicScript = "install.public_script"
 
+// SettingInstallUseWebSocket makes the install commands and scripts turn on
+// "Use WebSocket". Unset, RDPANEL_INSTALL_USE_WEBSOCKET decides.
+const SettingInstallUseWebSocket = "install.use_websocket"
+
 // InstallPath prefixes the public Windows installer route.
 const InstallPath = "/install"
 
@@ -39,6 +43,21 @@ func installScriptEnabled(ctx context.Context, d Deps) bool {
 	}
 	on, err := store.GetOr(ctx, d.Store.Settings, SettingInstallPublicScript, false)
 	return err == nil && on
+}
+
+// installUseWebSocket reports whether the install commands turn on "Use
+// WebSocket": the panel setting when it has been set, otherwise
+// RDPANEL_INSTALL_USE_WEBSOCKET.
+func installUseWebSocket(ctx context.Context, d Deps) bool {
+	cfg := d.Config != nil && d.Config.Install.UseWebSocket
+	if d.Store == nil || d.Store.Settings == nil {
+		return cfg
+	}
+	on, err := store.GetOr(ctx, d.Store.Settings, SettingInstallUseWebSocket, cfg)
+	if err != nil {
+		return cfg
+	}
+	return on
 }
 
 type installPublic struct {

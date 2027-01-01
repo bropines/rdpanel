@@ -25,6 +25,7 @@ var safeBackupSettings = map[string]bool{
 	store.SettingBrandingTheme:            true,
 	store.SettingBrandingOnboarding:       true,
 	SettingInstallPublicScript:            true,
+	SettingInstallUseWebSocket:            true,
 	SettingMCPMode:                        true,
 	runtimecfg.KeyAPIDocs:                 true,
 	runtimecfg.KeyUpdateCheck:             true,

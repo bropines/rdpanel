@@ -39,7 +39,7 @@ export function findAsset(assets: ClientAsset[], id: string): ClientAsset | unde
  * like success. The block writes itself to a file and runs that elevated, so
  * the settings are actually applied.
  */
-export function windowsCommand(asset: ClientAsset, configString: string, iceServers?: string): string {
+export function windowsCommand(asset: ClientAsset, configString: string, iceServers?: string, useWebSocket?: boolean): string {
   const body = [
     "$ErrorActionPreference = 'Stop'",
     "[Net.ServicePointManager]::SecurityProtocol = 'Tls12'",
@@ -89,8 +89,11 @@ export function windowsCommand(asset: ClientAsset, configString: string, iceServ
     "  $exe = Find-RustDesk",
     "  if (-not $exe) { throw 'RustDesk did not install' }",
     "}",
-    "& $exe --config $cfg",
-    ...(iceServers ? [ICE_COMMENT_PS, "& $exe --option ice-servers $ice"] : []),
+    "# PowerShell does not wait for a GUI program unless its output is piped. Each of",
+    "# these calls writes all options back, so calls that overlap lose settings.",
+    "& $exe --config $cfg | Out-Null",
+    ...(iceServers ? [ICE_COMMENT_PS, "& $exe --option ice-servers $ice | Out-Null"] : []),
+    ...(useWebSocket ? [`& $exe ${WEBSOCKET_OPTION} | Out-Null`] : []),
   ];
   return ["& {", ...body.map((l) => `  ${l}`), "}"].join("\n");
 }
@@ -98,6 +101,9 @@ export function windowsCommand(asset: ClientAsset, configString: string, iceServ
 // RustDesk 1.5.3 ignores ice-servers sent by the panel in heartbeats; set at
 // install time, with administrator rights, it sticks.
 const ICE_COMMENT_PS = "# WebRTC ICE servers: RustDesk 1.5.3+ takes them only from here, not from the panel's heartbeats.";
+
+// "Use WebSocket", for servers that clients reach over HTTPS only.
+const WEBSOCKET_OPTION = "--option allow-websocket Y";
 
 /** A PowerShell single-quoted string. */
 export function psQuote(s: string): string {
@@ -112,13 +118,16 @@ export function shQuote(s: string): string {
 const MACOS_BIN = "/Applications/RustDesk.app/Contents/MacOS/RustDesk";
 
 /** Applies the settings to an installed macOS client (Terminal). */
-export function macosCommand(configString: string, iceServers?: string): string {
-  const cmd = `sudo ${MACOS_BIN} --config '${configString}'`;
-  return iceServers ? `${cmd} && \\\n  sudo ${MACOS_BIN} --option ice-servers ${shQuote(iceServers)}` : cmd;
+export function macosCommand(configString: string, iceServers?: string, useWebSocket?: boolean): string {
+  return [
+    `sudo ${MACOS_BIN} --config '${configString}'`,
+    ...(iceServers ? [`sudo ${MACOS_BIN} --option ice-servers ${shQuote(iceServers)}`] : []),
+    ...(useWebSocket ? [`sudo ${MACOS_BIN} ${WEBSOCKET_OPTION}`] : []),
+  ].join(" && \\\n  ");
 }
 
 /** Download, verify, install and configure on Linux (deb: apt, rpm: dnf). */
-export function linuxCommand(asset: ClientAsset, configString: string, iceServers?: string): string {
+export function linuxCommand(asset: ClientAsset, configString: string, iceServers?: string, useWebSocket?: boolean): string {
   const deb = asset.name.endsWith(".deb");
   const file = deb ? "/tmp/rustdesk.deb" : "/tmp/rustdesk.rpm";
   const steps = [`curl -fL -o ${file} '${asset.url}'`];
@@ -127,6 +136,7 @@ export function linuxCommand(asset: ClientAsset, configString: string, iceServer
     deb ? `sudo apt-get install -y ${file}` : `sudo dnf install -y ${file}`,
     `sudo rustdesk --config '${configString}'`,
     ...(iceServers ? [`sudo rustdesk --option ice-servers ${shQuote(iceServers)}`] : []),
+    ...(useWebSocket ? [`sudo rustdesk ${WEBSOCKET_OPTION}`] : []),
     "sudo systemctl restart rustdesk",
   );
   return steps.join(" && \\\n  ");

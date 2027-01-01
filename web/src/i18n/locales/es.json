@@ -2443,7 +2443,9 @@
       "settingsTitle": "Instalación con un solo comando",
       "settingsHint": "Sirve {{host}}/install.ps1 y /install.sh, para que cualquiera pueda configurar un cliente con un solo comando desde la página Instalar cliente.",
       "settingsSwitch": "Comando de instalación público",
-      "settingsSwitchHint": "Una dirección permanente sin sesión: quien la conozca obtiene un cliente configurado para este servidor (solo lo que los clientes conocen de todos modos: hosts y la clave pública). No se puede revocar por persona; para eso use los enlaces para compartir. Desactivado = 404."
+      "settingsSwitchHint": "Una dirección permanente sin sesión: quien la conozca obtiene un cliente configurado para este servidor (solo lo que los clientes conocen de todos modos: hosts y la clave pública). No se puede revocar por persona; para eso use los enlaces para compartir. Desactivado = 404.",
+      "webSocketSwitch": "Activar «Usar WebSocket»",
+      "webSocketSwitchHint": "Los comandos y scripts de instalación también activan «Usar WebSocket» en el cliente. Para servidores a los que los clientes solo llegan por HTTPS, por ejemplo a través de un túnel. El instalador de Windows y el código QR no pueden incluirlo: actívelo allí a mano."
     }
   },
   "onboarding": {

@@ -31,7 +31,7 @@ func TestShareInstallScripts(t *testing.T) {
 	if code != 200 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/plain") || resp.Header.Get("Cache-Control") != "no-store" {
 		t.Fatalf("ps1: %d %v", code, resp.Header)
 	}
-	for _, s := range []string{"$self = '" + base + "/install.ps1'", "$dl = '" + base + "/windows'", "$cfg = '", `"$dl/$arch"`, "& $exe --config $cfg", "-Verb RunAs"} {
+	for _, s := range []string{"$self = '" + base + "/install.ps1'", "$dl = '" + base + "/windows'", "$cfg = '", `"$dl/$arch"`, "& $exe --config $cfg | Out-Null", "-Verb RunAs"} {
 		if !strings.Contains(ps, s) {
 			t.Fatalf("ps1 lacks %q:\n%s", s, ps)
 		}
@@ -75,14 +75,61 @@ func TestShareInstallScripts(t *testing.T) {
 }
 
 func TestInstallScriptQuoting(t *testing.T) {
-	ps := installPS1("https://p.test/s/T", "https://p.test/s/T/windows", "cfg", "turn:a.test?x='1'")
+	ps := installPS1("https://p.test/s/T", "https://p.test/s/T/windows", "cfg", "turn:a.test?x='1'", false)
 	if !strings.Contains(ps, `$ice = 'turn:a.test?x=''1'''`) || !strings.Contains(ps, "--option ice-servers $ice") {
 		t.Fatalf("ps1 ice:\n%s", ps)
 	}
-	sh := installSH("https://p.test/s/T", "cfg", "turn:a'b", nil)
+	sh := installSH("https://p.test/s/T", "cfg", "turn:a'b", false, nil)
 	if !strings.Contains(sh, `ICE='turn:a'\''b'`) {
 		t.Fatalf("sh ice:\n%s", sh)
 	}
+}
+
+// TestInstallScriptsUseWebSocket: the option is off by default, follows the
+// configured default until the panel setting is saved, and runs after --config.
+func TestInstallScriptsUseWebSocket(t *testing.T) {
+	e := newShareEnv(t, true)
+	admin, _ := e.as("root", store.RoleAdmin)
+	code, link, _ := admin.do(http.MethodPost, "/share-links", map[string]any{"label": "x"})
+	want(t, "create", code, 201, link)
+	tok := tokenOf(t, link)
+	check := func(step string, on bool) {
+		t.Helper()
+		for file, config := range map[string]string{
+			"install.ps1": "& $exe --config $cfg",
+			"install.sh":  `"$BIN" --config "$CFG"`,
+		} {
+			code, body, _ := e.get("/s/"+tok+"/"+file, nil)
+			i := strings.Index(body, "--option allow-websocket Y")
+			if code != 200 || (i >= 0) != on || (on && i < strings.Index(body, config)) {
+				t.Fatalf("%s: %s: %d, want the option: %v\n%s", step, file, code, on, body)
+			}
+		}
+		code, m, _ := admin.do(http.MethodGet, "/clients", nil)
+		if got := m["use_websocket"] == true; code != 200 || got != on {
+			t.Fatalf("%s: clients: %d %v", step, code, m)
+		}
+		code, m, _ = admin.do(http.MethodGet, "/settings", nil)
+		if in, _ := m["install"].(map[string]any); code != 200 || in["use_websocket"] != on {
+			t.Fatalf("%s: settings: %d %v", step, code, m["install"])
+		}
+	}
+	patch := func(install map[string]any) {
+		t.Helper()
+		code, m, _ := admin.do(http.MethodPatch, "/settings", map[string]any{"install": install})
+		want(t, "patch", code, 200, m)
+	}
+
+	check("default", false)
+	e.deps.Config.Install.UseWebSocket = true
+	check("configured", true)
+	patch(map[string]any{"use_websocket": false})
+	check("turned off in the panel", false)
+	patch(map[string]any{"public_script": true})
+	check("after a change of the other switch", false)
+	e.deps.Config.Install.UseWebSocket = false
+	patch(map[string]any{"use_websocket": true})
+	check("turned on in the panel", true)
 }
 
 // TestInstallScriptSyntax parses both scripts with the real shells when they
@@ -92,7 +139,7 @@ func TestInstallScriptSyntax(t *testing.T) {
 	dir := t.TempDir()
 	if sh, err := exec.LookPath("sh"); err == nil {
 		f := filepath.Join(dir, "install.sh")
-		if err := os.WriteFile(f, []byte(installSH("https://p.test/s/T", "cfg=", "turn:x", assets)), 0o600); err != nil {
+		if err := os.WriteFile(f, []byte(installSH("https://p.test/s/T", "cfg=", "turn:x", true, assets)), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		if out, err := exec.Command(sh, "-n", f).CombinedOutput(); err != nil {
@@ -105,7 +152,7 @@ func TestInstallScriptSyntax(t *testing.T) {
 			continue
 		}
 		f := filepath.Join(dir, "install.ps1")
-		if err := os.WriteFile(f, []byte(installPS1("https://p.test/s/T", "https://p.test/s/T/windows", "cfg=", "turn:x")), 0o600); err != nil {
+		if err := os.WriteFile(f, []byte(installPS1("https://p.test/s/T", "https://p.test/s/T/windows", "cfg=", "turn:x", true)), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		check := "$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile('" + f + "',[ref]$null,[ref]$e); if ($e) { $e | ForEach-Object { $_.ToString() }; exit 1 }"

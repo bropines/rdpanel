@@ -213,6 +213,7 @@ describe("panel settings form", () => {
     welcome_markdown: "hi",
     share_links_enabled: true,
     install_public_script: false,
+    install_use_websocket: true,
     mcp_mode: "write",
     api_docs_mode: "public",
     update_check: false,
@@ -314,7 +315,7 @@ describe("panel settings form", () => {
       theme: { preset: "rustdesk", accent: "#ff8800", background_light: null, background_dark: "#0a0a0b" },
       onboarding_enabled: true,
     });
-    expect(p.install).toEqual({ public_script: false });
+    expect(p.install).toEqual({ public_script: false, use_websocket: true });
     expect(p.mcp).toEqual({ mode: "write" });
     expect(p.api_docs).toEqual({ mode: "public" });
     expect(p.client_downloads).toEqual({ enabled: true, version: "1.4.6" });
